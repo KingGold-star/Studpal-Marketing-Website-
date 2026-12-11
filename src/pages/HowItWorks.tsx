@@ -1,21 +1,19 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React from 'react';
 import {
   ArrowRight,
   Calendar,
-  Compass,
-  Sparkles,
-  BarChart3,
-  CheckCircle2,
+  Check,
+  Download,
+  TrendingUp,
+  UserPlus,
 } from 'lucide-react';
 import {
   DOWNLOAD_CONFIG,
+  OFFICIAL_ASSETS,
   resolvePrimaryDownloadAction,
 } from '../config/site';
-import { HOW_IT_WORKS_CONTENT } from '../config/howItWorksData';
 import { Button } from '../components/ui/Button';
 import { Container } from '../components/ui/Container';
-import { Section } from '../components/ui/Section';
 import { usePageSeo } from '../utils/seo';
 import { trackEvent } from '../utils/analytics';
 
@@ -23,12 +21,167 @@ export interface HowItWorksProps {
   onOpenGetApp: (source: string) => void;
 }
 
+const GETTING_STARTED_STEPS = [
+  {
+    number: '01',
+    title: 'Download StudPal',
+    description:
+      'Get the StudPal mobile app on Android or register for iOS launch access to bring your studies into one calm workspace.',
+    Icon: Download,
+  },
+  {
+    number: '02',
+    title: 'Create Your Account',
+    description:
+      'Set up your personal study profile and add the subjects, upcoming exams, and coursework deadlines you are working towards.',
+    Icon: UserPlus,
+  },
+  {
+    number: '03',
+    title: 'Plan Your Study',
+    description:
+      'Organise your daily study sessions and weekly timetable with structured revision blocks tailored to your schedule.',
+    Icon: Calendar,
+  },
+  {
+    number: '04',
+    title: 'Learn and Excel',
+    description:
+      'Understand tough concepts with Mylo, practise with interactive quizzes and spaced repetition flashcards, and monitor your progress.',
+    Icon: TrendingUp,
+  },
+] as const;
+
+const VERIFIED_DASHBOARD_FEATURES = [
+  {
+    title: 'Personalised daily study plan',
+    detail: 'Structured daily sessions organised around your subjects and priorities.',
+  },
+  {
+    title: 'Study timetable and scheduling',
+    detail: 'Switch between Calendar and Timetable views for exams, deadlines, and Pomodoro blocks.',
+  },
+  {
+    title: 'Mylo AI study companion',
+    detail: 'Ask subject questions by text or voice for clear, step-by-step explanations.',
+  },
+  {
+    title: 'Interactive quizzes & spaced repetition',
+    detail: 'Practise active recall with instant explanations and targeted flashcard review.',
+  },
+  {
+    title: 'Study progress tracking',
+    detail: 'Follow daily session completion, Total Progress, and Total XP in one view.',
+  },
+] as const;
+
+function HeroLaptopPreview() {
+  return (
+    <div
+      aria-label="StudPal study workspace overview"
+      className="mx-auto w-full max-w-[540px]"
+    >
+      {/* Minimalist Laptop Display Frame */}
+      <div className="rounded-2xl border border-[#E8ECF4] bg-[#FFFFFF] shadow-[0_24px_60px_-24px_rgba(11,11,15,0.12)] overflow-hidden">
+        {/* Subtle Window Chrome */}
+        <div className="flex items-center justify-between px-4 py-3 border-b border-[#E8ECF4] bg-[#F5F8FF]/55">
+          <div className="flex items-center gap-1.5" aria-hidden="true">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#E8ECF4]" />
+            <span className="w-2.5 h-2.5 rounded-full bg-[#E8ECF4]" />
+            <span className="w-2.5 h-2.5 rounded-full bg-[#E8ECF4]" />
+          </div>
+          <span className="text-[11px] font-medium text-[#8F95A5]">
+            Today&apos;s Study Plan
+          </span>
+          <span className="text-[11px] font-semibold text-[#2D62FF]">StudPal</span>
+        </div>
+
+        {/* Clean Workspace Interior */}
+        <div className="p-6 sm:p-7 space-y-6 bg-[#FFFFFF]">
+          {/* Top Overview Row */}
+          <div className="flex items-center justify-between gap-4 pb-5 border-b border-[#E8ECF4]">
+            <div>
+              <p className="text-[11px] font-medium text-[#8F95A5]">
+                Daily Focus Overview
+              </p>
+              <p className="text-lg font-semibold tracking-tight text-[#0B0B0F] mt-0.5">
+                Structured Study Schedule
+              </p>
+            </div>
+            <div className="text-right">
+              <p className="text-[11px] font-medium text-[#8F95A5]">Status</p>
+              <p className="text-xs font-semibold text-[#2D62FF] mt-0.5">
+                On Schedule
+              </p>
+            </div>
+          </div>
+
+          {/* Three Clean Subject Rows */}
+          <div className="divide-y divide-[#E8ECF4]">
+            <div className="py-3 flex items-center justify-between gap-4">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-[#0B0B0F] truncate">
+                  Mathematics · Integration by Parts
+                </p>
+                <p className="text-[11px] text-[#6B7280] mt-0.5">
+                  Pomodoro revision block
+                </p>
+              </div>
+              <span className="text-[11px] font-medium text-[#2D62FF] shrink-0">
+                Revision
+              </span>
+            </div>
+
+            <div className="py-3 flex items-center justify-between gap-4">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-[#0B0B0F] truncate">
+                  Economics · Fiscal &amp; Monetary Policy
+                </p>
+                <p className="text-[11px] text-[#6B7280] mt-0.5">
+                  Flashcard recall &amp; quiz check
+                </p>
+              </div>
+              <span className="text-[11px] font-medium text-[#6B7280] shrink-0">
+                Quiz
+              </span>
+            </div>
+
+            <div className="py-3 flex items-center justify-between gap-4">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-[#0B0B0F] truncate">
+                  Computer Science · Algorithm Analysis
+                </p>
+                <p className="text-[11px] text-[#6B7280] mt-0.5">
+                  Guided topic review with Mylo
+                </p>
+              </div>
+              <span className="text-[11px] font-medium text-[#6B7280] shrink-0">
+                Mylo AI
+              </span>
+            </div>
+          </div>
+
+          {/* Subtle Bottom Bar */}
+          <div className="pt-3 border-t border-[#E8ECF4] flex items-center justify-between text-[11px] text-[#8F95A5]">
+            <span>Calendar · Timetable · Notes</span>
+            <span className="font-medium text-[#0B0B0F]">Total Progress &amp; XP</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Minimal Laptop Base Lip */}
+      <div
+        aria-hidden="true"
+        className="mx-auto h-2.5 w-[92%] rounded-b-xl bg-[#F5F8FF] border-x border-b border-[#E8ECF4]"
+      />
+    </div>
+  );
+}
+
 export function HowItWorks({ onOpenGetApp }: HowItWorksProps) {
   usePageSeo('how-it-works');
-  const navigate = useNavigate();
-  const [activeStepIndex, setActiveStepIndex] = useState<number>(0);
 
-  const { hero, steps, finalCta } = HOW_IT_WORKS_CONTENT;
+  const dashboardScreenshot = OFFICIAL_ASSETS.screenshots[0];
 
   const handleGetStudPalClick = (source: string) => {
     const action = resolvePrimaryDownloadAction(DOWNLOAD_CONFIG.googlePlayUrl);
@@ -42,265 +195,193 @@ export function HowItWorks({ onOpenGetApp }: HowItWorksProps) {
     onOpenGetApp(source);
   };
 
-  const scrollToStep = (stepId: string, index: number) => {
-    setActiveStepIndex(index);
-    trackEvent('how_it_works_step_jump', { stepId, stepNumber: index + 1 });
-    const el = document.getElementById(stepId);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  };
-
-  const stepIcons = [Compass, Calendar, Sparkles, CheckCircle2, BarChart3];
-
   return (
     <main className="bg-[#FFFFFF]">
-      {/* 1. SPLIT JOURNEY HERO WITH MYLO CHARACTER & FLOATING MILESTONE STAGE */}
+      {/* 1. HERO SECTION */}
       <section
-        aria-labelledby="how-it-works-hero-headline"
-        className="relative overflow-hidden bg-[#FFFFFF] pt-12 pb-16 sm:pt-16 sm:pb-20 border-b border-[#E8ECF4]"
+        aria-labelledby="how-it-works-hero-heading"
+        className="bg-[#FFFFFF] pt-14 pb-20 sm:pt-20 sm:pb-24 lg:pt-24 lg:pb-28"
       >
-        <Container className="relative z-10">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-            {/* Left 6/12: Journey Narrative Intro */}
-            <div className="lg:col-span-6 space-y-6 animate-studpal-fade-up">
-              <p className="text-xs font-semibold tracking-[0.16em] text-[#2D62FF]">
-                {hero.eyebrow}
-              </p>
-
+        <Container>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
+            {/* Left Copy & Single Prominent CTA */}
+            <div className="lg:col-span-6 space-y-6">
               <h1
-                id="how-it-works-hero-headline"
-                className="text-4xl sm:text-5xl lg:text-[52px] font-bold tracking-tight text-[#0B0B0F] leading-[1.08]"
+                id="how-it-works-hero-heading"
+                className="font-display text-4xl sm:text-5xl lg:text-[52px] font-bold text-[#0B0B0F] leading-[1.06]"
               >
-                {hero.headline}
+                Study Smarter. Learn Better. Achieve More.
               </h1>
 
-              <p className="text-base sm:text-lg text-[#6B7280] leading-relaxed max-w-xl">
-                {hero.supportingText}
+              <p className="studpal-lead text-base sm:text-[17px] max-w-[44ch]">
+                Discover how StudPal helps you organise your studies, manage your time, and prepare for academic success.
               </p>
 
-              <div className="pt-2 flex flex-wrap items-center gap-3.5">
+              <div className="pt-2">
                 <Button
                   variant="primary"
                   size="lg"
                   rightIcon={<ArrowRight className="w-4 h-4" />}
                   onClick={() => handleGetStudPalClick('how_it_works_hero_cta')}
                 >
-                  {hero.primaryCta}
-                </Button>
-
-                <Button
-                  variant="secondary"
-                  size="lg"
-                  onClick={() => scrollToStep(steps[0].id, 0)}
-                >
-                  {hero.secondaryCta}
+                  Get Started
                 </Button>
               </div>
             </div>
 
-            {/* Right 6/12: Mylo Mascot + Floating Journey Milestone Cards */}
+            {/* Right Single Refined Product Visual */}
             <div className="lg:col-span-6">
-              <div className="relative rounded-[32px] bg-[#F5F8FF] border border-[#E8ECF4] p-8 sm:p-10 flex flex-col sm:flex-row items-center justify-between gap-8 studpal-soft-shadow">
-                <div className="w-36 sm:w-44 shrink-0 animate-studpal-mylo-float">
-                  <img
-                    src={hero.mascot.src}
-                    alt={hero.mascot.alt}
-                    referrerPolicy="no-referrer"
-                    className="w-full h-auto object-contain drop-shadow-[0_16px_28px_rgba(45,98,255,0.18)]"
-                  />
-                </div>
-
-                <div className="w-full space-y-3">
-                  {hero.floatingBadges.map((badge, idx) => (
-                    <div
-                      key={badge.label}
-                      className="rounded-2xl bg-[#FFFFFF] border border-[#E8ECF4] p-4 flex items-center gap-3.5 studpal-soft-shadow"
-                    >
-                      <span className="w-7 h-7 rounded-lg bg-[#F5F8FF] border border-[#E8ECF4] text-xs font-bold text-[#2D62FF] tabular-nums flex items-center justify-center shrink-0">
-                        0{idx + 1}
-                      </span>
-                      <div className="min-w-0">
-                        <p className="text-xs font-bold text-[#0B0B0F] truncate">
-                          {badge.title}
-                        </p>
-                        <p className="text-[11px] text-[#6B7280] truncate">
-                          {badge.label}
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              <HeroLaptopPreview />
             </div>
           </div>
         </Container>
       </section>
 
-      {/* 2. STICKY 2-PANE SEQUENTIAL JOURNEY WORKSPACE (Cohesive structure across all 5 steps) */}
-      <Section tone="soft" spacing="default">
-        <Container>
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
-            {/* Left 4/12: Sticky Vertical 5-Step Storyboard Navigator */}
-            <aside
-              aria-label="5-step learning journey navigation"
-              className="lg:col-span-4 lg:sticky lg:top-24 space-y-6"
+      {/* 2. HOW IT WORKS — 4 SIMPLE STEPS */}
+      <section
+        aria-labelledby="getting-started-heading"
+        className="bg-[#FFFFFF] py-16 sm:py-20 lg:py-24 border-t border-[#E8ECF4]"
+      >
+        <Container className="space-y-14">
+          <div className="max-w-2xl space-y-3">
+            <h2
+              id="getting-started-heading"
+              className="font-display text-3xl sm:text-4xl font-bold text-[#0B0B0F] leading-[1.1]"
             >
-              <div className="rounded-3xl bg-[#FFFFFF] border border-[#E8ECF4] p-6 space-y-5 studpal-soft-shadow">
-                <div className="space-y-1 border-b border-[#E8ECF4] pb-4">
-                  <p className="text-xs font-semibold tracking-[0.14em] text-[#2D62FF]">
-                    STEP-BY-STEP FLOW
+              Getting Started is Easy
+            </h2>
+            <p className="studpal-lead text-base sm:text-[17px] max-w-[48ch]">
+              Follow a few simple steps and begin your learning journey.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 lg:gap-8">
+            {GETTING_STARTED_STEPS.map((step) => {
+              const StepIcon = step.Icon;
+              return (
+                <div
+                  key={step.number}
+                  className="pt-6 border-t border-[#E8ECF4] space-y-4"
+                >
+                  <div className="flex items-center justify-between">
+                    <StepIcon
+                      className="w-5 h-5 text-[#2D62FF] stroke-[1.75]"
+                      aria-hidden="true"
+                    />
+                    <span className="studpal-index">
+                      {step.number}
+                    </span>
+                  </div>
+
+                  <h3 className="font-display text-lg font-semibold text-[#0B0B0F]">
+                    {step.title}
+                  </h3>
+
+                  <p className="text-sm text-[#525866] leading-[1.64]">
+                    {step.description}
                   </p>
-                  <h2 className="text-lg font-bold text-[#0B0B0F]">
-                    Your 5-stage study workflow
-                  </h2>
                 </div>
+              );
+            })}
+          </div>
+        </Container>
+      </section>
 
-                <nav className="space-y-2">
-                  {steps.map((step, index) => {
-                    const isActive = activeStepIndex === index;
-                    return (
-                      <button
-                        key={step.id}
-                        type="button"
-                        onClick={() => scrollToStep(step.id, index)}
-                        className={[
-                          'w-full flex items-center gap-3.5 p-3.5 rounded-2xl border text-left transition-all cursor-pointer',
-                          isActive
-                            ? 'bg-[#2D62FF] border-[#2D62FF] text-white shadow-xs'
-                            : 'bg-[#F5F8FF] border-[#E8ECF4] text-[#0B0B0F] hover:border-[#2D62FF]/40',
-                        ].join(' ')}
-                      >
-                        <span
-                          className={[
-                            'w-7 h-7 rounded-lg text-xs font-bold tabular-nums flex items-center justify-center shrink-0',
-                            isActive
-                              ? 'bg-white/20 text-white'
-                              : 'bg-[#FFFFFF] text-[#2D62FF] border border-[#E8ECF4]',
-                          ].join(' ')}
-                        >
-                          {step.stepNumber}
-                        </span>
-                        <div className="min-w-0">
-                          <p
-                            className={[
-                              'text-[10px] font-semibold uppercase tracking-wider',
-                              isActive ? 'text-white/80' : 'text-[#8F95A5]',
-                            ].join(' ')}
-                          >
-                            Step {step.stepNumber}
-                          </p>
-                          <p className="text-xs sm:text-sm font-bold truncate">
-                            {step.headline}
-                          </p>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </nav>
+      {/* 3. PRODUCT PREVIEW SECTION */}
+      <section
+        aria-labelledby="product-preview-heading"
+        className="bg-[#F5F8FF]/55 py-16 sm:py-20 lg:py-24 border-t border-b border-[#E8ECF4]"
+      >
+        <Container>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
+            {/* Left: Authentic StudPal Dashboard Screenshot */}
+            <div className="lg:col-span-5 flex justify-center">
+              <div className="w-[248px] sm:w-[272px] rounded-[36px] bg-[#0B0B0F] p-2.5 studpal-phone-shadow border border-[#E8ECF4]/40">
+                <div
+                  aria-hidden="true"
+                  className="mx-auto mb-1.5 h-1 w-11 rounded-full bg-[#6B7280]/45"
+                />
+                <div className="overflow-hidden rounded-[28px] bg-[#FFFFFF]">
+                  <img
+                    src={dashboardScreenshot.src}
+                    alt={dashboardScreenshot.alt}
+                    referrerPolicy="no-referrer"
+                    className="w-full h-auto block select-none"
+                  />
+                </div>
               </div>
-            </aside>
+            </div>
 
-            {/* Right 8/12: Cohesive Vertical Stream of 5 Uniform Step Cards */}
-            <div className="lg:col-span-8 space-y-8">
-              {steps.map((step, index) => {
-                const StepIcon = stepIcons[index % stepIcons.length];
-                return (
-                  <article
-                    key={step.id}
-                    id={step.id}
-                    onMouseEnter={() => setActiveStepIndex(index)}
-                    className="scroll-mt-24 rounded-[32px] bg-[#FFFFFF] border border-[#E8ECF4] p-7 sm:p-10 space-y-8 studpal-soft-shadow"
-                  >
-                    {/* Step Card Header */}
-                    <div className="flex items-start justify-between gap-4 border-b border-[#E8ECF4] pb-6">
-                      <div className="space-y-2.5 max-w-xl">
-                        <div className="inline-flex items-center gap-2.5">
-                          <span className="px-2.5 py-1 rounded-lg bg-[#2D62FF] text-white text-xs font-bold tabular-nums">
-                            STEP {step.stepNumber}
-                          </span>
-                          <span className="text-xs font-semibold tracking-[0.12em] text-[#2D62FF]">
-                            {step.eyebrow}
-                          </span>
-                        </div>
+            {/* Right: Heading, Short Description & Concise Verified Feature List */}
+            <div className="lg:col-span-7 space-y-8">
+              <div className="space-y-4 max-w-xl">
+                <h2
+                  id="product-preview-heading"
+                  className="font-display text-3xl sm:text-4xl font-bold text-[#0B0B0F] leading-[1.1]"
+                >
+                  Everything your study day needs, in one clear dashboard.
+                </h2>
+                <p className="studpal-lead text-base sm:text-[17px] max-w-[48ch]">
+                  See your daily study sessions, upcoming deadlines, and overall progress at a glance so you can focus on learning with confidence.
+                </p>
+              </div>
 
-                        <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0B0B0F]">
-                          {step.headline}
-                        </h2>
-
-                        <p className="text-sm sm:text-base text-[#6B7280] leading-relaxed">
-                          {step.description}
-                        </p>
-                      </div>
-
-                      <div className="hidden sm:flex w-12 h-12 rounded-2xl bg-[#F5F8FF] border border-[#E8ECF4] items-center justify-center text-[#2D62FF] shrink-0">
-                        <StepIcon className="w-6 h-6" />
-                      </div>
+              <ul className="divide-y divide-[#E8ECF4] border-t border-b border-[#E8ECF4]">
+                {VERIFIED_DASHBOARD_FEATURES.map((feature) => (
+                  <li key={feature.title} className="py-4 flex items-start gap-3.5">
+                    <span
+                      className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#EBF0FF] text-[#2D62FF]"
+                      aria-hidden="true"
+                    >
+                      <Check className="w-3 h-3 stroke-[2.25]" />
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="text-sm sm:text-base font-semibold text-[#0B0B0F]">
+                        {feature.title}
+                      </h3>
+                      <p className="text-sm text-[#6B7280] leading-relaxed mt-0.5">
+                        {feature.detail}
+                      </p>
                     </div>
-
-                    {/* Cohesive 2-Column Highlight Grid inside every step card */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      {step.highlights.map((item) => (
-                        <div
-                          key={item.title}
-                          className="rounded-2xl bg-[#F5F8FF] border border-[#E8ECF4] p-5 space-y-1.5"
-                        >
-                          <div className="flex items-center gap-2 text-[#2D62FF]">
-                            <CheckCircle2 className="w-4 h-4 shrink-0" />
-                            <h3 className="text-sm sm:text-base font-bold text-[#0B0B0F]">
-                              {item.title}
-                            </h3>
-                          </div>
-                          <p className="text-xs sm:text-sm text-[#6B7280] leading-relaxed">
-                            {item.description}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-                  </article>
-                );
-              })}
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
         </Container>
-      </Section>
+      </section>
 
-      {/* 3. FINAL CTA SECTION */}
-      <Section tone="white" spacing="default" withTopBorder>
+      {/* 4. FINAL CTA SECTION */}
+      <section
+        aria-labelledby="how-it-works-final-cta-heading"
+        className="bg-[#FFFFFF] py-20 sm:py-24 lg:py-28"
+      >
         <Container size="narrow">
-          <div className="rounded-[32px] bg-[#F5F8FF] border border-[#E8ECF4] p-8 sm:p-14 text-center space-y-6 studpal-soft-shadow">
-            <h2 className="text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-tight text-[#0B0B0F] leading-[1.12]">
-              {finalCta.headline}
+          <div className="text-center space-y-5">
+            <h2
+              id="how-it-works-final-cta-heading"
+              className="text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-tight text-[#0B0B0F] leading-[1.12]"
+            >
+              Your Journey to Smarter Studying Starts Here.
             </h2>
 
             <p className="text-base sm:text-lg text-[#6B7280] max-w-xl mx-auto leading-relaxed">
-              {finalCta.supportingText}
+              Take control of your learning experience and make every study session count.
             </p>
 
-            <div className="pt-2 flex flex-wrap items-center justify-center gap-3.5">
+            <div className="pt-3">
               <Button
                 variant="primary"
                 size="lg"
                 rightIcon={<ArrowRight className="w-4 h-4" />}
                 onClick={() => handleGetStudPalClick('how_it_works_final_cta')}
               >
-                {finalCta.primaryCta}
-              </Button>
-
-              <Button
-                variant="secondary"
-                size="lg"
-                onClick={() => {
-                  trackEvent('how_it_works_explore_blog_click');
-                  navigate('/blog');
-                }}
-              >
-                {finalCta.secondaryCta}
+                Download StudPal
               </Button>
             </div>
           </div>
         </Container>
-      </Section>
+      </section>
     </main>
   );
 }

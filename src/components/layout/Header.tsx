@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 import {
   BRAND_IDENTITY,
+  CONTACT_NAV_ITEM,
   DOWNLOAD_CONFIG,
   NAVIGATION_ITEMS,
   resolvePrimaryDownloadAction,
@@ -72,18 +73,17 @@ export function Header({ onOpenGetApp }: HeaderProps) {
           <Link
             to="/"
             onClick={() => trackEvent('navigation_click', { route: '/' })}
-            className="text-xl font-bold tracking-tight text-[#0B0B0F] hover:text-[#2D62FF] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF] rounded-md"
+            className="font-display text-[22px] font-bold tracking-[-0.035em] text-[#0B0B0F] hover:text-[#2D62FF] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF] rounded-md"
           >
             {BRAND_IDENTITY.name}
           </Link>
 
-          {/* Zone 2: 6 concise single-line route navigation links */}
+          {/* Zone 2: Primary route navigation links (StudPal wordmark links to Home) */}
           <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-7">
-            {NAVIGATION_ITEMS.map((item) => (
+            {[...NAVIGATION_ITEMS.filter((item) => item.id !== 'home'), CONTACT_NAV_ITEM].map((item) => (
               <NavLink
                 key={item.id}
                 to={item.path}
-                end={item.path === '/'}
                 onClick={() => trackEvent('navigation_click', { route: item.path })}
                 className={({ isActive }) =>
                   [
@@ -164,11 +164,10 @@ export function Header({ onOpenGetApp }: HeaderProps) {
         >
           <Container className="py-5">
             <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
-              {NAVIGATION_ITEMS.map((item) => (
+              {[...NAVIGATION_ITEMS.filter((item) => item.id !== 'home'), CONTACT_NAV_ITEM].map((item) => (
                 <NavLink
                   key={item.id}
                   to={item.path}
-                  end={item.path === '/'}
                   onClick={() => {
                     setMobileMenuOpen(false);
                     trackEvent('navigation_click', { route: item.path, source: 'mobile_drawer' });

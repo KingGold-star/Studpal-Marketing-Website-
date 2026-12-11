@@ -6,6 +6,7 @@ import {
   getArticlesByTopicCluster,
   getPublishedArticles,
 } from '../config/blogData';
+import { PRICING_BILLING_CONFIG, PRICING_FAQ_ITEMS } from '../config/pricingData';
 
 function upsertMetaTag(attribute: 'name' | 'property', key: string, content: string): void {
   let tag = document.head.querySelector<HTMLMetaElement>(`meta[${attribute}="${key}"]`);
@@ -92,7 +93,40 @@ export function usePageSeo(pageId: PageRouteId | 'not-found'): void {
     removeMetaTag('property', 'article:section');
     upsertCanonicalLink(canonicalUrl);
 
-    if (pageId === 'blog') {
+    if (pageId === 'home') {
+      removeJsonLdScript('studpal-blog-jsonld');
+      removeJsonLdScript('studpal-pricing-jsonld');
+      removeJsonLdScript('studpal-faq-jsonld');
+      removeJsonLdScript('studpal-contact-jsonld');
+      removeJsonLdScript('studpal-breadcrumb-jsonld');
+
+      upsertJsonLdScript('studpal-home-jsonld', {
+        '@context': 'https://schema.org',
+        '@graph': [
+          {
+            '@type': 'WebSite',
+            name: 'StudPal',
+            url: `${origin}/`,
+            description: metadata.metaDescription,
+          },
+          {
+            '@type': 'SoftwareApplication',
+            name: 'StudPal',
+            applicationCategory: 'EducationalApplication',
+            operatingSystem: 'Android, iOS',
+            url: `${origin}/`,
+            description: metadata.metaDescription,
+            offers: {
+              '@type': 'Offer',
+              name: 'StudPal Free',
+              price: '0',
+              priceCurrency: PRICING_BILLING_CONFIG.currencyCode,
+            },
+          },
+        ],
+      });
+    } else if (pageId === 'blog') {
+      removeJsonLdScript('studpal-home-jsonld');
       const articles = getPublishedArticles();
       upsertJsonLdScript('studpal-blog-jsonld', {
         '@context': 'https://schema.org',
@@ -126,16 +160,167 @@ export function usePageSeo(pageId: PageRouteId | 'not-found'): void {
           { name: 'Blog', item: `${origin}/blog` },
         ])
       );
-    } else {
+    } else if (pageId === 'pricing') {
+      removeJsonLdScript('studpal-home-jsonld');
       removeJsonLdScript('studpal-blog-jsonld');
+
+      const offers: Record<string, unknown>[] = [
+        {
+          '@type': 'Offer',
+          name: 'StudPal Free',
+          price: '0',
+          priceCurrency: PRICING_BILLING_CONFIG.currencyCode,
+          url: canonicalUrl,
+        },
+      ];
+
+      if (PRICING_BILLING_CONFIG.premiumMonthlyPrice !== null) {
+        offers.push({
+          '@type': 'Offer',
+          name: 'StudPal Premium (Monthly)',
+          price: String(PRICING_BILLING_CONFIG.premiumMonthlyPrice),
+          priceCurrency: PRICING_BILLING_CONFIG.currencyCode,
+          url: canonicalUrl,
+        });
+      }
+
+      if (PRICING_BILLING_CONFIG.premiumYearlyPrice !== null) {
+        offers.push({
+          '@type': 'Offer',
+          name: 'StudPal Premium (Yearly)',
+          price: String(PRICING_BILLING_CONFIG.premiumYearlyPrice),
+          priceCurrency: PRICING_BILLING_CONFIG.currencyCode,
+          url: canonicalUrl,
+        });
+      }
+
+      upsertJsonLdScript('studpal-pricing-jsonld', {
+        '@context': 'https://schema.org',
+        '@type': 'SoftwareApplication',
+        name: 'StudPal',
+        applicationCategory: 'EducationalApplication',
+        operatingSystem: 'Android, iOS',
+        url: canonicalUrl,
+        description: metadata.metaDescription,
+        offers,
+      });
+
+      upsertJsonLdScript('studpal-faq-jsonld', {
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        mainEntity: PRICING_FAQ_ITEMS.map((faq) => ({
+          '@type': 'Question',
+          name: faq.question,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: faq.answer,
+          },
+        })),
+      });
+
+      upsertJsonLdScript(
+        'studpal-breadcrumb-jsonld',
+        buildBreadcrumbSchema([
+          { name: 'Home', item: `${origin}/` },
+          { name: 'Pricing', item: canonicalUrl },
+        ])
+      );
+    } else if (pageId === 'faq') {
+      removeJsonLdScript('studpal-home-jsonld');
+      removeJsonLdScript('studpal-blog-jsonld');
+      removeJsonLdScript('studpal-pricing-jsonld');
+      removeJsonLdScript('studpal-faq-jsonld');
+      removeJsonLdScript('studpal-contact-jsonld');
+
+      upsertJsonLdScript(
+        'studpal-breadcrumb-jsonld',
+        buildBreadcrumbSchema([
+          { name: 'Home', item: `${origin}/` },
+          { name: 'FAQ', item: canonicalUrl },
+        ])
+      );
+    } else if (pageId === 'contact') {
+      removeJsonLdScript('studpal-home-jsonld');
+      removeJsonLdScript('studpal-blog-jsonld');
+      removeJsonLdScript('studpal-pricing-jsonld');
+      removeJsonLdScript('studpal-faq-jsonld');
+
+      upsertJsonLdScript('studpal-contact-jsonld', {
+        '@context': 'https://schema.org',
+        '@type': 'ContactPage',
+        name: metadata.documentTitle,
+        description: metadata.metaDescription,
+        url: canonicalUrl,
+        mainEntity: {
+          '@type': 'Organization',
+          name: 'StudPal',
+          url: origin,
+        },
+      });
+
+      upsertJsonLdScript(
+        'studpal-breadcrumb-jsonld',
+        buildBreadcrumbSchema([
+          { name: 'Home', item: `${origin}/` },
+          { name: 'Contact', item: canonicalUrl },
+        ])
+      );
+    } else if (
+      pageId === 'privacy-policy' ||
+      pageId === 'terms' ||
+      pageId === 'cookie-policy'
+    ) {
+      removeJsonLdScript('studpal-home-jsonld');
+      removeJsonLdScript('studpal-blog-jsonld');
+      removeJsonLdScript('studpal-pricing-jsonld');
+      removeJsonLdScript('studpal-faq-jsonld');
+      removeJsonLdScript('studpal-contact-jsonld');
+
+      const breadcrumbLabel =
+        pageId === 'privacy-policy'
+          ? 'Privacy Policy'
+          : pageId === 'terms'
+            ? 'Terms & Conditions'
+            : 'Cookie Policy';
+
+      upsertJsonLdScript(
+        'studpal-breadcrumb-jsonld',
+        buildBreadcrumbSchema([
+          { name: 'Home', item: `${origin}/` },
+          { name: breadcrumbLabel, item: canonicalUrl },
+        ])
+      );
+    } else {
+      removeJsonLdScript('studpal-home-jsonld');
+      removeJsonLdScript('studpal-blog-jsonld');
+      removeJsonLdScript('studpal-pricing-jsonld');
+      removeJsonLdScript('studpal-faq-jsonld');
+      removeJsonLdScript('studpal-contact-jsonld');
       removeJsonLdScript('studpal-breadcrumb-jsonld');
     }
 
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
 
     return () => {
-      if (pageId === 'blog') {
+      if (pageId === 'home') {
+        removeJsonLdScript('studpal-home-jsonld');
+      } else if (pageId === 'blog') {
         removeJsonLdScript('studpal-blog-jsonld');
+        removeJsonLdScript('studpal-breadcrumb-jsonld');
+      } else if (pageId === 'pricing') {
+        removeJsonLdScript('studpal-pricing-jsonld');
+        removeJsonLdScript('studpal-faq-jsonld');
+        removeJsonLdScript('studpal-breadcrumb-jsonld');
+      } else if (pageId === 'faq') {
+        removeJsonLdScript('studpal-breadcrumb-jsonld');
+      } else if (pageId === 'contact') {
+        removeJsonLdScript('studpal-contact-jsonld');
+        removeJsonLdScript('studpal-breadcrumb-jsonld');
+      } else if (
+        pageId === 'privacy-policy' ||
+        pageId === 'terms' ||
+        pageId === 'cookie-policy'
+      ) {
         removeJsonLdScript('studpal-breadcrumb-jsonld');
       }
     };

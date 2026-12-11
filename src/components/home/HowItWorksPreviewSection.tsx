@@ -1,0 +1,75 @@
+import React from 'react';
+import { useNavigate } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
+import { HOME_HOW_IT_WORKS_PREVIEW } from '../../config/homeData';
+import { Button } from '../ui/Button';
+import { Container } from '../ui/Container';
+import { Section } from '../ui/Section';
+import { trackEvent } from '../../utils/analytics';
+
+export function HowItWorksPreviewSection() {
+  const navigate = useNavigate();
+
+  const handleSeeHowItWorks = () => {
+    trackEvent('home_how_it_works_click', { target: HOME_HOW_IT_WORKS_PREVIEW.ctaPath });
+    navigate(HOME_HOW_IT_WORKS_PREVIEW.ctaPath);
+  };
+
+  return (
+    <Section
+      tone="white"
+      spacing="default"
+      withTopBorder
+      aria-labelledby="home-how-it-works-heading"
+    >
+      <Container className="space-y-12">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+          <div className="max-w-2xl space-y-3">
+            <p className="studpal-kicker">
+              {HOME_HOW_IT_WORKS_PREVIEW.eyebrow}
+            </p>
+            <h2
+              id="home-how-it-works-heading"
+              className="font-display text-3xl sm:text-4xl font-bold text-[#0B0B0F] leading-[1.1]"
+            >
+              {HOME_HOW_IT_WORKS_PREVIEW.heading}
+            </h2>
+            <p className="studpal-lead text-base sm:text-[17px] max-w-[52ch]">
+              {HOME_HOW_IT_WORKS_PREVIEW.supportingText}
+            </p>
+          </div>
+
+          <div className="shrink-0">
+            <Button
+              variant="outline"
+              size="md"
+              rightIcon={<ArrowRight className="w-4 h-4" />}
+              onClick={handleSeeHowItWorks}
+            >
+              {HOME_HOW_IT_WORKS_PREVIEW.ctaLabel}
+            </Button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
+          {HOME_HOW_IT_WORKS_PREVIEW.steps.map((step) => (
+            <div
+              key={step.number}
+              className="rounded-3xl bg-[#F5F8FF]/65 border border-[#E8ECF4] p-7 sm:p-8 space-y-4"
+            >
+              <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFFFFF] border border-[#E8ECF4] font-mono text-sm font-semibold text-[#2D62FF] tabular-nums shadow-2xs">
+                {step.number}
+              </span>
+              <h3 className="font-display text-lg sm:text-xl font-bold text-[#0B0B0F]">
+                {step.title}
+              </h3>
+              <p className="text-sm sm:text-[15px] text-[#525866] leading-[1.64]">
+                {step.description}
+              </p>
+            </div>
+          ))}
+        </div>
+      </Container>
+    </Section>
+  );
+}

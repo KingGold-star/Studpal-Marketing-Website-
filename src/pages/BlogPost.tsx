@@ -97,14 +97,14 @@ export function BlogPost({ onOpenGetApp }: BlogPostProps) {
             <span aria-hidden="true" className="text-[#E8ECF4]">
               ·
             </span>
-            <span className="text-[#8F95A5]">{article.readingTime}</span>
+            <span className="font-mono text-[11px] text-[#8F95A5] tabular-nums">{article.readingTime}</span>
           </div>
 
-          <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-tight text-[#0B0B0F] leading-[1.14]">
+          <h1 className="font-display text-3xl sm:text-4xl lg:text-[42px] font-bold text-[#0B0B0F] leading-[1.1]">
             {article.title}
           </h1>
 
-          <p className="text-base sm:text-lg text-[#6B7280] leading-relaxed">
+          <p className="studpal-lead text-base sm:text-[17px]">
             {article.excerpt}
           </p>
 

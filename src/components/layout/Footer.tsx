@@ -2,12 +2,15 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import {
   BRAND_IDENTITY,
+  CONTACT_NAV_ITEM,
   DOWNLOAD_CONFIG,
+  LEGAL_NAV_ITEMS,
   NAVIGATION_ITEMS,
   OFFICIAL_ASSETS,
   PRODUCT_CAPABILITIES,
   resolvePrimaryDownloadAction,
 } from '../../config/site';
+import { useCookieConsent } from '../../utils/cookieConsent';
 import { Button } from '../ui/Button';
 import { Container } from '../ui/Container';
 
@@ -17,6 +20,7 @@ export interface FooterProps {
 
 export function Footer({ onOpenGetApp }: FooterProps) {
   const currentYear = new Date().getFullYear();
+  const { openPreferences } = useCookieConsent();
 
   const handleGetAppClick = () => {
     const action = resolvePrimaryDownloadAction(DOWNLOAD_CONFIG.googlePlayUrl);
@@ -34,18 +38,18 @@ export function Footer({ onOpenGetApp }: FooterProps) {
       </h2>
 
       <Container className="py-14 sm:py-16 lg:py-20">
-        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-8">
           {/* Brand Column with official Mylo companion reference */}
-          <div className="lg:col-span-5 flex flex-col justify-between space-y-6">
+          <div className="lg:col-span-4 flex flex-col justify-between space-y-6">
             <div className="space-y-4">
               <Link
                 to="/"
-                className="inline-block text-2xl font-bold tracking-tight text-[#0B0B0F] hover:text-[#2D62FF] transition-colors"
+                className="inline-block font-display text-2xl font-bold tracking-[-0.035em] text-[#0B0B0F] hover:text-[#2D62FF] transition-colors"
               >
                 {BRAND_IDENTITY.name}
               </Link>
 
-              <p className="text-sm sm:text-base text-[#6B7280] leading-relaxed max-w-md">
+              <p className="text-sm sm:text-[15px] text-[#525866] leading-[1.64] max-w-[40ch]">
                 Personalised study planning and AI study companion application designed to help students organise their studies, learn more effectively, and achieve their academic goals.
               </p>
             </div>
@@ -76,7 +80,7 @@ export function Footer({ onOpenGetApp }: FooterProps) {
               Website Navigation
             </h3>
             <ul className="space-y-2.5 text-sm">
-              {NAVIGATION_ITEMS.map((item) => (
+              {[...NAVIGATION_ITEMS, CONTACT_NAV_ITEM].map((item) => (
                 <li key={item.id}>
                   <Link
                     to={item.path}
@@ -90,7 +94,7 @@ export function Footer({ onOpenGetApp }: FooterProps) {
           </div>
 
           {/* Product Capabilities Column */}
-          <div className="sm:col-span-6 lg:col-span-3 space-y-4">
+          <div className="sm:col-span-6 lg:col-span-2 space-y-4">
             <h3 className="text-xs font-semibold tracking-wider text-[#0B0B0F]">
               Product Experience
             </h3>
@@ -108,8 +112,36 @@ export function Footer({ onOpenGetApp }: FooterProps) {
             </ul>
           </div>
 
+          {/* Legal Section Column */}
+          <div className="sm:col-span-6 lg:col-span-2 space-y-4">
+            <h3 className="text-xs font-semibold tracking-wider text-[#0B0B0F]">
+              Legal
+            </h3>
+            <ul className="space-y-2.5 text-sm">
+              {LEGAL_NAV_ITEMS.map((item) => (
+                <li key={item.id}>
+                  <Link
+                    to={item.path}
+                    className="text-[#6B7280] hover:text-[#2D62FF] transition-colors"
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+              <li>
+                <button
+                  type="button"
+                  onClick={openPreferences}
+                  className="text-[#6B7280] hover:text-[#2D62FF] transition-colors cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF] rounded-sm"
+                >
+                  Cookie Settings
+                </button>
+              </li>
+            </ul>
+          </div>
+
           {/* Mobile App CTA Column */}
-          <div className="lg:col-span-2 space-y-4">
+          <div className="sm:col-span-6 lg:col-span-2 space-y-4">
             <h3 className="text-xs font-semibold tracking-wider text-[#0B0B0F]">
               Mobile Application
             </h3>

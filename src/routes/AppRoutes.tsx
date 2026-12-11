@@ -7,6 +7,10 @@ import { BlogCategory } from '../pages/BlogCategory';
 import { BlogPost } from '../pages/BlogPost';
 import { Pricing } from '../pages/Pricing';
 import { FAQ } from '../pages/FAQ';
+import { Contact } from '../pages/Contact';
+import { PrivacyPolicy } from '../pages/PrivacyPolicy';
+import { Terms } from '../pages/Terms';
+import { CookiePolicy } from '../pages/CookiePolicy';
 import { NotFound } from '../pages/NotFound';
 
 export interface AppRoutesProps {
@@ -28,6 +32,10 @@ export function AppRoutes({ onOpenGetApp }: AppRoutesProps) {
       <Route path="/about" element={<Navigate to="/blog" replace />} />
       <Route path="/pricing" element={<Pricing onOpenGetApp={onOpenGetApp} />} />
       <Route path="/faq" element={<FAQ onOpenGetApp={onOpenGetApp} />} />
+      <Route path="/contact" element={<Contact onOpenGetApp={onOpenGetApp} />} />
+      <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+      <Route path="/terms" element={<Terms />} />
+      <Route path="/cookie-policy" element={<CookiePolicy />} />
       <Route path="*" element={<NotFound />} />
     </Routes>
   );

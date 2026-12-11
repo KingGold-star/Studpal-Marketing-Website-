@@ -4,6 +4,7 @@ export interface PhoneFrameProps {
   src: string;
   alt: string;
   size?: 'sm' | 'md' | 'lg';
+  loading?: 'lazy' | 'eager';
   className?: string;
 }
 
@@ -17,6 +18,7 @@ export function PhoneFrame({
   src,
   alt,
   size = 'md',
+  loading = 'lazy',
   className = '',
 }: PhoneFrameProps) {
   return (
@@ -37,6 +39,7 @@ export function PhoneFrame({
         <img
           src={src}
           alt={alt}
+          loading={loading}
           referrerPolicy="no-referrer"
           className="w-full h-auto block select-none"
         />

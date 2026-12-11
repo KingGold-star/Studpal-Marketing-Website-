@@ -3,7 +3,7 @@ import {
   TOPIC_CLUSTERS,
   getPublishedArticles,
 } from '../config/blogData';
-import { SITE_ARCHITECTURE_PAGES } from '../config/site';
+import { CONTACT_NAV_ITEM, LEGAL_NAV_ITEMS, SITE_ARCHITECTURE_PAGES } from '../config/site';
 
 function escapeXml(value: string): string {
   return value
@@ -31,12 +31,23 @@ export function generateSitemapXml(baseUrl: string = 'https://studpal.app'): str
       .sort()
       .reverse()[0] || '2026-05-24';
 
-  const corePages = SITE_ARCHITECTURE_PAGES.map((page) => ({
-    loc: page.path === '/' ? `${normalizedBase}/` : `${normalizedBase}${page.path}`,
-    lastmod: latestMod,
-    changefreq: page.path === '/blog' ? 'weekly' : 'monthly',
-    priority: page.path === '/' ? '1.0' : page.path === '/blog' ? '0.9' : '0.8',
-  }));
+  const corePages = [...SITE_ARCHITECTURE_PAGES, CONTACT_NAV_ITEM, ...LEGAL_NAV_ITEMS].map(
+    (page) => ({
+      loc: page.path === '/' ? `${normalizedBase}/` : `${normalizedBase}${page.path}`,
+      lastmod: latestMod,
+      changefreq: page.path === '/blog' ? 'weekly' : 'monthly',
+      priority:
+        page.path === '/'
+          ? '1.0'
+          : page.path === '/blog'
+            ? '0.9'
+            : page.path === '/privacy-policy' ||
+                page.path === '/terms' ||
+                page.path === '/cookie-policy'
+              ? '0.5'
+              : '0.8',
+    })
+  );
 
   const clusterPages = TOPIC_CLUSTERS.map((cluster) => {
     const clusterArticles = publishedArticles.filter(

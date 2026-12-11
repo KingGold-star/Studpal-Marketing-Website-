@@ -1,0 +1,108 @@
+import React from 'react';
+import { useNavigate } from 'react-router-dom';
+import { ArrowRight, Check } from 'lucide-react';
+import { HOME_MYLO_SECTION } from '../../config/homeData';
+import { Button } from '../ui/Button';
+import { Container } from '../ui/Container';
+import { Section } from '../ui/Section';
+import { trackEvent } from '../../utils/analytics';
+
+export function MyloShowcaseSection() {
+  const navigate = useNavigate();
+
+  const handleDiscoverMylo = () => {
+    trackEvent('home_discover_mylo_click', { target: HOME_MYLO_SECTION.ctaPath });
+    navigate(HOME_MYLO_SECTION.ctaPath);
+  };
+
+  return (
+    <Section
+      tone="white"
+      spacing="default"
+      withTopBorder
+      aria-labelledby="home-mylo-heading"
+    >
+      <Container>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-center">
+          {/* Left Copy & Highlights */}
+          <div className="lg:col-span-6 space-y-6">
+            <p className="studpal-kicker">
+              {HOME_MYLO_SECTION.eyebrow}
+            </p>
+
+            <h2
+              id="home-mylo-heading"
+              className="font-display text-3xl sm:text-4xl lg:text-[42px] font-bold text-[#0B0B0F] leading-[1.1]"
+            >
+              {HOME_MYLO_SECTION.heading}
+            </h2>
+
+            <p className="studpal-lead text-base sm:text-[17px] max-w-[48ch]">
+              {HOME_MYLO_SECTION.description}
+            </p>
+
+            <ul className="space-y-3 pt-1">
+              {HOME_MYLO_SECTION.highlights.map((point) => (
+                <li key={point} className="flex items-start gap-3">
+                  <span
+                    className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#EBF0FF] text-[#2D62FF]"
+                    aria-hidden="true"
+                  >
+                    <Check className="h-3 w-3 stroke-[2.5]" />
+                  </span>
+                  <span className="text-sm sm:text-base text-[#0B0B0F] leading-snug">
+                    {point}
+                  </span>
+                </li>
+              ))}
+            </ul>
+
+            <div className="pt-2">
+              <Button
+                variant="primary"
+                size="lg"
+                rightIcon={<ArrowRight className="w-4 h-4" />}
+                onClick={handleDiscoverMylo}
+              >
+                {HOME_MYLO_SECTION.ctaLabel}
+              </Button>
+            </div>
+          </div>
+
+          {/* Right: Mylo Mascot + Authentic AI Study Companion Screen */}
+          <div className="lg:col-span-6">
+            <div className="relative rounded-[32px] bg-gradient-to-br from-[#F5F8FF] via-[#FFFFFF] to-[#EBF0FF]/70 border border-[#E8ECF4] p-6 sm:p-10 flex flex-col sm:flex-row items-center justify-center gap-6 sm:gap-8">
+              <div className="flex flex-col items-center text-center sm:w-44 shrink-0">
+                <div className="w-36 sm:w-44 animate-studpal-mylo-float">
+                  <img
+                    src={HOME_MYLO_SECTION.mascot.src}
+                    alt={HOME_MYLO_SECTION.mascot.alt}
+                    loading="lazy"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-auto object-contain drop-shadow-[0_18px_32px_rgba(45,98,255,0.2)]"
+                  />
+                </div>
+                <p className="mt-3 text-xs font-semibold text-[#0B0B0F]">
+                  Mylo · StudPal AI Coach
+                </p>
+                <p className="text-[11px] text-[#8F95A5] mt-0.5">
+                  Text &amp; voice topic support
+                </p>
+              </div>
+
+              <div className="w-[224px] sm:w-[236px] shrink-0 overflow-hidden rounded-2xl border border-[#E8ECF4] bg-[#FFFFFF] studpal-soft-shadow">
+                <img
+                  src={HOME_MYLO_SECTION.screenshot.src}
+                  alt={HOME_MYLO_SECTION.screenshot.alt}
+                  loading="lazy"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-auto block select-none"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </Container>
+    </Section>
+  );
+}

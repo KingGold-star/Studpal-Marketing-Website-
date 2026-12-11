@@ -1,4 +1,13 @@
-export type PageRouteId = 'home' | 'how-it-works' | 'blog' | 'pricing' | 'faq';
+export type PageRouteId =
+  | 'home'
+  | 'how-it-works'
+  | 'blog'
+  | 'pricing'
+  | 'faq'
+  | 'contact'
+  | 'privacy-policy'
+  | 'terms'
+  | 'cookie-policy';
 
 export interface NavItem {
   id: PageRouteId;
@@ -46,8 +55,9 @@ export const BRAND_IDENTITY = {
     borders: '#E8ECF4',
   },
   typography: {
-    headingFont: 'Inter',
-    bodyFont: 'Inter',
+    headingFont: 'Bricolage Grotesque',
+    bodyFont: 'Plus Jakarta Sans',
+    monoFont: 'JetBrains Mono',
   },
 } as const;
 
@@ -133,6 +143,38 @@ export const NAVIGATION_ITEMS: readonly NavItem[] = [
   },
 ] as const;
 
+export const CONTACT_NAV_ITEM: NavItem = {
+  id: 'contact',
+  label: 'Contact',
+  path: '/contact',
+  href: '/contact',
+  description: 'Contact StudPal for support, account assistance, billing enquiries, and feedback.',
+};
+
+export const LEGAL_NAV_ITEMS: readonly NavItem[] = [
+  {
+    id: 'privacy-policy',
+    label: 'Privacy Policy',
+    path: '/privacy-policy',
+    href: '/privacy-policy',
+    description: 'How StudPal collects, uses, stores, and protects personal information.',
+  },
+  {
+    id: 'terms',
+    label: 'Terms & Conditions',
+    path: '/terms',
+    href: '/terms',
+    description: 'Terms covering StudPal accounts, AI assistance, subscriptions, and acceptable use.',
+  },
+  {
+    id: 'cookie-policy',
+    label: 'Cookie Policy',
+    path: '/cookie-policy',
+    href: '/cookie-policy',
+    description: 'How StudPal uses cookies and similar technologies and how to manage preferences.',
+  },
+] as const;
+
 export const SITE_ARCHITECTURE_PAGES: readonly { id: PageRouteId; title: string; path: string }[] = [
   { id: 'home', title: 'Home', path: '/' },
   { id: 'how-it-works', title: 'How It Works', path: '/how-it-works' },
@@ -147,9 +189,9 @@ export const PAGE_SEO_REGISTRY: Record<PageRouteId | 'not-found', PageSeoMetadat
     path: '/',
     eyebrow: 'YOUR PERSONAL STUDY COMPANION',
     pageTitle: 'StudPal',
-    documentTitle: 'StudPal — AI Study Companion & Personalised Study Planner',
+    documentTitle: 'StudPal – AI Study Planner & Personalised Learning Companion',
     metaDescription:
-      'StudPal helps students plan their studies, understand difficult topics with Mylo, practise with interactive quizzes and flashcards, and achieve their academic goals.',
+      'Discover StudPal, your AI-powered study companion. Organise study schedules, explore Mylo AI Coach, practise with quizzes and flashcards, and track your learning progress.',
     summary:
       'Personalised study planning and AI study companion mobile application featuring Mylo.',
   },
@@ -178,24 +220,68 @@ export const PAGE_SEO_REGISTRY: Record<PageRouteId | 'not-found', PageSeoMetadat
   pricing: {
     id: 'pricing',
     path: '/pricing',
-    eyebrow: 'PLANS & ACCESS',
-    pageTitle: 'Pricing',
-    documentTitle: 'Pricing — Student-Friendly Access to StudPal & Mylo AI',
+    eyebrow: 'SIMPLE, FLEXIBLE PRICING',
+    pageTitle: 'Invest in a Smarter Way to Study.',
+    documentTitle: 'StudPal Pricing | Choose Your Study Plan',
     metaDescription:
-      'View StudPal pricing and student access options for personalised study planning, AI coaching with Mylo, interactive quizzes, and spaced repetition tools.',
+      'Explore StudPal pricing and find the right study companion plan. Organise your learning, access study tools and make progress towards your academic goals.',
     summary:
-      'Simple, student-focused access to StudPal study planning and AI learning tools.',
+      'Start with the essentials. Unlock a more personalised learning experience with StudPal Premium.',
   },
   faq: {
     id: 'faq',
     path: '/faq',
-    eyebrow: 'QUESTIONS & ANSWERS',
+    eyebrow: 'STUDPAL SUPPORT',
     pageTitle: 'Frequently Asked Questions',
-    documentTitle: 'FAQ — Common Questions About StudPal & Mobile Availability',
+    documentTitle: 'StudPal FAQ | Frequently Asked Questions About StudPal',
     metaDescription:
-      'Find answers to frequently asked questions about StudPal features, Mylo AI study support, study timetables, quizzes, and mobile app availability.',
+      'Find answers to common questions about StudPal, Mylo AI Coach, study planning, quizzes, flashcards, subscriptions and student learning tools.',
     summary:
-      'Clear answers about StudPal capabilities, Mylo, and getting started on mobile.',
+      'Everything you need to know about StudPal, your personal study companion.',
+  },
+  contact: {
+    id: 'contact',
+    path: '/contact',
+    eyebrow: 'STUDPAL SUPPORT',
+    pageTitle: "We're Here to Help You Make the Most of StudPal.",
+    documentTitle: 'Contact StudPal | Get Help and Support',
+    metaDescription:
+      'Contact StudPal for technical support, account assistance, subscription enquiries, feedback and general questions about your AI-powered study companion.',
+    summary:
+      "Have a question, need assistance or want to share feedback? Reach out and let us help you get the most out of your learning experience.",
+  },
+  'privacy-policy': {
+    id: 'privacy-policy',
+    path: '/privacy-policy',
+    eyebrow: 'Your Privacy Matters',
+    pageTitle: 'Privacy Policy',
+    documentTitle: 'StudPal Privacy Policy | How We Handle Your Data',
+    metaDescription:
+      'Learn how StudPal collects, uses, stores and protects personal information when you use our AI-powered study companion and learning platform.',
+    summary:
+      "Your learning journey is personal. We're committed to handling your information responsibly and explaining clearly how StudPal collects, uses and protects your data.",
+  },
+  terms: {
+    id: 'terms',
+    path: '/terms',
+    eyebrow: 'StudPal Terms',
+    pageTitle: 'Terms & Conditions',
+    documentTitle: 'StudPal Terms & Conditions | Terms of Service',
+    metaDescription:
+      'Read the StudPal terms and conditions covering accounts, AI study assistance, subscriptions, acceptable use and use of our educational platform.',
+    summary:
+      'These terms explain the rules, responsibilities and conditions that apply when using StudPal.',
+  },
+  'cookie-policy': {
+    id: 'cookie-policy',
+    path: '/cookie-policy',
+    eyebrow: 'Website Transparency',
+    pageTitle: 'Cookie Policy',
+    documentTitle: 'StudPal Cookie Policy | Cookies and Tracking Preferences',
+    metaDescription:
+      'Learn how StudPal uses cookies and similar technologies, how they work and how you can manage your privacy preferences.',
+    summary:
+      'Learn how StudPal uses cookies and similar technologies to support website functionality, understand usage and improve your experience.',
   },
   'not-found': {
     id: 'not-found',

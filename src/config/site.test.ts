@@ -43,7 +43,8 @@ test('brand identity preserves official StudPal colours and Mylo mascot name', (
   assert.equal(BRAND_IDENTITY.colors.primaryText, '#0B0B0F');
   assert.equal(BRAND_IDENTITY.colors.secondaryText, '#6B7280');
   assert.equal(BRAND_IDENTITY.colors.borders, '#E8ECF4');
-  assert.equal(BRAND_IDENTITY.typography.headingFont, 'Inter');
+  assert.equal(BRAND_IDENTITY.typography.headingFont, 'Bricolage Grotesque');
+  assert.equal(BRAND_IDENTITY.typography.bodyFont, 'Plus Jakarta Sans');
 });
 
 test('navigation system includes Home, How It Works, Blog, Pricing, and FAQ', () => {

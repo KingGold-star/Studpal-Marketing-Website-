@@ -69,18 +69,18 @@ export function HeroSection({ onNavigate, onOpenGetApp }: HeroSectionProps) {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-6 items-center">
           {/* LEFT COLUMN: Editorial Headline, Value Proposition & CTAs */}
           <div className="lg:col-span-5 xl:col-span-5 space-y-6 animate-studpal-fade-up">
-            <p className="text-xs font-semibold tracking-[0.14em] text-[#2D62FF]">
-              {HERO_CONTENT.eyebrow}
+            <p className="studpal-kicker">
+              Your Personal Study Companion
             </p>
 
             <h1
               id="hero-main-headline"
-              className="text-4xl sm:text-5xl lg:text-[50px] xl:text-[54px] font-bold tracking-tight text-[#0B0B0F] leading-[1.08]"
+              className="font-display text-4xl sm:text-[48px] lg:text-[52px] xl:text-[56px] font-bold tracking-[-0.032em] text-[#0B0B0F] leading-[1.06]"
             >
               {HERO_CONTENT.headline}
             </h1>
 
-            <p className="text-base sm:text-lg text-[#6B7280] leading-relaxed max-w-xl">
+            <p className="studpal-lead text-base sm:text-[17px] max-w-[44ch]">
               {HERO_CONTENT.description}
             </p>
 
@@ -105,7 +105,7 @@ export function HeroSection({ onNavigate, onOpenGetApp }: HeroSectionProps) {
                 </Button>
               </div>
 
-              <p className="text-xs sm:text-sm font-medium text-[#8F95A5]">
+              <p className="text-xs sm:text-[13px] font-medium text-[#8F95A5]">
                 {HERO_CONTENT.supportingLine}
               </p>
             </div>
@@ -172,6 +172,8 @@ export function HeroSection({ onNavigate, onOpenGetApp }: HeroSectionProps) {
                       <img
                         src={dashboardScreenshot.src}
                         alt={dashboardScreenshot.alt}
+                        loading="eager"
+                        fetchPriority="high"
                         referrerPolicy="no-referrer"
                         className="w-full h-auto block select-none"
                       />
@@ -204,6 +206,8 @@ export function HeroSection({ onNavigate, onOpenGetApp }: HeroSectionProps) {
                         <img
                           src={OFFICIAL_ASSETS.myloMascot.src}
                           alt={OFFICIAL_ASSETS.myloMascot.alt}
+                          loading="eager"
+                          fetchPriority="high"
                           referrerPolicy="no-referrer"
                           className="w-full h-auto object-contain drop-shadow-[0_16px_28px_rgba(45,98,255,0.18)]"
                         />
@@ -225,6 +229,7 @@ export function HeroSection({ onNavigate, onOpenGetApp }: HeroSectionProps) {
                       <img
                         src={OFFICIAL_ASSETS.myloMascot.src}
                         alt={OFFICIAL_ASSETS.myloMascot.alt}
+                        loading="eager"
                         referrerPolicy="no-referrer"
                         className="w-full h-full object-contain drop-shadow-sm"
                       />
