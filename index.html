@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en" class="scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      (function () {
+        try {
+          var currentFetch = window.fetch;
+          var ownDesc = Object.getOwnPropertyDescriptor(window, 'fetch');
+          var protoDesc = Object.getOwnPropertyDescriptor(Window.prototype, 'fetch');
+          if ((!ownDesc || ownDesc.configurable !== false) && (!protoDesc || protoDesc.configurable !== false)) {
+            Object.defineProperty(window, 'fetch', {
+              configurable: true,
+              enumerable: true,
+              get: function () {
+                return currentFetch;
+              },
+              set: function (fn) {
+                if (typeof fn === 'function') {
+                  currentFetch = fn;
+                }
+              },
+            });
+          }
+        } catch (_err) {
+          // Safely ignore if host environment locks window.fetch
+        }
+      })();
+    </script>
+    <title>StudPal — AI Study Companion & Personalised Study Planner</title>
+    <meta
+      name="description"
+      content="StudPal helps students organise their studies, build personalised schedules, practise with interactive quizzes and flashcards, and learn alongside Mylo, your AI study companion."
+    />
+    <meta name="theme-color" content="#2D62FF" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="StudPal" />
+    <meta property="og:title" content="StudPal — AI Study Companion & Personalised Study Planner" />
+    <meta
+      property="og:description"
+      content="Organise your studies, master concepts with spaced repetition and quizzes, and stay on track with Mylo, StudPal's AI study companion."
+    />
+    <meta property="og:image" content="/assets/aistudio/Graduation_Star_Mascot_Thumbs_Up-removebg-preview_fc4f3983.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="StudPal — AI Study Companion & Personalised Study Planner" />
+    <meta
+      name="twitter:description"
+      content="Organise your studies, master concepts with spaced repetition and quizzes, and stay on track with Mylo, StudPal's AI study companion."
+    />
+    <meta name="twitter:image" content="/assets/aistudio/Graduation_Star_Mascot_Thumbs_Up-removebg-preview_fc4f3983.png" />
+    <link rel="icon" type="image/png" href="/assets/aistudio/Graduation_Star_Mascot_Thumbs_Up-removebg-preview_fc4f3983.png" />
+    <link rel="alternate" type="application/rss+xml" title="The StudPal Blog RSS Feed" href="/rss.xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "StudPal",
+        "applicationCategory": "EducationalApplication",
+        "operatingSystem": "iOS, Android",
+        "description": "Personalised study-planning and AI study companion mobile application featuring Mylo, study timetables, interactive quizzes, notes, spaced repetition flashcards, and study progress analytics."
+      }
+    </script>
+  </head>
+  <body class="bg-[#FFFFFF] text-[#0B0B0F] antialiased selection:bg-[#2D62FF]/15 selection:text-[#2D62FF]">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+

@@ -1,0 +1,145 @@
+import React from 'react';
+import { Link } from 'react-router-dom';
+import {
+  BRAND_IDENTITY,
+  DOWNLOAD_CONFIG,
+  NAVIGATION_ITEMS,
+  OFFICIAL_ASSETS,
+  PRODUCT_CAPABILITIES,
+  resolvePrimaryDownloadAction,
+} from '../../config/site';
+import { Button } from '../ui/Button';
+import { Container } from '../ui/Container';
+
+export interface FooterProps {
+  onOpenGetApp: (source: string) => void;
+}
+
+export function Footer({ onOpenGetApp }: FooterProps) {
+  const currentYear = new Date().getFullYear();
+
+  const handleGetAppClick = () => {
+    const action = resolvePrimaryDownloadAction(DOWNLOAD_CONFIG.googlePlayUrl);
+    if (action.mode === 'external-link' && action.href) {
+      window.location.assign(action.href);
+      return;
+    }
+    onOpenGetApp('footer_cta');
+  };
+
+  return (
+    <footer className="bg-[#FFFFFF] border-t border-[#E8ECF4]" aria-labelledby="footer-heading">
+      <h2 id="footer-heading" className="sr-only">
+        Footer
+      </h2>
+
+      <Container className="py-14 sm:py-16 lg:py-20">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
+          {/* Brand Column with official Mylo companion reference */}
+          <div className="lg:col-span-5 flex flex-col justify-between space-y-6">
+            <div className="space-y-4">
+              <Link
+                to="/"
+                className="inline-block text-2xl font-bold tracking-tight text-[#0B0B0F] hover:text-[#2D62FF] transition-colors"
+              >
+                {BRAND_IDENTITY.name}
+              </Link>
+
+              <p className="text-sm sm:text-base text-[#6B7280] leading-relaxed max-w-md">
+                Personalised study planning and AI study companion application designed to help students organise their studies, learn more effectively, and achieve their academic goals.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-4 p-4 rounded-2xl bg-[#F5F8FF] border border-[#E8ECF4] max-w-md">
+              <div className="w-12 h-12 rounded-xl bg-white border border-[#E8ECF4] flex items-center justify-center shrink-0 overflow-hidden p-1">
+                <img
+                  src={OFFICIAL_ASSETS.myloMascot.src}
+                  alt={OFFICIAL_ASSETS.myloMascot.alt}
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-contain"
+                />
+              </div>
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-[#0B0B0F]">
+                  Meet {BRAND_IDENTITY.mascotName}, your AI study companion
+                </p>
+                <p className="text-xs text-[#6B7280] mt-0.5">
+                  Guided academic explanations, scheduling, and revision support.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Navigation Column */}
+          <div className="sm:col-span-6 lg:col-span-2 space-y-4">
+            <h3 className="text-xs font-semibold tracking-wider text-[#0B0B0F]">
+              Website Navigation
+            </h3>
+            <ul className="space-y-2.5 text-sm">
+              {NAVIGATION_ITEMS.map((item) => (
+                <li key={item.id}>
+                  <Link
+                    to={item.path}
+                    className="text-[#6B7280] hover:text-[#2D62FF] transition-colors"
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Product Capabilities Column */}
+          <div className="sm:col-span-6 lg:col-span-3 space-y-4">
+            <h3 className="text-xs font-semibold tracking-wider text-[#0B0B0F]">
+              Product Experience
+            </h3>
+            <ul className="space-y-2.5 text-sm text-[#6B7280]">
+              {PRODUCT_CAPABILITIES.slice(0, 6).map((capability) => (
+                <li key={capability.id}>
+                  <Link
+                    to="/how-it-works"
+                    className="hover:text-[#0B0B0F] transition-colors"
+                  >
+                    {capability.title}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Mobile App CTA Column */}
+          <div className="lg:col-span-2 space-y-4">
+            <h3 className="text-xs font-semibold tracking-wider text-[#0B0B0F]">
+              Mobile Application
+            </h3>
+            <p className="text-sm text-[#6B7280] leading-relaxed">
+              Organise your syllabus, timetable, quizzes, and spaced repetition flashcards in one place.
+            </p>
+            <div>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={handleGetAppClick}
+              >
+                Get the App
+              </Button>
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom Copyright & Brand Bar */}
+        <div className="mt-12 pt-8 border-t border-[#E8ECF4] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[#6B7280]">
+          <p>
+            © {currentYear} {BRAND_IDENTITY.name}. All rights reserved.
+          </p>
+          <div className="flex flex-wrap items-center gap-3 text-[#6B7280]">
+            <span>iOS & Android Mobile Experience</span>
+            <span aria-hidden="true">·</span>
+            <span>Featuring {BRAND_IDENTITY.mascotName} AI Companion</span>
+          </div>
+        </div>
+      </Container>
+    </footer>
+  );
+}
