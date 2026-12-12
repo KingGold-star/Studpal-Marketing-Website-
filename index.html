@@ -28,43 +28,98 @@
         }
       })();
     </script>
-    <title>StudPal – AI Study Planner & Personalised Learning Companion</title>
+    <title>StudPal – AI Study Planner &amp; Personalised Learning Companion</title>
     <meta
       name="description"
       content="Discover StudPal, your AI-powered study companion. Organise study schedules, explore Mylo AI Coach, practise with quizzes and flashcards, and track your learning progress."
     />
+    <meta
+      name="robots"
+      content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+    />
     <meta name="theme-color" content="#2D62FF" />
+    <link rel="canonical" href="https://studpal.app/" />
+    <meta property="og:locale" content="en_GB" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="StudPal" />
-    <meta property="og:title" content="StudPal – AI Study Planner & Personalised Learning Companion" />
+    <meta property="og:title" content="StudPal – AI Study Planner &amp; Personalised Learning Companion" />
     <meta
       property="og:description"
       content="Discover StudPal, your AI-powered study companion. Organise study schedules, explore Mylo AI Coach, practise with quizzes and flashcards, and track your learning progress."
     />
-    <meta property="og:image" content="/assets/aistudio/Graduation_Star_Mascot_Thumbs_Up-removebg-preview_fc4f3983.png" />
+    <meta property="og:url" content="https://studpal.app/" />
+    <meta
+      property="og:image"
+      content="https://studpal.app/assets/aistudio/ad16980a-6b93-4419-944f-6ad89c4b2e62__1__b7504a42.png"
+    />
+    <meta
+      property="og:image:alt"
+      content="StudPal mobile app showing the daily study dashboard and interactive practice quiz screens"
+    />
+    <meta property="og:image:width" content="1213" />
+    <meta property="og:image:height" content="1297" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="StudPal – AI Study Planner & Personalised Learning Companion" />
+    <meta name="twitter:title" content="StudPal – AI Study Planner &amp; Personalised Learning Companion" />
     <meta
       name="twitter:description"
       content="Discover StudPal, your AI-powered study companion. Organise study schedules, explore Mylo AI Coach, practise with quizzes and flashcards, and track your learning progress."
     />
-    <meta name="twitter:image" content="/assets/aistudio/Graduation_Star_Mascot_Thumbs_Up-removebg-preview_fc4f3983.png" />
+    <meta
+      name="twitter:image"
+      content="https://studpal.app/assets/aistudio/ad16980a-6b93-4419-944f-6ad89c4b2e62__1__b7504a42.png"
+    />
+    <meta
+      name="twitter:image:alt"
+      content="StudPal mobile app showing the daily study dashboard and interactive practice quiz screens"
+    />
     <link rel="icon" type="image/png" href="/assets/aistudio/Graduation_Star_Mascot_Thumbs_Up-removebg-preview_fc4f3983.png" />
     <link rel="alternate" type="application/rss+xml" title="The StudPal Blog RSS Feed" href="/rss.xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <script type="application/ld+json">
+    <script id="studpal-initial-jsonld" type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "SoftwareApplication",
-        "name": "StudPal",
-        "applicationCategory": "EducationalApplication",
-        "operatingSystem": "iOS, Android",
-        "description": "Personalised study-planning and AI study companion mobile application featuring Mylo, study timetables, interactive quizzes, notes, spaced repetition flashcards, and study progress analytics."
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://studpal.app/#organization",
+            "name": "StudPal",
+            "url": "https://studpal.app/",
+            "logo": {
+              "@type": "ImageObject",
+              "url": "https://studpal.app/assets/aistudio/Graduation_Star_Mascot_Thumbs_Up-removebg-preview_fc4f3983.png",
+              "width": 500,
+              "height": 500
+            },
+            "description": "Personalised study planning and AI study companion application."
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://studpal.app/#website",
+            "name": "StudPal",
+            "url": "https://studpal.app/",
+            "inLanguage": "en",
+            "description": "Discover StudPal, your AI-powered study companion. Organise study schedules, explore Mylo AI Coach, practise with quizzes and flashcards, and track your learning progress.",
+            "publisher": {
+              "@id": "https://studpal.app/#organization"
+            }
+          },
+          {
+            "@type": "SoftwareApplication",
+            "name": "StudPal",
+            "applicationCategory": "EducationalApplication",
+            "operatingSystem": "Android, iOS",
+            "url": "https://studpal.app/",
+            "description": "Discover StudPal, your AI-powered study companion. Organise study schedules, explore Mylo AI Coach, practise with quizzes and flashcards, and track your learning progress.",
+            "publisher": {
+              "@id": "https://studpal.app/#organization"
+            }
+          }
+        ]
       }
     </script>
   </head>
@@ -73,4 +128,3 @@
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
-

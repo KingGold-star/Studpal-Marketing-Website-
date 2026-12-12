@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
   ArrowRight,
   Info,
@@ -18,13 +18,14 @@ import {
   FaqCategoryId,
   FaqEntry,
 } from '../config/faqData';
-import { Button } from '../components/ui/Button';
+import { Button, ButtonLink } from '../components/ui/Button';
+import { DownloadCtaGroup } from '../components/ui/DownloadCtaGroup';
 import { Container } from '../components/ui/Container';
 import { usePageSeo } from '../utils/seo';
 import { trackEvent } from '../utils/analytics';
 
 export interface FAQProps {
-  onOpenGetApp: (source: string) => void;
+  onOpenGetApp?: (source: string) => void;
 }
 
 interface FaqAccordionCardProps {
@@ -110,9 +111,8 @@ function FaqAccordionCard({ item, isOpen, onToggle }: FaqAccordionCardProps) {
   );
 }
 
-export function FAQ({ onOpenGetApp }: FAQProps) {
+export function FAQ(_props: FAQProps) {
   usePageSeo('faq');
-  const navigate = useNavigate();
 
   const [selectedCategory, setSelectedCategory] = useState<FaqCategoryId>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -418,17 +418,23 @@ export function FAQ({ onOpenGetApp }: FAQProps) {
                 {FAQ_CONTACT_SECTION.primaryCtaLabel}
               </Button>
 
-              <Button
+              <ButtonLink
+                to={FAQ_CONTACT_SECTION.secondaryCtaPath}
                 variant="outline"
                 size="md"
                 rightIcon={<ArrowRight className="w-4 h-4" />}
-                onClick={() => {
-                  trackEvent('faq_explore_studpal_click');
-                  navigate(FAQ_CONTACT_SECTION.secondaryCtaPath);
-                }}
+                onClick={() => trackEvent('faq_explore_studpal_click')}
               >
                 {FAQ_CONTACT_SECTION.secondaryCtaLabel}
-              </Button>
+              </ButtonLink>
+            </div>
+
+            <div className="pt-1 flex justify-center">
+              <DownloadCtaGroup
+                size="md"
+                align="center"
+                ctaLocation="faq_support"
+              />
             </div>
 
             {supportNoticeOpen && !FAQ_SUPPORT_CONFIG.supportEmail && (
@@ -445,13 +451,12 @@ export function FAQ({ onOpenGetApp }: FAQProps) {
                     Set <code className="text-[#0B0B0F]">VITE_SUPPORT_EMAIL</code> or configure{' '}
                     <code className="text-[#0B0B0F]">FAQ_SUPPORT_CONFIG.supportEmail</code> to connect this button directly to StudPal&apos;s support inbox.
                   </p>
-                  <button
-                    type="button"
-                    onClick={() => onOpenGetApp('faq_support_notify')}
-                    className="font-semibold text-[#2D62FF] hover:underline cursor-pointer"
+                  <Link
+                    to="/contact"
+                    className="inline-flex items-center gap-1 font-semibold text-[#2D62FF] hover:underline"
                   >
-                    Register for launch &amp; support updates →
-                  </button>
+                    <span>Go to the Contact page →</span>
+                  </Link>
                 </div>
               </div>
             )}

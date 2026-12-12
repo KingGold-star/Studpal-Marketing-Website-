@@ -1,20 +1,12 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Check } from 'lucide-react';
 import { HOME_MYLO_SECTION } from '../../config/homeData';
-import { Button } from '../ui/Button';
+import { ButtonLink } from '../ui/Button';
 import { Container } from '../ui/Container';
 import { Section } from '../ui/Section';
 import { trackEvent } from '../../utils/analytics';
 
 export function MyloShowcaseSection() {
-  const navigate = useNavigate();
-
-  const handleDiscoverMylo = () => {
-    trackEvent('home_discover_mylo_click', { target: HOME_MYLO_SECTION.ctaPath });
-    navigate(HOME_MYLO_SECTION.ctaPath);
-  };
-
   return (
     <Section
       tone="white"
@@ -26,10 +18,6 @@ export function MyloShowcaseSection() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-center">
           {/* Left Copy & Highlights */}
           <div className="lg:col-span-6 space-y-6">
-            <p className="studpal-kicker">
-              {HOME_MYLO_SECTION.eyebrow}
-            </p>
-
             <h2
               id="home-mylo-heading"
               className="font-display text-3xl sm:text-4xl lg:text-[42px] font-bold text-[#0B0B0F] leading-[1.1]"
@@ -58,14 +46,17 @@ export function MyloShowcaseSection() {
             </ul>
 
             <div className="pt-2">
-              <Button
+              <ButtonLink
+                to={HOME_MYLO_SECTION.ctaPath}
                 variant="primary"
                 size="lg"
                 rightIcon={<ArrowRight className="w-4 h-4" />}
-                onClick={handleDiscoverMylo}
+                onClick={() =>
+                  trackEvent('home_discover_mylo_click', { target: HOME_MYLO_SECTION.ctaPath })
+                }
               >
                 {HOME_MYLO_SECTION.ctaLabel}
-              </Button>
+              </ButtonLink>
             </div>
           </div>
 
@@ -77,7 +68,10 @@ export function MyloShowcaseSection() {
                   <img
                     src={HOME_MYLO_SECTION.mascot.src}
                     alt={HOME_MYLO_SECTION.mascot.alt}
+                    width={HOME_MYLO_SECTION.mascot.width}
+                    height={HOME_MYLO_SECTION.mascot.height}
                     loading="lazy"
+                    decoding="async"
                     referrerPolicy="no-referrer"
                     className="w-full h-auto object-contain drop-shadow-[0_18px_32px_rgba(45,98,255,0.2)]"
                   />
@@ -94,7 +88,10 @@ export function MyloShowcaseSection() {
                 <img
                   src={HOME_MYLO_SECTION.screenshot.src}
                   alt={HOME_MYLO_SECTION.screenshot.alt}
+                  width={HOME_MYLO_SECTION.screenshot.width}
+                  height={HOME_MYLO_SECTION.screenshot.height}
                   loading="lazy"
+                  decoding="async"
                   referrerPolicy="no-referrer"
                   className="w-full h-auto block select-none"
                 />

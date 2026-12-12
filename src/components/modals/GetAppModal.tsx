@@ -18,6 +18,15 @@ export function GetAppModal({ isOpen, onClose, triggerSource = 'direct' }: GetAp
 
   useEffect(() => {
     if (!isOpen) return;
+    if (triggerSource.toLowerCase().includes('apple') || triggerSource.toLowerCase().includes('ios')) {
+      setPlatform('ios');
+    } else {
+      setPlatform('android');
+    }
+  }, [isOpen, triggerSource]);
+
+  useEffect(() => {
+    if (!isOpen) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         onClose();
@@ -75,6 +84,9 @@ export function GetAppModal({ isOpen, onClose, triggerSource = 'direct' }: GetAp
             <img
               src={OFFICIAL_ASSETS.myloMascot.src}
               alt={OFFICIAL_ASSETS.myloMascot.alt}
+              width={OFFICIAL_ASSETS.myloMascot.width}
+              height={OFFICIAL_ASSETS.myloMascot.height}
+              decoding="async"
               referrerPolicy="no-referrer"
               className="w-full h-full object-contain"
             />

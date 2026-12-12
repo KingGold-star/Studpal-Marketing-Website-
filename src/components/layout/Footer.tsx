@@ -3,33 +3,22 @@ import { Link } from 'react-router-dom';
 import {
   BRAND_IDENTITY,
   CONTACT_NAV_ITEM,
-  DOWNLOAD_CONFIG,
   LEGAL_NAV_ITEMS,
   NAVIGATION_ITEMS,
   OFFICIAL_ASSETS,
   PRODUCT_CAPABILITIES,
-  resolvePrimaryDownloadAction,
 } from '../../config/site';
 import { useCookieConsent } from '../../utils/cookieConsent';
-import { Button } from '../ui/Button';
+import { DownloadCtaGroup } from '../ui/DownloadCtaGroup';
 import { Container } from '../ui/Container';
 
 export interface FooterProps {
-  onOpenGetApp: (source: string) => void;
+  onOpenGetApp?: (source: string) => void;
 }
 
-export function Footer({ onOpenGetApp }: FooterProps) {
+export function Footer(_props: FooterProps) {
   const currentYear = new Date().getFullYear();
   const { openPreferences } = useCookieConsent();
-
-  const handleGetAppClick = () => {
-    const action = resolvePrimaryDownloadAction(DOWNLOAD_CONFIG.googlePlayUrl);
-    if (action.mode === 'external-link' && action.href) {
-      window.location.assign(action.href);
-      return;
-    }
-    onOpenGetApp('footer_cta');
-  };
 
   return (
     <footer className="bg-[#FFFFFF] border-t border-[#E8ECF4]" aria-labelledby="footer-heading">
@@ -59,6 +48,10 @@ export function Footer({ onOpenGetApp }: FooterProps) {
                 <img
                   src={OFFICIAL_ASSETS.myloMascot.src}
                   alt={OFFICIAL_ASSETS.myloMascot.alt}
+                  width={OFFICIAL_ASSETS.myloMascot.width}
+                  height={OFFICIAL_ASSETS.myloMascot.height}
+                  loading="lazy"
+                  decoding="async"
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-contain"
                 />
@@ -148,15 +141,7 @@ export function Footer({ onOpenGetApp }: FooterProps) {
             <p className="text-sm text-[#6B7280] leading-relaxed">
               Organise your syllabus, timetable, quizzes, and spaced repetition flashcards in one place.
             </p>
-            <div>
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={handleGetAppClick}
-              >
-                Get the App
-              </Button>
-            </div>
+            <DownloadCtaGroup size="sm" ctaLocation="footer" />
           </div>
         </div>
 

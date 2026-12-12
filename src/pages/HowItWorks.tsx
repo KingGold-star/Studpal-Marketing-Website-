@@ -1,6 +1,5 @@
 import React from 'react';
 import {
-  ArrowRight,
   Calendar,
   Check,
   Download,
@@ -8,17 +7,15 @@ import {
   UserPlus,
 } from 'lucide-react';
 import {
-  DOWNLOAD_CONFIG,
   OFFICIAL_ASSETS,
-  resolvePrimaryDownloadAction,
+  resolveAndroidDownloadState,
 } from '../config/site';
-import { Button } from '../components/ui/Button';
+import { DownloadCtaGroup } from '../components/ui/DownloadCtaGroup';
 import { Container } from '../components/ui/Container';
 import { usePageSeo } from '../utils/seo';
-import { trackEvent } from '../utils/analytics';
 
 export interface HowItWorksProps {
-  onOpenGetApp: (source: string) => void;
+  onOpenGetApp?: (source: string) => void;
 }
 
 const GETTING_STARTED_STEPS = [
@@ -26,7 +23,7 @@ const GETTING_STARTED_STEPS = [
     number: '01',
     title: 'Download StudPal',
     description:
-      'Get the StudPal mobile app on Android or register for iOS launch access to bring your studies into one calm workspace.',
+      'StudPal is preparing for its official Android and iOS mobile release so you can bring your studies into one calm workspace.',
     Icon: Download,
   },
   {
@@ -178,22 +175,11 @@ function HeroLaptopPreview() {
   );
 }
 
-export function HowItWorks({ onOpenGetApp }: HowItWorksProps) {
+export function HowItWorks(_props: HowItWorksProps) {
   usePageSeo('how-it-works');
 
   const dashboardScreenshot = OFFICIAL_ASSETS.screenshots[0];
-
-  const handleGetStudPalClick = (source: string) => {
-    const action = resolvePrimaryDownloadAction(DOWNLOAD_CONFIG.googlePlayUrl);
-    trackEvent('how_it_works_get_studpal_click', { source, mode: action.mode });
-
-    if (action.mode === 'external-link' && action.href) {
-      window.location.assign(action.href);
-      return;
-    }
-
-    onOpenGetApp(source);
-  };
+  const androidResolved = resolveAndroidDownloadState();
 
   return (
     <main className="bg-[#FFFFFF]">
@@ -204,7 +190,7 @@ export function HowItWorks({ onOpenGetApp }: HowItWorksProps) {
       >
         <Container>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
-            {/* Left Copy & Single Prominent CTA */}
+            {/* Left Copy & State-Aware Store CTAs */}
             <div className="lg:col-span-6 space-y-6">
               <h1
                 id="how-it-works-hero-heading"
@@ -218,14 +204,7 @@ export function HowItWorks({ onOpenGetApp }: HowItWorksProps) {
               </p>
 
               <div className="pt-2">
-                <Button
-                  variant="primary"
-                  size="lg"
-                  rightIcon={<ArrowRight className="w-4 h-4" />}
-                  onClick={() => handleGetStudPalClick('how_it_works_hero_cta')}
-                >
-                  Get Started
-                </Button>
+                <DownloadCtaGroup size="lg" ctaLocation="how_it_works_hero" />
               </div>
             </div>
 
@@ -278,7 +257,9 @@ export function HowItWorks({ onOpenGetApp }: HowItWorksProps) {
                   </h3>
 
                   <p className="text-sm text-[#525866] leading-[1.64]">
-                    {step.description}
+                    {step.number === '01' && androidResolved.isDownloadable
+                      ? 'Install the StudPal mobile app on Android to bring your subjects, study plans, and notes into one calm workspace.'
+                      : step.description}
                   </p>
                 </div>
               );
@@ -296,19 +277,17 @@ export function HowItWorks({ onOpenGetApp }: HowItWorksProps) {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
             {/* Left: Authentic StudPal Dashboard Screenshot */}
             <div className="lg:col-span-5 flex justify-center">
-              <div className="w-[248px] sm:w-[272px] rounded-[36px] bg-[#0B0B0F] p-2.5 studpal-phone-shadow border border-[#E8ECF4]/40">
-                <div
-                  aria-hidden="true"
-                  className="mx-auto mb-1.5 h-1 w-11 rounded-full bg-[#6B7280]/45"
+              <div className="w-[248px] sm:w-[272px] overflow-hidden rounded-2xl border border-[#E8ECF4] bg-[#FFFFFF] studpal-soft-shadow">
+                <img
+                  src={dashboardScreenshot.src}
+                  alt={dashboardScreenshot.alt}
+                  width={dashboardScreenshot.width}
+                  height={dashboardScreenshot.height}
+                  loading="lazy"
+                  decoding="async"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-auto block select-none"
                 />
-                <div className="overflow-hidden rounded-[28px] bg-[#FFFFFF]">
-                  <img
-                    src={dashboardScreenshot.src}
-                    alt={dashboardScreenshot.alt}
-                    referrerPolicy="no-referrer"
-                    className="w-full h-auto block select-none"
-                  />
-                </div>
               </div>
             </div>
 
@@ -370,14 +349,11 @@ export function HowItWorks({ onOpenGetApp }: HowItWorksProps) {
             </p>
 
             <div className="pt-3">
-              <Button
-                variant="primary"
+              <DownloadCtaGroup
                 size="lg"
-                rightIcon={<ArrowRight className="w-4 h-4" />}
-                onClick={() => handleGetStudPalClick('how_it_works_final_cta')}
-              >
-                Download StudPal
-              </Button>
+                align="center"
+                ctaLocation="how_it_works_final"
+              />
             </div>
           </div>
         </Container>

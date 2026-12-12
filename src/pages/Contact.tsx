@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowRight,
@@ -22,9 +22,7 @@ import {
   X,
 } from 'lucide-react';
 import {
-  DOWNLOAD_CONFIG,
   OFFICIAL_ASSETS,
-  resolvePrimaryDownloadAction,
   validateNotificationEmail,
 } from '../config/site';
 import {
@@ -38,13 +36,14 @@ import {
   CONTACT_SUBMISSION_CONFIG,
   ContactSubjectOption,
 } from '../config/contactData';
-import { Button } from '../components/ui/Button';
+import { Button, ButtonLink } from '../components/ui/Button';
+import { DownloadCtaGroup } from '../components/ui/DownloadCtaGroup';
 import { Container } from '../components/ui/Container';
 import { usePageSeo } from '../utils/seo';
 import { trackEvent } from '../utils/analytics';
 
 export interface ContactProps {
-  onOpenGetApp: (source: string) => void;
+  onOpenGetApp?: (source: string) => void;
 }
 
 interface FormValues {
@@ -68,9 +67,8 @@ const REASON_ICONS = [Wrench, UserCheck, CreditCard, MessageSquarePlus] as const
 const CHANNEL_ICONS = [Mail, MessageSquare, Wrench, Briefcase] as const;
 const RESOURCE_ICONS = [HelpCircle, Compass, BookOpen] as const;
 
-export function Contact({ onOpenGetApp }: ContactProps) {
+export function Contact(_props: ContactProps) {
   usePageSeo('contact');
-  const navigate = useNavigate();
 
   const fullNameInputRef = useRef<HTMLInputElement | null>(null);
   const emailInputRef = useRef<HTMLInputElement | null>(null);
@@ -95,18 +93,6 @@ export function Contact({ onOpenGetApp }: ContactProps) {
     }, 6000);
     return () => window.clearTimeout(timer);
   }, [successToast]);
-
-  const handleGetStudPalClick = (source: string) => {
-    const action = resolvePrimaryDownloadAction(DOWNLOAD_CONFIG.googlePlayUrl);
-    trackEvent('contact_get_studpal_click', { source, mode: action.mode });
-
-    if (action.mode === 'external-link' && action.href) {
-      window.location.assign(action.href);
-      return;
-    }
-
-    onOpenGetApp(source);
-  };
 
   const handleFieldChange = <K extends keyof FormValues>(field: K, value: FormValues[K]) => {
     setValues((prev) => ({ ...prev, [field]: value }));
@@ -1007,10 +993,6 @@ export function Contact({ onOpenGetApp }: ContactProps) {
         <Container>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center">
             <div className="lg:col-span-7 space-y-5">
-              <p className="text-xs font-semibold text-[#2D62FF] tracking-wide">
-                Official Study Companion
-              </p>
-
               <h2
                 id="contact-meet-mylo-heading"
                 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#0B0B0F] leading-[1.12] max-w-xl"
@@ -1023,17 +1005,15 @@ export function Contact({ onOpenGetApp }: ContactProps) {
               </p>
 
               <div className="pt-2">
-                <Button
+                <ButtonLink
+                  to={CONTACT_MYLO_SECTION.ctaPath}
                   variant="primary"
                   size="lg"
                   rightIcon={<ArrowRight className="w-4 h-4" />}
-                  onClick={() => {
-                    trackEvent('contact_meet_mylo_explore');
-                    navigate(CONTACT_MYLO_SECTION.ctaPath);
-                  }}
+                  onClick={() => trackEvent('contact_meet_mylo_explore')}
                 >
                   {CONTACT_MYLO_SECTION.ctaLabel}
-                </Button>
+                </ButtonLink>
               </div>
             </div>
 
@@ -1042,6 +1022,10 @@ export function Contact({ onOpenGetApp }: ContactProps) {
                 <img
                   src={OFFICIAL_ASSETS.myloMascot.src}
                   alt={OFFICIAL_ASSETS.myloMascot.alt}
+                  width={OFFICIAL_ASSETS.myloMascot.width}
+                  height={OFFICIAL_ASSETS.myloMascot.height}
+                  loading="lazy"
+                  decoding="async"
                   referrerPolicy="no-referrer"
                   className="w-full h-auto object-contain drop-shadow-[0_20px_36px_rgba(45,98,255,0.18)]"
                 />
@@ -1069,26 +1053,22 @@ export function Contact({ onOpenGetApp }: ContactProps) {
               {CONTACT_FINAL_CTA.supportingText}
             </p>
 
-            <div className="pt-3 flex flex-wrap items-center justify-center gap-3.5">
-              <Button
-                variant="primary"
+            <div className="pt-3">
+              <DownloadCtaGroup
                 size="lg"
-                rightIcon={<ArrowRight className="w-4 h-4" />}
-                onClick={() => handleGetStudPalClick('contact_final_cta')}
-              >
-                {CONTACT_FINAL_CTA.primaryCtaLabel}
-              </Button>
-
-              <Button
-                variant="outline"
-                size="lg"
-                onClick={() => {
-                  trackEvent('contact_final_explore_features');
-                  navigate(CONTACT_FINAL_CTA.secondaryCtaPath);
-                }}
-              >
-                {CONTACT_FINAL_CTA.secondaryCtaLabel}
-              </Button>
+                align="center"
+                ctaLocation="contact_final"
+                secondaryAction={
+                  <ButtonLink
+                    to={CONTACT_FINAL_CTA.secondaryCtaPath}
+                    variant="outline"
+                    size="lg"
+                    onClick={() => trackEvent('contact_final_explore_features')}
+                  >
+                    {CONTACT_FINAL_CTA.secondaryCtaLabel}
+                  </ButtonLink>
+                }
+              />
             </div>
           </div>
         </Container>

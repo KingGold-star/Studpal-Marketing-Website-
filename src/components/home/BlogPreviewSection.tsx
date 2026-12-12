@@ -1,16 +1,14 @@
 import React from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { getArticleBySlug, getPublishedArticles } from '../../config/blogData';
 import { HOME_BLOG_SECTION } from '../../config/homeData';
-import { Button } from '../ui/Button';
+import { ButtonLink } from '../ui/Button';
 import { Container } from '../ui/Container';
 import { Section } from '../ui/Section';
 import { trackEvent } from '../../utils/analytics';
 
 export function BlogPreviewSection() {
-  const navigate = useNavigate();
-
   const curatedArticles = HOME_BLOG_SECTION.featuredSlugs
     .map((slug) => getArticleBySlug(slug))
     .filter((article): article is NonNullable<typeof article> => article !== null);
@@ -28,9 +26,6 @@ export function BlogPreviewSection() {
       <Container className="space-y-12">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div className="max-w-2xl space-y-3">
-            <p className="studpal-kicker">
-              {HOME_BLOG_SECTION.eyebrow}
-            </p>
             <h2
               id="home-blog-heading"
               className="font-display text-3xl sm:text-4xl font-bold text-[#0B0B0F] leading-[1.1]"
@@ -43,17 +38,17 @@ export function BlogPreviewSection() {
           </div>
 
           <div className="shrink-0">
-            <Button
+            <ButtonLink
+              to={HOME_BLOG_SECTION.ctaPath}
               variant="outline"
               size="md"
               rightIcon={<ArrowRight className="w-4 h-4" />}
-              onClick={() => {
-                trackEvent('home_explore_blog_click', { target: HOME_BLOG_SECTION.ctaPath });
-                navigate(HOME_BLOG_SECTION.ctaPath);
-              }}
+              onClick={() =>
+                trackEvent('home_explore_blog_click', { target: HOME_BLOG_SECTION.ctaPath })
+              }
             >
               {HOME_BLOG_SECTION.ctaLabel}
-            </Button>
+            </ButtonLink>
           </div>
         </div>
 
@@ -72,7 +67,10 @@ export function BlogPreviewSection() {
                     <img
                       src={article.featuredImage.src}
                       alt={article.featuredImage.alt || article.title}
+                      width={1376}
+                      height={768}
                       loading="lazy"
+                      decoding="async"
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-cover"
                     />

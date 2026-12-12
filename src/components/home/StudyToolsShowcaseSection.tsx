@@ -30,9 +30,6 @@ export function StudyToolsShowcaseSection() {
       <Container className="space-y-10 sm:space-y-12">
         {/* Section Header */}
         <div className="max-w-2xl mx-auto text-center space-y-3.5">
-          <p className="studpal-kicker">
-            {HOME_STUDY_TOOLS.eyebrow}
-          </p>
           <h2
             id="home-study-tools-heading"
             className="font-display text-3xl sm:text-4xl font-bold text-[#0B0B0F] leading-[1.1]"
@@ -90,6 +87,8 @@ export function StudyToolsShowcaseSection() {
               <PhoneFrame
                 src={activeTool.screenshot.src}
                 alt={activeTool.screenshot.alt}
+                width={activeTool.screenshot.width}
+                height={activeTool.screenshot.height}
                 size="md"
                 loading="lazy"
               />
@@ -101,9 +100,6 @@ export function StudyToolsShowcaseSection() {
             {/* Workflow Explanation & Verified Highlights */}
             <div className="lg:col-span-7 space-y-6">
               <div className="space-y-3">
-                <p className="studpal-kicker">
-                  {activeTool.eyebrow}
-                </p>
                 <h3 className="font-display text-2xl sm:text-3xl font-bold text-[#0B0B0F] leading-[1.14]">
                   {activeTool.title}
                 </h3>

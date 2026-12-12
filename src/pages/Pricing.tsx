@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
   ArrowRight,
   BarChart3,
@@ -18,11 +18,7 @@ import {
   Target,
   Clock,
 } from 'lucide-react';
-import {
-  DOWNLOAD_CONFIG,
-  OFFICIAL_ASSETS,
-  resolvePrimaryDownloadAction,
-} from '../config/site';
+import { OFFICIAL_ASSETS } from '../config/site';
 import {
   BillingCycle,
   ComparisonAvailability,
@@ -37,14 +33,16 @@ import {
   PREMIUM_VALUE_SECTION,
   PricingPlanDefinition,
 } from '../config/pricingData';
-import { Button } from '../components/ui/Button';
+import { AndroidDownloadButton } from '../components/ui/AndroidDownloadButton';
+import { ButtonLink } from '../components/ui/Button';
+import { DownloadCtaGroup } from '../components/ui/DownloadCtaGroup';
 import { Container } from '../components/ui/Container';
 import { Section } from '../components/ui/Section';
 import { usePageSeo } from '../utils/seo';
 import { trackEvent } from '../utils/analytics';
 
 export interface PricingProps {
-  onOpenGetApp: (source: string) => void;
+  onOpenGetApp?: (source: string) => void;
 }
 
 const COMPARISON_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -137,37 +135,15 @@ function ComparisonCell({
   );
 }
 
-export function Pricing({ onOpenGetApp }: PricingProps) {
+export function Pricing(_props: PricingProps) {
   usePageSeo('pricing');
-  const navigate = useNavigate();
 
   const [billingCycle, setBillingCycle] = useState<BillingCycle>('monthly');
   const [openFaqId, setOpenFaqId] = useState<string>(PRICING_FAQ_ITEMS[0].id);
 
-  const handlePrimaryAction = (source: string) => {
-    const action = resolvePrimaryDownloadAction(DOWNLOAD_CONFIG.googlePlayUrl);
-    trackEvent('pricing_cta_click', {
-      source,
-      billing_cycle: billingCycle,
-      mode: action.mode,
-    });
-
-    if (action.mode === 'external-link' && action.href) {
-      window.location.assign(action.href);
-      return;
-    }
-
-    onOpenGetApp(source);
-  };
-
   const handleBillingSwitch = (cycle: BillingCycle) => {
     setBillingCycle(cycle);
     trackEvent('pricing_billing_toggle', { cycle });
-  };
-
-  const handleExploreFeatures = (source: string) => {
-    trackEvent('pricing_explore_features_click', { source });
-    navigate('/how-it-works');
   };
 
   return (
@@ -190,9 +166,6 @@ export function Pricing({ onOpenGetApp }: PricingProps) {
         <Container className="relative z-10">
           {/* Centered Hero Header */}
           <div className="max-w-2xl mx-auto text-center space-y-4">
-            <p className="studpal-kicker">
-              {PRICING_HERO_CONTENT.eyebrow}
-            </p>
             <h1
               id="pricing-hero-heading"
               className="font-display text-4xl sm:text-5xl lg:text-[52px] font-bold text-[#0B0B0F] leading-[1.06]"
@@ -369,15 +342,11 @@ export function Pricing({ onOpenGetApp }: PricingProps) {
 
                   {/* Card CTA */}
                   <div className="pt-8 mt-8 border-t border-[#E8ECF4]">
-                    <Button
-                      variant={isPremium ? 'primary' : 'outline'}
+                    <AndroidDownloadButton
                       size="lg"
                       fullWidth
-                      rightIcon={<ArrowRight className="w-4 h-4" />}
-                      onClick={() => handlePrimaryAction(plan.ctaSource)}
-                    >
-                      {plan.ctaLabel}
-                    </Button>
+                      ctaLocation={`pricing_plan_${plan.id}`}
+                    />
                   </div>
                 </article>
               );
@@ -390,9 +359,6 @@ export function Pricing({ onOpenGetApp }: PricingProps) {
       <Section tone="soft" spacing="default" withTopBorder aria-labelledby="compare-plans-heading">
         <Container className="space-y-10 sm:space-y-12">
           <div className="max-w-2xl mx-auto text-center space-y-3">
-            <p className="studpal-kicker">
-              Plan Comparison
-            </p>
             <h2
               id="compare-plans-heading"
               className="font-display text-3xl sm:text-4xl font-bold text-[#0B0B0F]"
@@ -531,9 +497,6 @@ export function Pricing({ onOpenGetApp }: PricingProps) {
       <Section tone="white" spacing="default" withTopBorder aria-labelledby="why-upgrade-heading">
         <Container className="space-y-12">
           <div className="max-w-2xl mx-auto text-center space-y-3">
-            <p className="studpal-kicker">
-              {PREMIUM_VALUE_SECTION.eyebrow}
-            </p>
             <h2
               id="why-upgrade-heading"
               className="font-display text-3xl sm:text-4xl font-bold text-[#0B0B0F]"
@@ -591,10 +554,6 @@ export function Pricing({ onOpenGetApp }: PricingProps) {
           <div className="rounded-[32px] bg-gradient-to-br from-[#FFFFFF] via-[#F5F8FF] to-[#EBF0FF]/80 border border-[#E8ECF4] p-8 sm:p-12 lg:p-14 studpal-soft-shadow">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
               <div className="lg:col-span-6 space-y-5">
-                <p className="studpal-kicker">
-                  {MEET_MYLO_SECTION.eyebrow}
-                </p>
-
                 <h2
                   id="meet-mylo-heading"
                   className="font-display text-3xl sm:text-4xl font-bold text-[#0B0B0F] leading-[1.1]"
@@ -607,14 +566,17 @@ export function Pricing({ onOpenGetApp }: PricingProps) {
                 </p>
 
                 <div className="pt-2">
-                  <Button
+                  <ButtonLink
+                    to="/how-it-works"
                     variant="primary"
                     size="lg"
                     rightIcon={<ArrowRight className="w-4 h-4" />}
-                    onClick={() => handleExploreFeatures('pricing_meet_mylo')}
+                    onClick={() =>
+                      trackEvent('pricing_explore_features_click', { source: 'pricing_meet_mylo' })
+                    }
                   >
                     {MEET_MYLO_SECTION.ctaLabel}
-                  </Button>
+                  </ButtonLink>
                 </div>
               </div>
 
@@ -624,21 +586,27 @@ export function Pricing({ onOpenGetApp }: PricingProps) {
                   <img
                     src={MEET_MYLO_SECTION.mascot.src}
                     alt={MEET_MYLO_SECTION.mascot.alt}
+                    width={OFFICIAL_ASSETS.myloMascot.width}
+                    height={OFFICIAL_ASSETS.myloMascot.height}
+                    loading="lazy"
+                    decoding="async"
                     referrerPolicy="no-referrer"
                     className="w-full h-auto object-contain drop-shadow-[0_18px_32px_rgba(45,98,255,0.2)]"
                   />
                 </div>
 
                 {/* Authentic Mylo Mobile Interface Preview */}
-                <div className="w-[190px] sm:w-[205px] rounded-[28px] bg-[#0B0B0F] p-2 studpal-phone-shadow border border-[#E8ECF4]/40 shrink-0">
-                  <div className="overflow-hidden rounded-[22px] bg-[#FFFFFF]">
-                    <img
-                      src={MEET_MYLO_SECTION.previewScreenshot.src}
-                      alt={MEET_MYLO_SECTION.previewScreenshot.alt}
-                      referrerPolicy="no-referrer"
-                      className="w-full h-auto block select-none"
-                    />
-                  </div>
+                <div className="w-[190px] sm:w-[205px] overflow-hidden rounded-2xl border border-[#E8ECF4] bg-[#FFFFFF] studpal-soft-shadow shrink-0">
+                  <img
+                    src={MEET_MYLO_SECTION.previewScreenshot.src}
+                    alt={MEET_MYLO_SECTION.previewScreenshot.alt}
+                    width={OFFICIAL_ASSETS.screenshots[1].width}
+                    height={OFFICIAL_ASSETS.screenshots[1].height}
+                    loading="lazy"
+                    decoding="async"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-auto block select-none"
+                  />
                 </div>
               </div>
             </div>
@@ -650,9 +618,6 @@ export function Pricing({ onOpenGetApp }: PricingProps) {
       <Section tone="white" spacing="default" withTopBorder aria-labelledby="pricing-how-it-works-heading">
         <Container className="space-y-12">
           <div className="max-w-2xl mx-auto text-center space-y-3">
-            <p className="studpal-kicker">
-              How StudPal Works
-            </p>
             <h2
               id="pricing-how-it-works-heading"
               className="font-display text-3xl sm:text-4xl font-bold text-[#0B0B0F]"
@@ -689,9 +654,6 @@ export function Pricing({ onOpenGetApp }: PricingProps) {
       <Section tone="soft" spacing="default" withTopBorder aria-labelledby="pricing-faq-heading">
         <Container size="narrow" className="space-y-10">
           <div className="text-center space-y-3">
-            <p className="studpal-kicker">
-              Pricing Questions
-            </p>
             <h2
               id="pricing-faq-heading"
               className="font-display text-3xl sm:text-4xl font-bold text-[#0B0B0F]"
@@ -782,23 +744,25 @@ export function Pricing({ onOpenGetApp }: PricingProps) {
                   {PRICING_FINAL_CTA.supportingText}
                 </p>
 
-                <div className="pt-2 flex flex-wrap items-center gap-3.5">
-                  <button
-                    type="button"
-                    onClick={() => handlePrimaryAction('pricing_final_cta')}
-                    className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#FFFFFF] text-[#0B0B0F] hover:bg-[#F5F8FF] text-base font-semibold whitespace-nowrap shrink-0 transition-all duration-150 cursor-pointer shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#2D62FF]"
-                  >
-                    <span>{PRICING_FINAL_CTA.primaryCtaLabel}</span>
-                    <ArrowRight className="w-4 h-4 text-[#2D62FF]" aria-hidden="true" />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleExploreFeatures('pricing_final_secondary')}
-                    className="inline-flex items-center justify-center px-6 py-3.5 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/30 text-base font-semibold whitespace-nowrap shrink-0 transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#2D62FF]"
-                  >
-                    {PRICING_FINAL_CTA.secondaryCtaLabel}
-                  </button>
+                <div className="pt-2">
+                  <DownloadCtaGroup
+                    size="lg"
+                    tone="on-blue"
+                    ctaLocation="pricing_final"
+                    secondaryAction={
+                      <Link
+                        to="/how-it-works"
+                        onClick={() =>
+                          trackEvent('pricing_explore_features_click', {
+                            source: 'pricing_final_secondary',
+                          })
+                        }
+                        className="inline-flex items-center justify-center px-6 py-3.5 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/30 text-base font-semibold whitespace-nowrap shrink-0 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#2D62FF]"
+                      >
+                        {PRICING_FINAL_CTA.secondaryCtaLabel}
+                      </Link>
+                    }
+                  />
                 </div>
               </div>
 
@@ -807,6 +771,10 @@ export function Pricing({ onOpenGetApp }: PricingProps) {
                   <img
                     src={OFFICIAL_ASSETS.myloMascot.src}
                     alt={OFFICIAL_ASSETS.myloMascot.alt}
+                    width={OFFICIAL_ASSETS.myloMascot.width}
+                    height={OFFICIAL_ASSETS.myloMascot.height}
+                    loading="lazy"
+                    decoding="async"
                     referrerPolicy="no-referrer"
                     className="w-full h-auto object-contain drop-shadow-[0_18px_32px_rgba(11,11,15,0.22)]"
                   />

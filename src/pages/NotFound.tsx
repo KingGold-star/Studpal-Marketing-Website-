@@ -19,15 +19,15 @@ export function NotFound() {
               <img
                 src={OFFICIAL_ASSETS.myloMascot.src}
                 alt={OFFICIAL_ASSETS.myloMascot.alt}
+                width={OFFICIAL_ASSETS.myloMascot.width}
+                height={OFFICIAL_ASSETS.myloMascot.height}
+                decoding="async"
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-contain"
               />
             </div>
 
             <div className="space-y-3">
-              <p className="text-xs font-semibold tracking-[0.14em] text-[#2D62FF]">
-                {metadata.eyebrow}
-              </p>
               <h1 className="text-3xl sm:text-4xl font-bold text-[#0B0B0F]">
                 {metadata.pageTitle}
               </h1>

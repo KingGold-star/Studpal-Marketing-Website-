@@ -3,17 +3,19 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import {
   CONTENT_FORMAT_LABELS,
+  TOPIC_CLUSTERS,
   getArticleBySlug,
   getRelatedArticles,
 } from '../config/blogData';
 import { OFFICIAL_ASSETS } from '../config/site';
+import { AndroidDownloadButton } from '../components/ui/AndroidDownloadButton';
 import { useBlogArticleSeo } from '../utils/seo';
 
 export interface BlogPostProps {
   onOpenGetApp?: (source: string) => void;
 }
 
-export function BlogPost({ onOpenGetApp }: BlogPostProps) {
+export function BlogPost(_props: BlogPostProps) {
   const { slug } = useParams<{ slug: string }>();
   const article = getArticleBySlug(slug);
   useBlogArticleSeo(article);
@@ -44,6 +46,9 @@ export function BlogPost({ onOpenGetApp }: BlogPostProps) {
 
   const relatedArticles = getRelatedArticles(article.slug, 3);
   const showToc = Boolean(article.showTableOfContents && article.sections.length >= 3);
+  const categorySlug =
+    TOPIC_CLUSTERS.find((cluster) => cluster.id === article.categoryId)?.slug ||
+    article.categoryId;
 
   return (
     <main className="bg-[#FFFFFF]">
@@ -71,7 +76,7 @@ export function BlogPost({ onOpenGetApp }: BlogPostProps) {
             </Link>
             <span aria-hidden="true">/</span>
             <Link
-              to={`/blog/category/${article.categoryId}`}
+              to={`/blog/category/${categorySlug}`}
               className="hover:text-[#2D62FF] transition-colors"
             >
               {article.category}
@@ -83,7 +88,7 @@ export function BlogPost({ onOpenGetApp }: BlogPostProps) {
         <header className="mt-8 pb-8 border-b border-[#E8ECF4] space-y-4">
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
             <Link
-              to={`/blog/category/${article.categoryId}`}
+              to={`/blog/category/${categorySlug}`}
               className="font-semibold text-[#2D62FF] hover:underline"
             >
               {article.category}
@@ -140,7 +145,7 @@ export function BlogPost({ onOpenGetApp }: BlogPostProps) {
               <img
                 src={article.featuredImage.src}
                 alt={article.featuredImage.alt}
-                width={article.featuredImage.width || 1408}
+                width={1376}
                 height={article.featuredImage.height || 768}
                 loading="eager"
                 decoding="async"
@@ -492,15 +497,10 @@ export function BlogPost({ onOpenGetApp }: BlogPostProps) {
                     <span>{article.productIntegration.ctaLabel}</span>
                     <ArrowRight className="w-4 h-4" />
                   </Link>
-                  {onOpenGetApp && (
-                    <button
-                      type="button"
-                      onClick={() => onOpenGetApp(`blog-article-${article.slug}`)}
-                      className="text-sm font-medium text-[#0B0B0F] hover:text-[#2D62FF] transition-colors cursor-pointer"
-                    >
-                      Get StudPal →
-                    </button>
-                  )}
+                  <AndroidDownloadButton
+                    size="sm"
+                    ctaLocation={`blog_post_${article.slug}`}
+                  />
                 </div>
               </div>
             </aside>
@@ -586,7 +586,7 @@ export function BlogPost({ onOpenGetApp }: BlogPostProps) {
                 Related Reading
               </h2>
               <Link
-                to={`/blog/category/${article.categoryId}`}
+                to={`/blog/category/${categorySlug}`}
                 className="text-xs font-semibold text-[#2D62FF] hover:underline"
               >
                 More in {article.category} →

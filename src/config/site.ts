@@ -39,6 +39,8 @@ export interface AuthenticScreenshotAsset {
   src: string;
   alt: string;
   capability: string;
+  width: number;
+  height: number;
 }
 
 export const BRAND_IDENTITY = {
@@ -65,6 +67,14 @@ export const OFFICIAL_ASSETS = {
   myloMascot: {
     src: '/assets/aistudio/Graduation_Star_Mascot_Thumbs_Up-removebg-preview_fc4f3983.png',
     alt: 'Mylo, StudPal official AI study companion wearing a blue graduation cap with a golden tassel',
+    width: 500,
+    height: 500,
+  },
+  heroShowcase: {
+    src: '/assets/aistudio/ad16980a-6b93-4419-944f-6ad89c4b2e62__1__b7504a42.png',
+    alt: 'StudPal mobile app showing the daily study dashboard and interactive practice quiz screens',
+    width: 1213,
+    height: 1297,
   },
   screenshots: [
     {
@@ -73,6 +83,8 @@ export const OFFICIAL_ASSETS = {
       src: '/assets/aistudio/image_6b00e60e.png',
       alt: 'Authentic StudPal mobile app dashboard showing daily study sessions, progress ring, and revision plan',
       capability: 'Personalised study planning',
+      width: 252,
+      height: 550,
     },
     {
       id: 'ai-companion',
@@ -80,6 +92,8 @@ export const OFFICIAL_ASSETS = {
       src: '/assets/aistudio/image_722afce9.png',
       alt: 'Authentic StudPal mobile app AI study companion screen ready to explain topics and help plan studies',
       capability: 'AI Coach',
+      width: 257,
+      height: 545,
     },
     {
       id: 'study-schedule',
@@ -87,6 +101,8 @@ export const OFFICIAL_ASSETS = {
       src: '/assets/aistudio/image_5731ce64.png',
       alt: 'Authentic StudPal mobile app Study Schedule showing date-specific calendar, exams, deadlines, and sessions',
       capability: 'Study timetable and scheduling',
+      width: 254,
+      height: 550,
     },
     {
       id: 'quiz-question',
@@ -94,6 +110,8 @@ export const OFFICIAL_ASSETS = {
       src: '/assets/aistudio/image_2e62eb62.png',
       alt: 'Authentic StudPal mobile app Quiz screen reinforcing card recall with multiple-choice questions',
       capability: 'Interactive quizzes',
+      width: 252,
+      height: 548,
     },
     {
       id: 'quiz-feedback',
@@ -101,6 +119,8 @@ export const OFFICIAL_ASSETS = {
       src: '/assets/aistudio/image_82c698b5.png',
       alt: 'Authentic StudPal mobile app Quiz answer feedback explaining the concept and confirming mastery',
       capability: 'Spaced repetition and flashcards',
+      width: 284,
+      height: 615,
     },
   ] satisfies AuthenticScreenshotAsset[],
 } as const;
@@ -296,6 +316,76 @@ export const PAGE_SEO_REGISTRY: Record<PageRouteId | 'not-found', PageSeoMetadat
   },
 };
 
+const DEFAULT_PRODUCTION_ORIGIN = 'https://studpal.app';
+
+export function resolveCanonicalOrigin(configuredOrigin?: string): string {
+  const envOrigin =
+    configuredOrigin ??
+    (typeof import.meta !== 'undefined'
+      ? (import.meta.env?.VITE_SITE_URL as string | undefined)
+      : undefined);
+
+  if (envOrigin) {
+    const trimmed = envOrigin.trim().replace(/\/+$/, '');
+    if (/^https:\/\/[^\s/$.?#].[^\s]*$/i.test(trimmed)) {
+      return trimmed;
+    }
+  }
+  return DEFAULT_PRODUCTION_ORIGIN;
+}
+
+export function normalizeCanonicalPath(pathname: string): string {
+  const cleanPath = (pathname || '/').split('?')[0]?.split('#')[0] || '/';
+  if (cleanPath === '' || cleanPath === '/') {
+    return '/';
+  }
+  const prefixed = cleanPath.startsWith('/') ? cleanPath : `/${cleanPath}`;
+  return prefixed.replace(/\/+$/, '') || '/';
+}
+
+export function buildCanonicalUrl(pathname: string, origin: string = resolveCanonicalOrigin()): string {
+  const normalizedOrigin = origin.replace(/\/+$/, '');
+  const normalizedPath = normalizeCanonicalPath(pathname);
+  return `${normalizedOrigin}${normalizedPath}`;
+}
+
+export function resolveAbsoluteAssetUrl(
+  assetPath: string,
+  origin: string = resolveCanonicalOrigin()
+): string {
+  if (/^https?:\/\//i.test(assetPath)) {
+    return assetPath;
+  }
+  const normalizedOrigin = origin.replace(/\/+$/, '');
+  const normalizedAsset = assetPath.startsWith('/') ? assetPath : `/${assetPath}`;
+  return `${normalizedOrigin}${normalizedAsset}`;
+}
+
+export const SITE_SEO_CONFIG = {
+  productionOrigin: DEFAULT_PRODUCTION_ORIGIN,
+  siteName: 'StudPal',
+  language: 'en',
+  ogLocale: 'en_GB',
+  twitterCard: 'summary_large_image' as const,
+  defaultTitle: PAGE_SEO_REGISTRY.home.documentTitle,
+  defaultDescription: PAGE_SEO_REGISTRY.home.metaDescription,
+  defaultRobots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
+  noindexRobots: 'noindex, follow',
+  defaultOgImage: {
+    src: OFFICIAL_ASSETS.heroShowcase.src,
+    alt: OFFICIAL_ASSETS.heroShowcase.alt,
+    width: OFFICIAL_ASSETS.heroShowcase.width,
+    height: OFFICIAL_ASSETS.heroShowcase.height,
+  },
+  organization: {
+    name: BRAND_IDENTITY.name,
+    url: `${DEFAULT_PRODUCTION_ORIGIN}/`,
+    logo: `${DEFAULT_PRODUCTION_ORIGIN}${OFFICIAL_ASSETS.myloMascot.src}`,
+    logoWidth: OFFICIAL_ASSETS.myloMascot.width,
+    logoHeight: OFFICIAL_ASSETS.myloMascot.height,
+  },
+} as const;
+
 export const PRODUCT_CAPABILITIES: readonly ProductCapability[] = [
   {
     id: 'study-planning',
@@ -339,13 +429,237 @@ export const PRODUCT_CAPABILITIES: readonly ProductCapability[] = [
   },
 ] as const;
 
+export type DownloadStatus = 'not_ready' | 'available';
+export type AndroidDistributionMethod = 'pending' | 'google_play' | 'apk';
+export type IosDistributionMethod = 'pending' | 'app_store';
+
+export interface AndroidDownloadConfig {
+  status: DownloadStatus;
+  method: AndroidDistributionMethod;
+  url: string | null;
+  label: string;
+  comingSoonLabel: string;
+  googlePlayLabel: string;
+  apkLabel: string;
+  availabilityHeadline: string;
+  availabilityMessage: string;
+  homepageHeadline: string;
+  homepageMessage: string;
+}
+
+export interface IosDownloadConfig {
+  status: DownloadStatus;
+  method: IosDistributionMethod;
+  url: string | null;
+  label: string;
+  comingSoonLabel: string;
+  appStoreLabel: string;
+  availabilityHeadline: string;
+  availabilityMessage: string;
+}
+
+/**
+ * Central StudPal mobile download configuration.
+ *
+ * HOW TO ACTIVATE ANDROID DOWNLOADS LATER (SINGLE-FILE EDIT):
+ * 1. Set `appDownloads.android.url` to the verified official Google Play Store listing URL
+ *    or the verified direct APK download URL.
+ * 2. Change `appDownloads.android.status` from `'not_ready'` to `'available'`.
+ * 3. Change `appDownloads.android.method` from `'pending'` to `'google_play'` or `'apk'`.
+ * 4. Every Android download CTA and availability banner across the site updates automatically.
+ */
+export const appDownloads: {
+  android: AndroidDownloadConfig;
+  ios: IosDownloadConfig;
+} = {
+  android: {
+    status: 'not_ready',
+    method: 'pending',
+    url: null,
+    label: 'Android Download',
+    comingSoonLabel: 'Android App Coming Soon',
+    googlePlayLabel: 'Get it on Google Play',
+    apkLabel: 'Download for Android',
+    availabilityHeadline: 'Android App Coming Soon',
+    availabilityMessage:
+      'StudPal for Android is getting ready. The download link will be available here once the app is officially released.',
+    homepageHeadline: 'Your next study companion is almost here.',
+    homepageMessage:
+      'StudPal is preparing for its Android release. Check back soon for the official download.',
+  },
+  ios: {
+    status: 'not_ready',
+    method: 'pending',
+    url: null,
+    label: 'iOS Download',
+    comingSoonLabel: 'Coming Soon on Apple Store',
+    appStoreLabel: 'Download on the App Store',
+    availabilityHeadline: 'Apple Store Release Coming Soon',
+    availabilityMessage:
+      'StudPal for iPhone and iPad is getting ready. Check back soon for the official Apple Store release.',
+  },
+};
+
+export type ResolvedAndroidDownload =
+  | {
+      state: 'not_ready';
+      isDownloadable: false;
+      buttonLabel: string;
+      distributionMethod: 'pending';
+      href: null;
+      openInNewTab: false;
+      isApkDownload: false;
+      availabilityHeadline: string;
+      availabilityMessage: string;
+    }
+  | {
+      state: 'google_play';
+      isDownloadable: true;
+      buttonLabel: string;
+      distributionMethod: 'google_play';
+      href: string;
+      openInNewTab: true;
+      isApkDownload: false;
+      availabilityHeadline: null;
+      availabilityMessage: null;
+    }
+  | {
+      state: 'apk';
+      isDownloadable: true;
+      buttonLabel: string;
+      distributionMethod: 'apk';
+      href: string;
+      openInNewTab: false;
+      isApkDownload: true;
+      availabilityHeadline: null;
+      availabilityMessage: null;
+    };
+
+export type ResolvedIosDownload =
+  | {
+      state: 'not_ready';
+      isDownloadable: false;
+      buttonLabel: string;
+      distributionMethod: 'pending';
+      href: null;
+      availabilityHeadline: string;
+      availabilityMessage: string;
+    }
+  | {
+      state: 'app_store';
+      isDownloadable: true;
+      buttonLabel: string;
+      distributionMethod: 'app_store';
+      href: string;
+      availabilityHeadline: null;
+      availabilityMessage: null;
+    };
+
+export function isValidDownloadDestination(
+  url: string | null | undefined,
+  method: AndroidDistributionMethod | IosDistributionMethod
+): url is string {
+  if (!url) return false;
+  const trimmed = url.trim();
+  if (!trimmed) return false;
+  if (method === 'apk') {
+    return /^https?:\/\/.+/i.test(trimmed) || /^\/[^\s]+\.apk(\?.*)?$/i.test(trimmed);
+  }
+  if (method === 'google_play' || method === 'app_store') {
+    return /^https?:\/\/.+/i.test(trimmed);
+  }
+  return false;
+}
+
+export function resolveAndroidDownloadState(
+  config: AndroidDownloadConfig = appDownloads.android
+): ResolvedAndroidDownload {
+  if (
+    config.status === 'available' &&
+    config.method === 'google_play' &&
+    isValidDownloadDestination(config.url, 'google_play')
+  ) {
+    return {
+      state: 'google_play',
+      isDownloadable: true,
+      buttonLabel: config.googlePlayLabel,
+      distributionMethod: 'google_play',
+      href: config.url.trim(),
+      openInNewTab: true,
+      isApkDownload: false,
+      availabilityHeadline: null,
+      availabilityMessage: null,
+    };
+  }
+
+  if (
+    config.status === 'available' &&
+    config.method === 'apk' &&
+    isValidDownloadDestination(config.url, 'apk')
+  ) {
+    return {
+      state: 'apk',
+      isDownloadable: true,
+      buttonLabel: config.apkLabel,
+      distributionMethod: 'apk',
+      href: config.url.trim(),
+      openInNewTab: false,
+      isApkDownload: true,
+      availabilityHeadline: null,
+      availabilityMessage: null,
+    };
+  }
+
+  return {
+    state: 'not_ready',
+    isDownloadable: false,
+    buttonLabel: config.comingSoonLabel,
+    distributionMethod: 'pending',
+    href: null,
+    openInNewTab: false,
+    isApkDownload: false,
+    availabilityHeadline: config.availabilityHeadline,
+    availabilityMessage: config.availabilityMessage,
+  };
+}
+
+export function resolveIosDownloadState(
+  config: IosDownloadConfig = appDownloads.ios
+): ResolvedIosDownload {
+  if (
+    config.status === 'available' &&
+    config.method === 'app_store' &&
+    isValidDownloadDestination(config.url, 'app_store')
+  ) {
+    return {
+      state: 'app_store',
+      isDownloadable: true,
+      buttonLabel: config.appStoreLabel,
+      distributionMethod: 'app_store',
+      href: config.url.trim(),
+      availabilityHeadline: null,
+      availabilityMessage: null,
+    };
+  }
+
+  return {
+    state: 'not_ready',
+    isDownloadable: false,
+    buttonLabel: config.comingSoonLabel,
+    distributionMethod: 'pending',
+    href: null,
+    availabilityHeadline: config.availabilityHeadline,
+    availabilityMessage: config.availabilityMessage,
+  };
+}
+
 export const DOWNLOAD_CONFIG = {
-  /**
-   * Configurable Google Play download URL placeholder.
-   * Set VITE_GOOGLE_PLAY_URL in environment variables or update googlePlayUrl below
-   * once the official Google Play Store listing URL is provided.
-   */
-  googlePlayUrl: (typeof import.meta !== 'undefined' && import.meta.env?.VITE_GOOGLE_PLAY_URL) || '',
+  googlePlayUrl:
+    appDownloads.android.status === 'available' &&
+    appDownloads.android.method === 'google_play' &&
+    appDownloads.android.url
+      ? appDownloads.android.url
+      : '',
 } as const;
 
 export const HERO_CONTENT = {

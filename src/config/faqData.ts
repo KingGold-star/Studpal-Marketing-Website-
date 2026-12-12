@@ -736,7 +736,7 @@ export const FAQ_ENTRIES: readonly FaqEntry[] = [
     sectionGroup: 'Availability & Technical Support',
     question: 'Is StudPal available on Android?',
     answer:
-      'StudPal is built for Android via Google Play. While the official Google Play Store link is being prepared for launch, you can use any Get StudPal button on this site to register your email for the direct store link.',
+      'StudPal for Android is getting ready. The download link will be available across the website once the app is officially released.',
   },
   {
     id: 'available-on-ios',
@@ -746,7 +746,7 @@ export const FAQ_ENTRIES: readonly FaqEntry[] = [
     sectionGroup: 'Availability & Technical Support',
     question: 'Is StudPal available on iOS?',
     answer:
-      'iOS (iPhone) support is part of the StudPal mobile roadmap. You can select iOS in the Get StudPal notification dialog to receive the App Store link as soon as it becomes available.',
+      'StudPal for iPhone and iPad is coming soon on the Apple Store. Check back soon for official iOS availability details.',
   },
   {
     id: 'require-internet-connection',
@@ -790,7 +790,7 @@ export const FAQ_ENTRIES: readonly FaqEntry[] = [
     sectionGroup: 'Availability & Technical Support',
     question: 'Where can I find StudPal updates?',
     answer:
-      'You can follow new study guides and product insights on The StudPal Blog, or register via Get StudPal to be notified when official store releases and major updates go live.',
+      'You can follow new study guides and product insights on The StudPal Blog, and check the homepage availability section for official Android release updates.',
     relatedLink: { label: 'Visit The StudPal Blog', to: '/blog' },
   },
 ] as const;

@@ -1,9 +1,18 @@
 import React from 'react';
+import { Link, LinkProps } from 'react-router-dom';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  fullWidth?: boolean;
+  leftIcon?: React.ReactNode;
+  rightIcon?: React.ReactNode;
+}
+
+export interface ButtonLinkProps extends LinkProps {
   variant?: ButtonVariant;
   size?: ButtonSize;
   fullWidth?: boolean;
@@ -28,6 +37,30 @@ const SIZE_STYLES: Record<ButtonSize, string> = {
   lg: 'px-6 py-3.5 text-base font-semibold rounded-xl gap-2.5',
 };
 
+export function getButtonClassName({
+  variant = 'primary',
+  size = 'md',
+  fullWidth = false,
+  className = '',
+}: {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  fullWidth?: boolean;
+  className?: string;
+}): string {
+  return [
+    'inline-flex items-center justify-center whitespace-nowrap shrink-0 transition-all duration-150 ease-out cursor-pointer',
+    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF] focus-visible:ring-offset-2',
+    'disabled:opacity-50 disabled:pointer-events-none',
+    VARIANT_STYLES[variant],
+    SIZE_STYLES[size],
+    fullWidth ? 'w-full' : '',
+    className,
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   (
     {
@@ -47,17 +80,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       <button
         ref={ref}
         type={type}
-        className={[
-          'inline-flex items-center justify-center whitespace-nowrap shrink-0 transition-all duration-150 ease-out cursor-pointer',
-          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF] focus-visible:ring-offset-2',
-          'disabled:opacity-50 disabled:pointer-events-none',
-          VARIANT_STYLES[variant],
-          SIZE_STYLES[size],
-          fullWidth ? 'w-full' : '',
-          className,
-        ]
-          .filter(Boolean)
-          .join(' ')}
+        className={getButtonClassName({ variant, size, fullWidth, className })}
         {...props}
       >
         {leftIcon && <span className="shrink-0">{leftIcon}</span>}
@@ -69,3 +92,33 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 );
 
 Button.displayName = 'Button';
+
+export const ButtonLink = React.forwardRef<HTMLAnchorElement, ButtonLinkProps>(
+  (
+    {
+      variant = 'primary',
+      size = 'md',
+      fullWidth = false,
+      leftIcon,
+      rightIcon,
+      className = '',
+      children,
+      ...props
+    },
+    ref
+  ) => {
+    return (
+      <Link
+        ref={ref}
+        className={getButtonClassName({ variant, size, fullWidth, className })}
+        {...props}
+      >
+        {leftIcon && <span className="shrink-0">{leftIcon}</span>}
+        <span>{children}</span>
+        {rightIcon && <span className="shrink-0">{rightIcon}</span>}
+      </Link>
+    );
+  }
+);
+
+ButtonLink.displayName = 'ButtonLink';

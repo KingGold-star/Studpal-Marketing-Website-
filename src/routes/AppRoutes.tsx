@@ -14,7 +14,7 @@ import { CookiePolicy } from '../pages/CookiePolicy';
 import { NotFound } from '../pages/NotFound';
 
 export interface AppRoutesProps {
-  onOpenGetApp: (source: string) => void;
+  onOpenGetApp?: (source: string) => void;
 }
 
 export function AppRoutes({ onOpenGetApp }: AppRoutesProps) {

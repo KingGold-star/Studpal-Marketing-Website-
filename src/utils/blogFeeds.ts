@@ -3,7 +3,19 @@ import {
   TOPIC_CLUSTERS,
   getPublishedArticles,
 } from '../config/blogData';
-import { CONTACT_NAV_ITEM, LEGAL_NAV_ITEMS, SITE_ARCHITECTURE_PAGES } from '../config/site';
+import {
+  CONTACT_NAV_ITEM,
+  LEGAL_NAV_ITEMS,
+  SITE_ARCHITECTURE_PAGES,
+  buildCanonicalUrl,
+} from '../config/site';
+
+interface SitemapUrlEntry {
+  loc: string;
+  lastmod?: string;
+  changefreq: string;
+  priority: string;
+}
 
 function escapeXml(value: string): string {
   return value
@@ -25,51 +37,57 @@ function toRfc822Date(isoDate: string): string {
 export function generateSitemapXml(baseUrl: string = 'https://studpal.app'): string {
   const normalizedBase = baseUrl.replace(/\/$/, '');
   const publishedArticles = getPublishedArticles();
-  const latestMod =
+  const latestArticleMod =
     publishedArticles
-      .map((article) => article.updatedAtIso || article.publishedAtIso || '2026-05-24')
+      .map((article) => article.updatedAtIso || article.publishedAtIso)
+      .filter((date): date is string => Boolean(date))
       .sort()
       .reverse()[0] || '2026-05-24';
 
-  const corePages = [...SITE_ARCHITECTURE_PAGES, CONTACT_NAV_ITEM, ...LEGAL_NAV_ITEMS].map(
-    (page) => ({
-      loc: page.path === '/' ? `${normalizedBase}/` : `${normalizedBase}${page.path}`,
-      lastmod: latestMod,
-      changefreq: page.path === '/blog' ? 'weekly' : 'monthly',
-      priority:
-        page.path === '/'
-          ? '1.0'
-          : page.path === '/blog'
-            ? '0.9'
-            : page.path === '/privacy-policy' ||
-                page.path === '/terms' ||
-                page.path === '/cookie-policy'
-              ? '0.5'
-              : '0.8',
-    })
-  );
+  const corePages: SitemapUrlEntry[] = [
+    ...SITE_ARCHITECTURE_PAGES,
+    CONTACT_NAV_ITEM,
+    ...LEGAL_NAV_ITEMS,
+  ].map((page) => ({
+    loc: buildCanonicalUrl(page.path, normalizedBase),
+    // Only stamp lastmod on /blog where published article dates accurately reflect updates;
+    // do not fabricate lastmod dates on static core or legal routes.
+    ...(page.path === '/blog' ? { lastmod: latestArticleMod } : {}),
+    changefreq: page.path === '/blog' ? 'weekly' : 'monthly',
+    priority:
+      page.path === '/'
+        ? '1.0'
+        : page.path === '/blog'
+          ? '0.9'
+          : page.path === '/privacy-policy' ||
+              page.path === '/terms' ||
+              page.path === '/cookie-policy'
+            ? '0.5'
+            : '0.8',
+  }));
 
-  const clusterPages = TOPIC_CLUSTERS.map((cluster) => {
+  const clusterPages: SitemapUrlEntry[] = TOPIC_CLUSTERS.map((cluster) => {
     const clusterArticles = publishedArticles.filter(
       (article) => article.categoryId === cluster.id
     );
     const clusterLastMod =
       clusterArticles
-        .map((article) => article.updatedAtIso || article.publishedAtIso || latestMod)
+        .map((article) => article.updatedAtIso || article.publishedAtIso)
+        .filter((date): date is string => Boolean(date))
         .sort()
-        .reverse()[0] || latestMod;
+        .reverse()[0] || latestArticleMod;
 
     return {
-      loc: `${normalizedBase}/blog/category/${cluster.slug}`,
+      loc: buildCanonicalUrl(`/blog/category/${cluster.slug}`, normalizedBase),
       lastmod: clusterLastMod,
       changefreq: 'weekly',
       priority: '0.8',
     };
   });
 
-  const articlePages = publishedArticles.map((article, index) => ({
-    loc: `${normalizedBase}/blog/${article.slug}`,
-    lastmod: article.updatedAtIso || article.publishedAtIso || latestMod,
+  const articlePages: SitemapUrlEntry[] = publishedArticles.map((article, index) => ({
+    loc: buildCanonicalUrl(`/blog/${article.slug}`, normalizedBase),
+    lastmod: article.updatedAtIso || article.publishedAtIso || latestArticleMod,
     changefreq: 'monthly',
     priority: index < 3 ? '0.9' : '0.8',
   }));
@@ -77,14 +95,16 @@ export function generateSitemapXml(baseUrl: string = 'https://studpal.app'): str
   const entries = [...corePages, ...clusterPages, ...articlePages];
 
   const urlNodes = entries
-    .map(
-      (entry) => `  <url>
-    <loc>${escapeXml(entry.loc)}</loc>
-    <lastmod>${escapeXml(entry.lastmod)}</lastmod>
+    .map((entry) => {
+      const lastmodLine = entry.lastmod
+        ? `\n    <lastmod>${escapeXml(entry.lastmod)}</lastmod>`
+        : '';
+      return `  <url>
+    <loc>${escapeXml(entry.loc)}</loc>${lastmodLine}
     <changefreq>${entry.changefreq}</changefreq>
     <priority>${entry.priority}</priority>
-  </url>`
-    )
+  </url>`;
+    })
     .join('\n');
 
   return `<?xml version="1.0" encoding="UTF-8"?>
@@ -105,7 +125,7 @@ export function generateRssFeedXml(baseUrl: string = 'https://studpal.app'): str
 
   const itemsXml = publishedArticles
     .map((article) => {
-      const link = `${normalizedBase}/blog/${article.slug}`;
+      const link = buildCanonicalUrl(`/blog/${article.slug}`, normalizedBase);
       const pubDate = toRfc822Date(article.publishedAtIso || latestDate);
       const description = article.directAnswer
         ? `${article.directAnswer.summary} ${article.excerpt}`

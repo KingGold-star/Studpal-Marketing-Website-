@@ -1,33 +1,18 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Check } from 'lucide-react';
 import { HOME_PRICING_PREVIEW } from '../../config/homeData';
 import { PRICING_PLANS } from '../../config/pricingData';
-import { DOWNLOAD_CONFIG, resolvePrimaryDownloadAction } from '../../config/site';
-import { Button } from '../ui/Button';
+import { AndroidDownloadButton } from '../ui/AndroidDownloadButton';
+import { ButtonLink } from '../ui/Button';
 import { Container } from '../ui/Container';
 import { Section } from '../ui/Section';
 import { trackEvent } from '../../utils/analytics';
 
 export interface PricingPreviewSectionProps {
-  onOpenGetApp: (source: string) => void;
+  onOpenGetApp?: (source: string) => void;
 }
 
-export function PricingPreviewSection({ onOpenGetApp }: PricingPreviewSectionProps) {
-  const navigate = useNavigate();
-
-  const handlePlanCta = (source: string) => {
-    const action = resolvePrimaryDownloadAction(DOWNLOAD_CONFIG.googlePlayUrl);
-    trackEvent('home_pricing_cta_click', { source, mode: action.mode });
-
-    if (action.mode === 'external-link' && action.href) {
-      window.location.assign(action.href);
-      return;
-    }
-
-    onOpenGetApp(source);
-  };
-
+export function PricingPreviewSection(_props: PricingPreviewSectionProps) {
   return (
     <Section
       tone="white"
@@ -38,9 +23,6 @@ export function PricingPreviewSection({ onOpenGetApp }: PricingPreviewSectionPro
       <Container className="space-y-12">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div className="max-w-2xl space-y-3">
-            <p className="studpal-kicker">
-              {HOME_PRICING_PREVIEW.eyebrow}
-            </p>
             <h2
               id="home-pricing-preview-heading"
               className="font-display text-3xl sm:text-4xl font-bold text-[#0B0B0F] leading-[1.1]"
@@ -53,17 +35,19 @@ export function PricingPreviewSection({ onOpenGetApp }: PricingPreviewSectionPro
           </div>
 
           <div className="shrink-0">
-            <Button
+            <ButtonLink
+              to={HOME_PRICING_PREVIEW.ctaExplorePath}
               variant="outline"
               size="md"
               rightIcon={<ArrowRight className="w-4 h-4" />}
-              onClick={() => {
-                trackEvent('home_explore_pricing_click', { target: HOME_PRICING_PREVIEW.ctaExplorePath });
-                navigate(HOME_PRICING_PREVIEW.ctaExplorePath);
-              }}
+              onClick={() =>
+                trackEvent('home_explore_pricing_click', {
+                  target: HOME_PRICING_PREVIEW.ctaExplorePath,
+                })
+              }
             >
               {HOME_PRICING_PREVIEW.ctaExploreLabel}
-            </Button>
+            </ButtonLink>
           </div>
         </div>
 
@@ -143,15 +127,11 @@ export function PricingPreviewSection({ onOpenGetApp }: PricingPreviewSectionPro
                 </div>
 
                 <div className="pt-7 mt-7 border-t border-[#E8ECF4]">
-                  <Button
-                    variant={isPremium ? 'primary' : 'outline'}
+                  <AndroidDownloadButton
                     size="md"
                     fullWidth
-                    rightIcon={<ArrowRight className="w-4 h-4" />}
-                    onClick={() => handlePlanCta(`home_${plan.ctaSource}`)}
-                  >
-                    {plan.ctaLabel}
-                  </Button>
+                    ctaLocation={`home_pricing_${plan.id}`}
+                  />
                 </div>
               </article>
             );

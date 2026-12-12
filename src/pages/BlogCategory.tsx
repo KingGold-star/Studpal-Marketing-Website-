@@ -6,6 +6,8 @@ import {
   getArticlesByTopicCluster,
   getTopicClusterBySlug,
 } from '../config/blogData';
+import { appDownloads, OFFICIAL_ASSETS, resolveAndroidDownloadState } from '../config/site';
+import { DownloadCtaGroup } from '../components/ui/DownloadCtaGroup';
 import { useBlogCategorySeo } from '../utils/seo';
 
 export interface BlogCategoryProps {
@@ -42,6 +44,7 @@ export function BlogCategory(_props: BlogCategoryProps) {
   }
 
   const articles = getArticlesByTopicCluster(cluster.id);
+  const androidResolved = resolveAndroidDownloadState();
   const relatedClusters = cluster.relatedClusterIds
     .map((id) => TOPIC_CLUSTERS.find((item) => item.id === id))
     .filter((item): item is NonNullable<typeof item> => Boolean(item));
@@ -135,6 +138,40 @@ export function BlogCategory(_props: BlogCategoryProps) {
             </div>
           </section>
         )}
+        {/* MINIMALIST STUDPAL APP AVAILABILITY CTA */}
+        <section
+          aria-labelledby="blog-category-app-cta-heading"
+          className="mt-14 rounded-3xl bg-[#F5F8FF]/70 border border-[#E8ECF4] p-7 sm:p-9 flex flex-col sm:flex-row sm:items-center gap-6"
+        >
+          <img
+            src={OFFICIAL_ASSETS.myloMascot.src}
+            alt={OFFICIAL_ASSETS.myloMascot.alt}
+            width={OFFICIAL_ASSETS.myloMascot.width}
+            height={OFFICIAL_ASSETS.myloMascot.height}
+            loading="lazy"
+            decoding="async"
+            referrerPolicy="no-referrer"
+            className="w-16 h-16 sm:w-20 sm:h-20 object-contain shrink-0"
+          />
+          <div className="space-y-3 flex-1">
+            <h2
+              id="blog-category-app-cta-heading"
+              className="font-display text-xl sm:text-2xl font-bold text-[#0B0B0F] leading-snug"
+            >
+              {androidResolved.isDownloadable
+                ? 'Study smarter with StudPal.'
+                : appDownloads.android.homepageHeadline}
+            </h2>
+            <p className="text-sm text-[#525866] leading-relaxed">
+              {androidResolved.isDownloadable
+                ? 'Apply these study strategies directly inside StudPal with Mylo AI Coach and structured timetables.'
+                : appDownloads.android.homepageMessage}
+            </p>
+            <div className="pt-1">
+              <DownloadCtaGroup size="md" ctaLocation={`blog_category_${cluster.slug}`} />
+            </div>
+          </div>
+        </section>
       </div>
     </main>
   );

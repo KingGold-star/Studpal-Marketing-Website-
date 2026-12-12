@@ -4,30 +4,30 @@ import { ValuePropositionSection } from '../components/home/ValuePropositionSect
 import { MyloShowcaseSection } from '../components/home/MyloShowcaseSection';
 import { StudyToolsShowcaseSection } from '../components/home/StudyToolsShowcaseSection';
 import { HowItWorksPreviewSection } from '../components/home/HowItWorksPreviewSection';
-import { WhyStudPalSection } from '../components/home/WhyStudPalSection';
+import { TestimonialsSection } from '../components/home/TestimonialsSection';
 import { PricingPreviewSection } from '../components/home/PricingPreviewSection';
-import { BlogPreviewSection } from '../components/home/BlogPreviewSection';
+import { AndroidAvailabilitySection } from '../components/home/AndroidAvailabilitySection';
 import { FinalCtaSection } from '../components/home/FinalCtaSection';
 import { usePageSeo } from '../utils/seo';
 
 export interface HomeProps {
-  onOpenGetApp: (source: string) => void;
+  onOpenGetApp?: (source: string) => void;
 }
 
-export function Home({ onOpenGetApp }: HomeProps) {
+export function Home(_props: HomeProps) {
   usePageSeo('home');
 
   return (
     <main id="top" className="bg-[#FFFFFF]">
-      <HeroSection onOpenGetApp={onOpenGetApp} />
+      <HeroSection />
       <ValuePropositionSection />
       <MyloShowcaseSection />
       <StudyToolsShowcaseSection />
       <HowItWorksPreviewSection />
-      <WhyStudPalSection />
-      <PricingPreviewSection onOpenGetApp={onOpenGetApp} />
-      <BlogPreviewSection />
-      <FinalCtaSection onOpenGetApp={onOpenGetApp} />
+      <TestimonialsSection />
+      <PricingPreviewSection />
+      <AndroidAvailabilitySection />
+      <FinalCtaSection />
     </main>
   );
 }

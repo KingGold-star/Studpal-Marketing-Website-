@@ -32,9 +32,6 @@ export function ValuePropositionSection() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-start">
           {/* Sticky Editorial Left Column */}
           <div className="lg:col-span-4 lg:sticky lg:top-24 space-y-4">
-            <p className="studpal-kicker">
-              {HOME_VALUE_PROPOSITION.eyebrow}
-            </p>
             <h2
               id="home-value-prop-heading"
               className="font-display text-3xl sm:text-4xl font-bold text-[#0B0B0F] leading-[1.1]"

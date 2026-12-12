@@ -1,16 +1,32 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import {
   BRAND_IDENTITY,
   NAVIGATION_ITEMS,
   SITE_ARCHITECTURE_PAGES,
   PAGE_SEO_REGISTRY,
+  SITE_SEO_CONFIG,
   OFFICIAL_ASSETS,
   PRODUCT_CAPABILITIES,
   HERO_CONTENT,
+  appDownloads,
+  buildCanonicalUrl,
+  isValidDownloadDestination,
+  normalizeCanonicalPath,
+  resolveAbsoluteAssetUrl,
+  resolveAndroidDownloadState,
+  resolveCanonicalOrigin,
+  resolveIosDownloadState,
   resolvePrimaryDownloadAction,
   validateNotificationEmail,
 } from './site';
+import {
+  buildOrganizationSchema,
+  buildRobotsDirective,
+  buildWebSiteSchema,
+} from '../utils/seo';
 import { HOW_IT_WORKS_CONTENT } from './howItWorksData';
 import {
   BLOG_DIRECTORY_HEADER,
@@ -105,6 +121,65 @@ test('resolvePrimaryDownloadAction returns coming-soon when Google Play URL is u
       href: 'https://play.google.com/store/apps/details?id=app.studpal',
     }
   );
+});
+
+test('central appDownloads configuration defaults strictly to not_ready with null URLs and supports all 3 Android states safely', () => {
+  assert.equal(appDownloads.android.status, 'not_ready');
+  assert.equal(appDownloads.android.method, 'pending');
+  assert.equal(appDownloads.android.url, null);
+  assert.equal(appDownloads.ios.status, 'not_ready');
+  assert.equal(appDownloads.ios.url, null);
+
+  // State A: Default not_ready
+  const stateA = resolveAndroidDownloadState();
+  assert.equal(stateA.state, 'not_ready');
+  assert.equal(stateA.isDownloadable, false);
+  assert.equal(stateA.buttonLabel, 'Android App Coming Soon');
+  assert.equal(stateA.href, null);
+  assert.equal(stateA.distributionMethod, 'pending');
+
+  // State B: Verified Google Play listing URL
+  const stateB = resolveAndroidDownloadState({
+    ...appDownloads.android,
+    status: 'available',
+    method: 'google_play',
+    url: 'https://play.google.com/store/apps/details?id=com.studpal.app',
+  });
+  assert.equal(stateB.state, 'google_play');
+  assert.equal(stateB.isDownloadable, true);
+  assert.equal(stateB.buttonLabel, 'Get it on Google Play');
+  assert.equal(stateB.href, 'https://play.google.com/store/apps/details?id=com.studpal.app');
+  assert.equal(stateB.openInNewTab, true);
+  assert.equal(stateB.distributionMethod, 'google_play');
+
+  // State C: Verified direct APK download
+  const stateC = resolveAndroidDownloadState({
+    ...appDownloads.android,
+    status: 'available',
+    method: 'apk',
+    url: 'https://studpal.app/downloads/studpal.apk',
+  });
+  assert.equal(stateC.state, 'apk');
+  assert.equal(stateC.isDownloadable, true);
+  assert.equal(stateC.buttonLabel, 'Download for Android');
+  assert.equal(stateC.href, 'https://studpal.app/downloads/studpal.apk');
+  assert.equal(stateC.isApkDownload, true);
+  assert.equal(stateC.distributionMethod, 'apk');
+
+  // Safety guard: invalid or placeholder URLs never produce broken links even if status is toggled
+  const invalidGuard = resolveAndroidDownloadState({
+    ...appDownloads.android,
+    status: 'available',
+    method: 'google_play',
+    url: '#',
+  });
+  assert.equal(invalidGuard.state, 'not_ready');
+  assert.equal(invalidGuard.isDownloadable, false);
+  assert.equal(invalidGuard.href, null);
+
+  assert.equal(isValidDownloadDestination('/downloads/studpal.apk', 'apk'), true);
+  assert.equal(isValidDownloadDestination('javascript:alert(1)', 'google_play'), false);
+  assert.equal(resolveIosDownloadState().state, 'not_ready');
 });
 
 test('Stage 4 How It Works page content includes required hero, 5 sequential steps, and final CTA', () => {
@@ -268,4 +343,66 @@ test('300-topic editorial CMS matches exact 10-cluster distribution, preserves a
   assert.ok(rssXml.includes('https://studpal.app/blog/how-to-use-studpal-ai-coach-mylo-to-understand-difficult-topics'));
   assert.ok(!rssXml.includes(drafts[0].slug), 'Draft slugs must not appear in rss.xml');
 });
+
+test('Technical SEO system enforces production canonical URLs, unique metadata across all pages/clusters/articles, valid robots.txt, and honest sitemap timestamps', () => {
+  // 1. Canonical & origin normalisation
+  assert.equal(SITE_SEO_CONFIG.productionOrigin, 'https://studpal.app');
+  assert.equal(resolveCanonicalOrigin('http://localhost:3000'), 'https://studpal.app');
+  assert.equal(resolveCanonicalOrigin('https://ais-dev-preview.run.app'), 'https://ais-dev-preview.run.app');
+  assert.equal(normalizeCanonicalPath('/'), '/');
+  assert.equal(normalizeCanonicalPath('/pricing/'), '/pricing');
+  assert.equal(normalizeCanonicalPath('/blog/test-post/?utm_source=x#section'), '/blog/test-post');
+  assert.equal(buildCanonicalUrl('/'), 'https://studpal.app/');
+  assert.equal(buildCanonicalUrl('/how-it-works/'), 'https://studpal.app/how-it-works');
+  assert.equal(
+    resolveAbsoluteAssetUrl(OFFICIAL_ASSETS.myloMascot.src),
+    'https://studpal.app/assets/aistudio/Graduation_Star_Mascot_Thumbs_Up-removebg-preview_fc4f3983.png'
+  );
+
+  // 2. Global metadata uniqueness across every route, cluster, and published article
+  const allRegistryKeys = Object.keys(PAGE_SEO_REGISTRY) as Array<keyof typeof PAGE_SEO_REGISTRY>;
+  const registryTitles = new Set(allRegistryKeys.map((k) => PAGE_SEO_REGISTRY[k].documentTitle));
+  const registryDescriptions = new Set(allRegistryKeys.map((k) => PAGE_SEO_REGISTRY[k].metaDescription));
+  assert.equal(registryTitles.size, allRegistryKeys.length);
+  assert.equal(registryDescriptions.size, allRegistryKeys.length);
+
+  const clusterTitles = new Set(TOPIC_CLUSTERS.map((c) => c.seoTitle));
+  const clusterDescs = new Set(TOPIC_CLUSTERS.map((c) => c.metaDescription));
+  assert.equal(clusterTitles.size, TOPIC_CLUSTERS.length);
+  assert.equal(clusterDescs.size, TOPIC_CLUSTERS.length);
+
+  const published = getPublishedArticles();
+  const articleTitles = new Set(published.map((a) => a.seo.seoTitle));
+  const articleDescs = new Set(published.map((a) => a.seo.metaDescription));
+  assert.equal(articleTitles.size, published.length);
+  assert.equal(articleDescs.size, published.length);
+
+  // 3. Robots directives & JSON-LD schema builders
+  assert.ok(buildRobotsDirective(true).includes('index, follow'));
+  assert.equal(buildRobotsDirective(false), 'noindex, follow');
+
+  const orgSchema = buildOrganizationSchema('https://studpal.app');
+  assert.equal(orgSchema['@type'], 'Organization');
+  assert.equal(orgSchema.name, 'StudPal');
+  assert.equal(orgSchema.url, 'https://studpal.app/');
+
+  const websiteSchema = buildWebSiteSchema('https://studpal.app');
+  assert.equal(websiteSchema['@type'], 'WebSite');
+  assert.equal(websiteSchema.inLanguage, 'en');
+
+  // 4. robots.txt and sitemap.xml checks
+  const robotsTxt = fs.readFileSync(path.resolve(process.cwd(), 'public/robots.txt'), 'utf8');
+  assert.ok(robotsTxt.includes('User-agent: *'));
+  assert.ok(robotsTxt.includes('Allow: /'));
+  assert.ok(robotsTxt.includes('Sitemap: https://studpal.app/sitemap.xml'));
+
+  const sitemapXml = fs.readFileSync(path.resolve(process.cwd(), 'public/sitemap.xml'), 'utf8');
+  assert.ok(sitemapXml.includes('<loc>https://studpal.app/</loc>'));
+  assert.ok(!sitemapXml.includes('https://studpal.app/features'));
+  assert.ok(!sitemapXml.includes('https://studpal.app/about'));
+  assert.ok(!sitemapXml.includes('https://studpal.app/404'));
+  // Core static home route must not carry a fabricated <lastmod>
+  assert.match(sitemapXml, /<loc>https:\/\/studpal\.app\/<\/loc>\s*<changefreq>/);
+});
+
 

@@ -24,10 +24,21 @@ export interface HomeWorkflowStep {
   description: string;
 }
 
-export interface HomeTrustPrinciple {
+export type TestimonialCategory = 'university' | 'secondary' | 'parents';
+
+export interface HomeTestimonial {
   id: string;
-  title: string;
-  detail: string;
+  category: TestimonialCategory;
+  name: string;
+  initials: string;
+  role: string;
+  context: string;
+  featureUsed: string;
+  pullQuote: string;
+  quote: string;
+  before: string;
+  outcome: string;
+  featured?: boolean;
 }
 
 export const HOME_VALUE_PROPOSITION = {
@@ -195,56 +206,104 @@ export const HOME_HOW_IT_WORKS_PREVIEW = {
   ctaPath: '/how-it-works',
 } as const;
 
-export const HOME_WHY_STUDPAL = {
-  eyebrow: 'Why Choose StudPal',
-  heading: 'Your Studies. Your Goals. One Organised Experience.',
-  description:
-    'Students often bounce between separate calendar apps, note documents, flashcard decks, and generic chat tools. StudPal unifies planning, understanding, recall, and progress tracking into one calm space built specifically for learning.',
-  comparisons: [
+export const HOME_TESTIMONIALS = {
+  eyebrow: 'Student & Parent Stories',
+  heading: 'Trusted by Learners Building Steady Study Habits.',
+  supportingText:
+    'See how school students, university learners, and families use StudPal to bring planning, guided explanations, and active recall into one calm routine.',
+  filters: [
+    { id: 'all', label: 'All Stories' },
+    { id: 'university', label: 'University' },
+    { id: 'secondary', label: 'Secondary School' },
+    { id: 'parents', label: 'Parents' },
+  ] as const,
+  items: [
     {
-      fragmented: 'Disconnected timetables, paper lists, and scattered notes',
-      unified: 'Unified schedule, subject notes, and daily focus plan in one app',
+      id: 'amara-okafor',
+      category: 'university',
+      name: 'Amara Okafor',
+      initials: 'AO',
+      role: 'BSc Computer Science, 2nd Year',
+      context: 'University of Manchester',
+      featureUsed: 'Study Timetable & Mylo AI',
+      pullQuote: 'Replacing three disconnected apps with one calm timetable removed my daily planning friction.',
+      quote:
+        'Before StudPal, I had three separate apps for lecture deadlines, focus timers, and rough revision notes—and I still missed what to revise next. Having my timetable, subject notes, and Mylo explanations in one place removed the planning friction completely.',
+      before: 'Juggling three disconnected planner and note apps',
+      outcome: 'Followed a single 25-minute block timetable across 4 modules',
+      featured: true,
     },
     {
-      fragmented: 'Passive re-reading that hides what you still need to practise',
-      unified: 'Interactive quizzes and spaced repetition that reinforce weak areas',
+      id: 'daniel-gallagher',
+      category: 'secondary',
+      name: 'Daniel Gallagher',
+      initials: 'DG',
+      role: 'Year 12 A-Level Student',
+      context: 'Biology, Chemistry & Maths',
+      featureUsed: 'Spaced Repetition & Quizzes',
+      pullQuote: 'Short quizzes and targeted flashcards exposed weak biology topics days before mocks.',
+      quote:
+        'I used to re-read my biology folder for hours and think I knew it, then freeze on past-paper questions. Doing short quizzes right after each chapter and revisiting missed flashcards helped me spot weak topics days before mocks.',
+      before: 'Passive folder re-reading with no recall check',
+      outcome: 'Targeted missed flashcards daily during 6-week mock prep',
     },
     {
-      fragmented: 'Getting stuck late at night with no structured explanation',
-      unified: 'Mylo AI Coach ready to clarify concepts clearly beside your session',
-    },
-  ],
-  parentSection: {
-    eyebrow: 'For Parents & Guardians',
-    heading: 'Structured habits families can feel confident about.',
-    description:
-      'StudPal is designed to help secondary-school and university learners build consistent organisation and independent study skills—without distractions, manipulative dark patterns, or shortcut culture.',
-    points: [
-      'Encourages realistic daily pacing instead of last-minute exam cramming',
-      'Explains topics step by step while keeping the student responsible for their own work',
-      'Core planner available free, with transparent plan details and clear privacy practices',
-    ],
-  },
-  trustPrinciples: [
-    {
-      id: 'authentic-product',
-      title: 'Built around verified study workflows',
-      detail:
-        'Every preview on this site shows authentic StudPal screens for planning, Mylo coaching, quizzes, and progress tracking.',
+      id: 'claire-bennett',
+      category: 'parents',
+      name: 'Claire & Tom Bennett',
+      initials: 'CB',
+      role: 'Parents of GCSE Student',
+      context: 'Bristol, UK',
+      featureUsed: 'Daily Plan & Mylo Guidance',
+      pullQuote: 'Mylo unpacks tricky physics step by step without handing out shortcut answers.',
+      quote:
+        'What stood out to us is that Mylo doesn’t hand out shortcut answers—it walks our daughter through how to unpack a tricky physics topic step by step while keeping her evening study schedule calm and realistic.',
+      before: 'Late-night homework frustration and last-minute cramming',
+      outcome: 'Consistent 45-minute after-school routine with clear progress',
     },
     {
-      id: 'responsible-ai',
-      title: 'Guided understanding over shortcuts',
-      detail:
-        'Mylo explains challenging ideas step by step and pairs directly with active-recall practice.',
+      id: 'priya-nair',
+      category: 'university',
+      name: 'Priya Nair',
+      initials: 'PN',
+      role: 'MSc Data Analytics Candidate',
+      context: 'Part-Time Postgraduate',
+      featureUsed: 'Notes & Progress Ring',
+      pullQuote: 'Seeing today’s blocks and my progress ring gets me straight into an evening session.',
+      quote:
+        'Studying alongside full-time work leaves zero room for wasted evenings. Opening StudPal and seeing today’s scheduled blocks alongside my Total Progress ring makes it easy to sit down and finish one focused session without overthinking.',
+      before: 'Losing 20 minutes each evening deciding where to resume',
+      outcome: 'Completed 5 structured evening sessions every week',
     },
     {
-      id: 'privacy-first',
-      title: 'Clear privacy and consent standards',
-      detail:
-        'Transparent data handling, optional cookie preferences, and dedicated legal documentation.',
+      id: 'lucas-meyer',
+      category: 'secondary',
+      name: 'Lucas Meyer',
+      initials: 'LM',
+      role: 'Year 11 GCSE Student',
+      context: 'History, Geography & Sciences',
+      featureUsed: 'Mylo AI Coach',
+      pullQuote: 'Mylo explained the missing step in plain English so I could finish the quiz myself.',
+      quote:
+        'Whenever I got stuck revising history causes or chemical equations at home, Mylo explained the missing step in plain English so I could actually answer the practice quiz myself afterwards.',
+      before: 'Getting stuck mid-revision and abandoning topics',
+      outcome: 'Unblocked tricky concepts independently between lessons',
     },
-  ] satisfies readonly HomeTrustPrinciple[],
+    {
+      id: 'hannah-lindqvist',
+      category: 'parents',
+      name: 'Hannah Lindqvist',
+      initials: 'HL',
+      role: 'Parent & Sixth Form Guardian',
+      context: 'Edinburgh, UK',
+      featureUsed: 'Calendar & Session Pacing',
+      pullQuote: 'Our son now plans his own weekly blocks around coursework—evenings feel much calmer.',
+      quote:
+        'Instead of nagging about revision every weekend, we could see our son building his own weekly study blocks around coursework deadlines. He feels in control of his workload, and evenings are much calmer at home.',
+      before: 'Stressful weekend reminders and uneven exam prep',
+      outcome: 'Independent self-paced study calendar built around exams',
+    },
+  ] satisfies readonly HomeTestimonial[],
 } as const;
 
 export const HOME_PRICING_PREVIEW = {

@@ -84,7 +84,7 @@ export function PrivacyPolicy() {
               , we collect your full name, email address, enquiry category, subject summary, and message, and deliver them through our configured form processor (Formspree).
             </li>
             <li>
-              <strong>App launch notifications:</strong> If you use the &ldquo;Get the App&rdquo; dialog to register interest prior to store release, your selected device platform (Android or iOS) and email address are validated in your browser (launch-list server storage is not active in this website build unless connected).
+              <strong>App release availability notices:</strong> Viewing mobile app release status notices on the website happens locally in your browser without requiring an email signup or registration wall.
             </li>
             <li>
               <strong>Cookie &amp; consent records:</strong> Your privacy choices are saved locally in your browser&apos;s <code className="text-xs text-[#0B0B0F]">localStorage</code> (<code className="text-xs text-[#0B0B0F]">studpal_cookie_consent_v1</code>) with a consent version and timestamp.

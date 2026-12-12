@@ -3,6 +3,8 @@ import React from 'react';
 export interface PhoneFrameProps {
   src: string;
   alt: string;
+  width?: number;
+  height?: number;
   size?: 'sm' | 'md' | 'lg';
   loading?: 'lazy' | 'eager';
   className?: string;
@@ -17,6 +19,8 @@ const WIDTH_MAP = {
 export function PhoneFrame({
   src,
   alt,
+  width,
+  height,
   size = 'md',
   loading = 'lazy',
   className = '',
@@ -24,26 +28,23 @@ export function PhoneFrame({
   return (
     <div
       className={[
-        'relative rounded-[36px] bg-[#0B0B0F] p-2.5 studpal-phone-shadow border border-[#E8ECF4]/30 shrink-0',
+        'overflow-hidden rounded-2xl border border-[#E8ECF4] bg-[#FFFFFF] studpal-soft-shadow shrink-0',
         WIDTH_MAP[size],
         className,
       ]
         .filter(Boolean)
         .join(' ')}
     >
-      <div
-        aria-hidden="true"
-        className="mx-auto mb-1.5 h-1 w-11 rounded-full bg-[#6B7280]/45"
+      <img
+        src={src}
+        alt={alt}
+        width={width}
+        height={height}
+        loading={loading}
+        decoding="async"
+        referrerPolicy="no-referrer"
+        className="w-full h-auto block select-none"
       />
-      <div className="overflow-hidden rounded-[28px] bg-[#FFFFFF]">
-        <img
-          src={src}
-          alt={alt}
-          loading={loading}
-          referrerPolicy="no-referrer"
-          className="w-full h-auto block select-none"
-        />
-      </div>
     </div>
   );
 }
