@@ -42,7 +42,7 @@ export function buildConsentSignals(analyticsGranted: boolean): GoogleConsentSig
 /**
  * Reads persisted analytics consent directly from browser localStorage.
  * Returns `false` only when the visitor explicitly opted out (`analytics: false`),
- * and `true` otherwise so GA4 (`G-BM19NBJVEG`) receives live data immediately.
+ * and `true` otherwise so GA4 (`G-DNBGFP9EP6` via `GTM-P4CD2KHR`) receives live data.
  */
 export function readAnalyticsConsentFromStorage(): boolean {
   if (typeof window === 'undefined') return true;

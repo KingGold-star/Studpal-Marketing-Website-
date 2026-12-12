@@ -133,8 +133,8 @@ export const LEGAL_ENTITY_CONFIG: LegalEntityConfig = {
 };
 
 export const VERIFIED_WEBSITE_INTEGRATIONS = {
+  googleTagManagerContainerId: 'GTM-P4CD2KHR',
   googleAnalyticsMeasurementId: envGaMeasurementId ?? 'G-DNBGFP9EP6',
-  connectedGoogleAnalyticsMeasurementIds: ['G-DNBGFP9EP6', 'G-BM19NBJVEG'],
   contactFormEndpoint: 'https://formspree.io/f/xyejebza',
   fontProvider: 'Google Fonts (fonts.googleapis.com / fonts.gstatic.com)',
   hostingConfigFile: 'vercel.json (Static SPA build configuration)',
@@ -238,11 +238,11 @@ export const VERIFIED_COOKIE_INVENTORY: readonly CookieInventoryEntry[] = [
   {
     id: 'ga-client-id',
     name: '_ga / _ga_<container-id>',
-    provider: 'Google Analytics 4 (Third-party)',
+    provider: 'Google Tag Manager (GTM-P4CD2KHR) & Google Analytics 4 (G-DNBGFP9EP6)',
     category: 'Analytics',
-    storageMechanism: 'HTTP Cookies (Consent Mode v2 — default denied until Analytics opt-in)',
+    storageMechanism: 'HTTP Cookies (Consent Mode v2 — active unless Analytics is opted out)',
     purpose:
-      'Measures aggregate website visits, route transitions, scroll milestones, and non-PII CTA or form conversion events using Google Analytics 4 (G-BM19NBJVEG). Advertising signals (ad_storage, ad_user_data, ad_personalization) remain denied.',
+      'Measures aggregate website visits, route transitions, scroll milestones, and non-PII CTA or form conversion events using Google Tag Manager (GTM-P4CD2KHR) and Google Analytics 4 (G-DNBGFP9EP6). Advertising signals (ad_storage, ad_user_data, ad_personalization) remain denied.',
     duration: 'Controlled by Google Analytics defaults; pending final retention confirmation',
     verifiedInCodebase: true,
   },

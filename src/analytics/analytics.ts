@@ -12,7 +12,7 @@ declare global {
     dataLayer?: unknown[];
     gtag?: (...args: unknown[]) => void;
     __studpalDefaultConsentSet?: boolean;
-    __studpalConfiguredGaIds?: string[];
+    __studpalGtmContainerId?: string;
     __studpalGaConfiguredId?: string;
     __studpalInitialPageViewSent?: boolean;
     [key: `ga-disable-${string}`]: boolean | undefined;
@@ -36,8 +36,8 @@ const UTM_STORAGE_KEY = 'studpal_utm_attribution_v1';
 const DEBUG_STORAGE_KEY = 'studpal_ga_debug';
 const MEASUREMENT_ID_PATTERN = /^G-[A-Z0-9]{4,20}$/i;
 const GTM_CONTAINER_ID_PATTERN = /^GTM-[A-Z0-9]{4,20}$/i;
+export const DEFAULT_GTM_CONTAINER_ID = 'GTM-P4CD2KHR';
 export const DEFAULT_GA_MEASUREMENT_ID = 'G-DNBGFP9EP6';
-export const CONNECTED_GA_MEASUREMENT_IDS = ['G-DNBGFP9EP6', 'G-BM19NBJVEG'] as const;
 const PLACEHOLDER_MEASUREMENT_IDS = new Set(['G-XXXXXXXXXX', 'G-0000000000', 'G-TEST123456']);
 
 const ALLOWED_UTM_PARAMS = new Set([
@@ -87,7 +87,7 @@ function readEnvValue(key: string): string | null {
 
 /**
  * Returns the validated public GA4 Measurement ID from `VITE_GA_MEASUREMENT_ID`
- * (defaulting to StudPal's connected GA4 property `G-BM19NBJVEG`),
+ * (defaulting to StudPal's confirmed GA4 property `G-DNBGFP9EP6`),
  * or `null` if an explicit override is empty or matches an illustrative placeholder.
  */
 export function getConfiguredMeasurementId(overrideId?: string | null): string | null {
@@ -103,22 +103,31 @@ export function getConfiguredMeasurementId(overrideId?: string | null): string |
 }
 
 /**
- * Returns an optional Google Tag Manager container ID only when explicitly configured
- * via `VITE_GTM_CONTAINER_ID` (defaults to `null` so only one Google tag runs per page).
+ * Returns the validated Google Tag Manager container ID from `VITE_GTM_CONTAINER_ID`
+ * (defaulting to StudPal's confirmed container `GTM-P4CD2KHR`), or `null` when explicitly disabled.
  */
 export function getConfiguredGtmContainerId(overrideId?: string | null): string | null {
-  const raw = overrideId !== undefined ? overrideId : readEnvValue('VITE_GTM_CONTAINER_ID');
-  if (!raw) return null;
-  const trimmed = raw.trim().toUpperCase();
-  if (!GTM_CONTAINER_ID_PATTERN.test(trimmed)) return null;
-  return trimmed;
+  if (overrideId !== undefined) {
+    if (!overrideId) return null;
+    const trimmedOverride = overrideId.trim().toUpperCase();
+    return GTM_CONTAINER_ID_PATTERN.test(trimmedOverride) ? trimmedOverride : null;
+  }
+
+  const envVal = readEnvValue('VITE_GTM_CONTAINER_ID');
+  if (envVal !== null) {
+    const trimmedEnv = envVal.trim().toUpperCase();
+    if (trimmedEnv === 'NONE' || trimmedEnv === 'DISABLED') return null;
+    return GTM_CONTAINER_ID_PATTERN.test(trimmedEnv) ? trimmedEnv : null;
+  }
+
+  return DEFAULT_GTM_CONTAINER_ID;
 }
 
 /**
- * Returns true when either a direct GA4 Measurement ID or an explicit GTM container is configured.
+ * Returns true when either the GTM container (`GTM-P4CD2KHR`) or a GA4 Measurement ID is configured.
  */
 export function hasActiveGoogleTagTransport(): boolean {
-  return Boolean(getConfiguredMeasurementId() || getConfiguredGtmContainerId());
+  return Boolean(getConfiguredGtmContainerId() || getConfiguredMeasurementId());
 }
 
 /**
@@ -442,18 +451,17 @@ function ensureGtagStubAndDefaultConsent(): void {
 }
 
 /**
- * Initializes GA4 (`G-BM19NBJVEG` by default, or `VITE_GA_MEASUREMENT_ID`) safely and idempotently,
- * updating Google Consent Mode v2 strictly after analytics consent is granted.
- * Disables automatic `send_page_view` so StudPal's SPA router tracker remains the sole,
- * deduplicated source of `page_view` events across initial loads and route transitions.
+ * Initializes Google Tag Manager (`GTM-P4CD2KHR`, managing GA4 `G-DNBGFP9EP6`) safely and
+ * idempotently. Never injects a duplicate `gtag/js` script when GTM is active so only ONE
+ * Google container loads per page and duplicate `page_view` hits are prevented.
  */
 export function initGoogleAnalytics(): boolean {
   if (typeof window === 'undefined') return false;
 
   try {
-    const trimmedId = getConfiguredMeasurementId();
     const gtmId = getConfiguredGtmContainerId();
-    if (!trimmedId && !gtmId) return false;
+    const trimmedId = getConfiguredMeasurementId();
+    if (!gtmId && !trimmedId) return false;
 
     ensureGtagStubAndDefaultConsent();
 
@@ -464,6 +472,29 @@ export function initGoogleAnalytics(): boolean {
 
     if (trimmedId) {
       window[`ga-disable-${trimmedId}`] = false;
+    }
+
+    if (gtmId) {
+      const existingGtmScript = document.querySelector<HTMLScriptElement>(
+        `script[data-gtm-id="${gtmId}"], script[src*="googletagmanager.com/gtm.js?id=${encodeURIComponent(gtmId)}"]`
+      );
+      if (!existingGtmScript) {
+        window.dataLayer = window.dataLayer || [];
+        window.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+        const gtmScript = document.createElement('script');
+        gtmScript.async = true;
+        gtmScript.src = `https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(gtmId)}`;
+        gtmScript.setAttribute('data-gtm-id', gtmId);
+        document.head.appendChild(gtmScript);
+      }
+
+      window.gtag?.('consent', 'update', buildConsentSignals(true));
+      gtmConsentGranted = true;
+      window.__studpalGtmContainerId = gtmId;
+      if (trimmedId) {
+        gaConfiguredId = trimmedId;
+      }
+      return true;
     }
 
     if (trimmedId) {
@@ -478,45 +509,29 @@ export function initGoogleAnalytics(): boolean {
         script.setAttribute('data-ga-id', trimmedId);
         document.head.appendChild(script);
       }
-    } else if (gtmId) {
-      const existingGtmScript = document.querySelector<HTMLScriptElement>(
-        `script[data-gtm-id="${gtmId}"], script[src*="googletagmanager.com/gtm.js?id=${encodeURIComponent(gtmId)}"]`
-      );
-      if (!existingGtmScript) {
-        const gtmScript = document.createElement('script');
-        gtmScript.async = true;
-        gtmScript.src = `https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(gtmId)}`;
-        gtmScript.setAttribute('data-gtm-id', gtmId);
-        document.head.appendChild(gtmScript);
+
+      window.gtag?.('consent', 'update', buildConsentSignals(true));
+      gtmConsentGranted = true;
+
+      if (window.__studpalGaConfiguredId === trimmedId && gaConfiguredId !== trimmedId) {
+        gaConfiguredId = trimmedId;
       }
-    }
 
-    window.gtag?.('consent', 'update', buildConsentSignals(true));
-    gtmConsentGranted = true;
+      if (gaConfiguredId !== trimmedId) {
+        const siteEnvironment = resolveAnalyticsEnvironment();
+        const debugMode = isAnalyticsDebugModeEnabled();
 
-    const alreadyConfiguredInHead =
-      Boolean(trimmedId) &&
-      (window.__studpalGaConfiguredId === trimmedId ||
-        Boolean(window.__studpalConfiguredGaIds?.includes(trimmedId!)));
+        window.gtag?.('js', new Date());
+        window.gtag?.('config', trimmedId, {
+          send_page_view: false,
+          anonymize_ip: true,
+          site_environment: siteEnvironment,
+          ...(debugMode ? { debug_mode: true } : {}),
+        });
 
-    if (alreadyConfiguredInHead && trimmedId && gaConfiguredId !== trimmedId) {
-      gaConfiguredId = trimmedId;
-    }
-
-    if (trimmedId && gaConfiguredId !== trimmedId) {
-      const siteEnvironment = resolveAnalyticsEnvironment();
-      const debugMode = isAnalyticsDebugModeEnabled();
-
-      window.gtag?.('js', new Date());
-      window.gtag?.('config', trimmedId, {
-        send_page_view: false,
-        anonymize_ip: true,
-        site_environment: siteEnvironment,
-        ...(debugMode ? { debug_mode: true } : {}),
-      });
-
-      window.__studpalGaConfiguredId = trimmedId;
-      gaConfiguredId = trimmedId;
+        window.__studpalGaConfiguredId = trimmedId;
+        gaConfiguredId = trimmedId;
+      }
     }
 
     return true;
@@ -526,8 +541,8 @@ export function initGoogleAnalytics(): boolean {
 }
 
 /**
- * Synchronizes GA4 tag state, Google Consent Mode v2 signals, and cookies
- * with the user's current Analytics consent preference.
+ * Synchronizes GTM (`GTM-P4CD2KHR`) / GA4 (`G-DNBGFP9EP6`) consent state,
+ * Google Consent Mode v2 signals, and cookies with the visitor's preference.
  */
 export function syncAnalyticsWithConsent(allowed: boolean): void {
   const nextAllowed = Boolean(allowed);
@@ -536,9 +551,9 @@ export function syncAnalyticsWithConsent(allowed: boolean): void {
   if (typeof window === 'undefined') return;
 
   try {
-    const trimmedId = getConfiguredMeasurementId();
     const gtmId = getConfiguredGtmContainerId();
-    if (!trimmedId && !gtmId) {
+    const trimmedId = getConfiguredMeasurementId();
+    if (!gtmId && !trimmedId) {
       notifyConsentListeners(nextAllowed);
       return;
     }
@@ -565,9 +580,8 @@ export function syncAnalyticsWithConsent(allowed: boolean): void {
 }
 
 /**
- * Sends a sanitized GA4 event via `gtag` / `dataLayer` if and only if analytics consent
- * is granted and either GTM (`GTM-MNVDBJNX`) or GA4 (`VITE_GA_MEASUREMENT_ID`) is active.
- * Never throws.
+ * Sends a sanitized GA4 event via `gtag` / `dataLayer` through GTM (`GTM-P4CD2KHR` → `G-DNBGFP9EP6`)
+ * if and only if analytics tracking is permitted. Never throws.
  */
 export function trackEvent(eventName: string, params?: AnalyticsEventParams): boolean {
   if (typeof window === 'undefined') return false;
@@ -577,13 +591,13 @@ export function trackEvent(eventName: string, params?: AnalyticsEventParams): bo
       return false;
     }
 
-    const trimmedId = getConfiguredMeasurementId();
     const gtmId = getConfiguredGtmContainerId();
-    if (!trimmedId && !gtmId) {
+    const trimmedId = getConfiguredMeasurementId();
+    if (!gtmId && !trimmedId) {
       return false;
     }
 
-    const needsInit = (trimmedId && gaConfiguredId !== trimmedId) || !gtmConsentGranted;
+    const needsInit = !gtmConsentGranted || (!gtmId && Boolean(trimmedId) && gaConfiguredId !== trimmedId);
     if (needsInit) {
       const ready = initGoogleAnalytics();
       if (!ready) return false;

@@ -19,13 +19,14 @@ During the pre-implementation audit of the StudPal React 19 + Vite SPA (`Browser
 
 ---
 
-## 2. Measurement ID Configuration Location
+## 2. Confirmed GTM & GA4 Configuration Location
 
-- **Environment Variable:** `VITE_GA_MEASUREMENT_ID` (public client-side Vite variable, format `G-XXXXXXXXXX`).
-- **Optional Debug Override:** `VITE_GA_DEBUG_MODE` (`true` or `false`; defaults to `true` automatically on `development` and `preview` hosts and `false` on `production`).
-- **Template File:** `.env.example` (contains blank placeholders only — never commit credentials or secrets).
-- **Code Resolution Point:** `getConfiguredMeasurementId()` in `src/analytics/analytics.ts`.
-- **Placeholder Guard:** Rejects illustrative values (`G-XXXXXXXXXX`, `G-0000000000`, `G-TEST123456`) and malformed strings.
+- **Google Tag Manager Container:** `GTM-P4CD2KHR` (installed once globally in `index.html` immediately after `<head>`, with standard `<noscript>` fallback immediately after `<body>`, and referenced via `DEFAULT_GTM_CONTAINER_ID` / optional `VITE_GTM_CONTAINER_ID`).
+- **Google Analytics 4 Measurement ID:** `G-DNBGFP9EP6` (managed inside `GTM-P4CD2KHR` via the Google Tag on the `Initialization - All Pages` / `All Pages` trigger, and referenced via `DEFAULT_GA_MEASUREMENT_ID` / optional `VITE_GA_MEASUREMENT_ID`).
+- **Optional Debug Override:** `VITE_GA_DEBUG_MODE` (`true` or `false`; or append `?ga_debug=1` in the URL for DebugView sessions).
+- **Template File:** `.env.example` (contains blank optional override fields only — never commit private secrets).
+- **Code Resolution Point:** `getConfiguredGtmContainerId()` and `getConfiguredMeasurementId()` in `src/analytics/analytics.ts`.
+- **Single-Tag Discipline:** No separate `gtag/js` script is injected while `GTM-P4CD2KHR` is active, preventing duplicate tags and duplicate `page_view` hits.
 
 ---
 
@@ -33,13 +34,14 @@ During the pre-implementation audit of the StudPal React 19 + Vite SPA (`Browser
 
 Centralized modular architecture under `src/analytics/` (with `src/utils/analytics.ts` preserved as a backward-compatible re-export bridge):
 
+- `index.html` — Initializes `window.dataLayer`, `window.gtag`, Google Consent Mode v2 default signals, and loads `GTM-P4CD2KHR` once immediately after `<head>` (plus `<noscript>` immediately after `<body>`).
 - `src/analytics/consent.ts` — Google Consent Mode v2 signal builders (`analytics_storage`, `ad_storage`, `ad_user_data`, `ad_personalization`), `localStorage` consent reader (`studpal_cookie_consent_v1`), permission check (`isAnalyticsTrackingPermitted()`), and GA cookie expiration (`_ga`, `_ga_*`, `_gid`, `_gat`).
-- `src/analytics/analytics.ts` — Single GA4 initialization point (`initGoogleAnalytics()`, `syncAnalyticsWithConsent()`), script-deduplication guard, environment resolver (`resolveAnalyticsEnvironment()`), UTM attribution capture (`captureInitialUtmParams()`), URL & parameter PII sanitizers (`sanitizeUrlForAnalytics()`, `sanitizeEventParams()`), and error-safe `trackEvent()`.
+- `src/analytics/analytics.ts` — Centralized GTM/GA4 transport layer (`initGoogleAnalytics()`, `syncAnalyticsWithConsent()`), script-deduplication guard, environment resolver (`resolveAnalyticsEnvironment()`), UTM attribution capture (`captureInitialUtmParams()`), URL & parameter PII sanitizers (`sanitizeUrlForAnalytics()`, `sanitizeEventParams()`), and error-safe `trackEvent()`.
 - `src/analytics/events.ts` — Typed event functions for page views, engagement, marketing CTAs, pricing, blog, contact forms, download readiness, and backend-guarded auth helpers.
-- `src/analytics/pageTracking.ts` — Root `<AnalyticsRouteTracker />` component (mounted once in `src/App.tsx`) handling deduplicated SPA `page_view` tracking across all routes + browser back/forward + post-consent immediate tracking, global delegated `outbound_link_click` tracking, and reusable `useScrollDepthTracking()` hook (25%, 50%, 75%, 90%).
+- `src/analytics/pageTracking.ts` — Root `<AnalyticsRouteTracker />` component (mounted once in `src/App.tsx`) handling deduplicated SPA `page_view` tracking across all routes + browser back/forward + post-opt-in immediate tracking, global delegated `outbound_link_click` tracking, and reusable `useScrollDepthTracking()` hook (25%, 50%, 75%, 90%).
 
 ### Single Page-View Strategy (Zero Duplicates)
-`gtag('config', measurementId, { send_page_view: false, ... })` disables automatic page views on config. `<AnalyticsRouteTracker />` is the **sole** issuer of `page_view`, waiting one animation frame for `usePageSeo()` to update `document.title`, deduplicating by `pathname + search`, and passing the previous internal URL as `page_referrer` during SPA transitions.
+On initial document load, `GTM-P4CD2KHR` fires the Google Tag (`G-DNBGFP9EP6`) once and `index.html` sets `window.__studpalInitialPageViewSent = true` so `<AnalyticsRouteTracker />` does not emit a second initial `page_view`. For all subsequent React Router SPA navigations and browser back/forward transitions, `<AnalyticsRouteTracker />` waits one animation frame for `usePageSeo()` to update `document.title`, deduplicates by `pathname + search`, and sends a single `page_view` event via `window.gtag('event', 'page_view', ...)` into `dataLayer`. (Disable GA4 Enhanced Measurement's automatic *Page changes based on browser history events*, *Scrolls*, and *Outbound clicks* inside `G-DNBGFP9EP6` to avoid double-counting.)
 
 ---
 

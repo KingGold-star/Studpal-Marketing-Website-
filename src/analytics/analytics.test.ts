@@ -10,6 +10,7 @@ import {
 import {
   captureInitialUtmParams,
   DEFAULT_GA_MEASUREMENT_ID,
+  DEFAULT_GTM_CONTAINER_ID,
   getConfiguredGtmContainerId,
   getConfiguredMeasurementId,
   normalizeEventName,
@@ -184,12 +185,14 @@ test('Event names normalize cleanly to lowercase snake_case and routes map to co
   assert.equal(classifyBlogDestination('/blog/another-post'), 'related_article');
 });
 
-test('GA4 lifecycle respects consent strictly, loads gtag.js once with send_page_view:false, guards inactive downloads & unconfirmed conversions, and preserves initial UTMs', () => {
+test('Direct GA4 fallback lifecycle (when GTM is disabled) respects consent, loads gtag.js once with send_page_view:false, guards inactive downloads & unconfirmed conversions, and preserves initial UTMs', () => {
   const prevWindow = (globalThis as Record<string, unknown>).window;
   const prevDocument = (globalThis as Record<string, unknown>).document;
   const prevMeasurementId = process.env.VITE_GA_MEASUREMENT_ID;
+  const prevGtmId = process.env.VITE_GTM_CONTAINER_ID;
 
   try {
+    process.env.VITE_GTM_CONTAINER_ID = 'disabled';
     process.env.VITE_GA_MEASUREMENT_ID = 'G-STUDPAL999';
     resetAnalyticsInternalStateForTests();
     resetAnalyticsConsentStateForTests();
@@ -314,6 +317,11 @@ test('GA4 lifecycle respects consent strictly, loads gtag.js once with send_page
     } else {
       process.env.VITE_GA_MEASUREMENT_ID = prevMeasurementId;
     }
+    if (prevGtmId === undefined) {
+      delete process.env.VITE_GTM_CONTAINER_ID;
+    } else {
+      process.env.VITE_GTM_CONTAINER_ID = prevGtmId;
+    }
     if (prevWindow === undefined) {
       delete (globalThis as Record<string, unknown>).window;
     } else {
@@ -327,35 +335,37 @@ test('GA4 lifecycle respects consent strictly, loads gtag.js once with send_page
   }
 });
 
-test('Default GA4 Measurement IDs (G-DNBGFP9EP6 and G-BM19NBJVEG) connect without duplicate scripts and honor Consent Mode v2', () => {
+test('Confirmed GTM-P4CD2KHR container + GA4 G-DNBGFP9EP6 loads exactly once without duplicate gtag/js tags and honors Consent Mode v2', () => {
   const prevWindow = (globalThis as Record<string, unknown>).window;
   const prevDocument = (globalThis as Record<string, unknown>).document;
   const prevMeasurementId = process.env.VITE_GA_MEASUREMENT_ID;
+  const prevGtmId = process.env.VITE_GTM_CONTAINER_ID;
 
   try {
     delete process.env.VITE_GA_MEASUREMENT_ID;
+    delete process.env.VITE_GTM_CONTAINER_ID;
     resetAnalyticsInternalStateForTests();
     resetAnalyticsConsentStateForTests();
 
+    assert.equal(DEFAULT_GTM_CONTAINER_ID, 'GTM-P4CD2KHR');
     assert.equal(DEFAULT_GA_MEASUREMENT_ID, 'G-DNBGFP9EP6');
+    assert.equal(getConfiguredGtmContainerId(), 'GTM-P4CD2KHR');
     assert.equal(getConfiguredMeasurementId(), 'G-DNBGFP9EP6');
-    assert.equal(getConfiguredGtmContainerId(), null);
 
     const env = createMockBrowserEnvironment();
-    // Simulate index.html having already configured gtag/js for both G-DNBGFP9EP6 and G-BM19NBJVEG
+    // Simulate index.html having already loaded GTM-P4CD2KHR once
     env.mockWindow.__studpalDefaultConsentSet = true;
-    env.mockWindow.__studpalConfiguredGaIds = ['G-DNBGFP9EP6', 'G-BM19NBJVEG'];
-    env.mockWindow.__studpalGaConfiguredId = 'G-DNBGFP9EP6';
+    env.mockWindow.__studpalGtmContainerId = 'GTM-P4CD2KHR';
     env.appendedScripts.push({
-      src: 'https://www.googletagmanager.com/gtag/js?id=G-DNBGFP9EP6',
-      attrs: { 'data-ga-id': 'G-DNBGFP9EP6' },
+      src: 'https://www.googletagmanager.com/gtm.js?id=GTM-P4CD2KHR',
+      attrs: { 'data-gtm-id': 'GTM-P4CD2KHR' },
       removed: false,
     });
     (globalThis as Record<string, unknown>).window = env.mockWindow;
     (globalThis as Record<string, unknown>).document = env.mockDocument;
 
-    // Fires immediately by default without injecting a duplicate gtag.js script
-    assert.equal(trackPageView({ path: '/' }), true);
+    // Fires SPA page_view & custom events without injecting a second GTM or gtag/js script
+    assert.equal(trackPageView({ path: '/pricing' }), true);
     assert.equal(env.appendedScripts.length, 1);
     assert.equal(
       trackGenerateLead({
@@ -366,6 +376,14 @@ test('Default GA4 Measurement IDs (G-DNBGFP9EP6 and G-BM19NBJVEG) connect withou
       true
     );
 
+    // Must NOT emit duplicate gtag('config', ...) when GTM manages the GA4 Google tag
+    const duplicateConfigCall = env.dataLayer.find((entry) => {
+      if (!entry || typeof entry !== 'object') return false;
+      const arr = Array.from(entry as ArrayLike<unknown>);
+      return arr[0] === 'config';
+    });
+    assert.equal(duplicateConfigCall, undefined, 'GTM mode must not duplicate gtag config calls');
+
     const consentUpdateGranted = env.dataLayer.find((entry) => {
       if (!entry || typeof entry !== 'object') return false;
       const arr = Array.from(entry as ArrayLike<unknown>);
@@ -375,11 +393,11 @@ test('Default GA4 Measurement IDs (G-DNBGFP9EP6 and G-BM19NBJVEG) connect withou
         (arr[2] as Record<string, unknown>)?.analytics_storage === 'granted'
       );
     });
-    assert.ok(consentUpdateGranted, 'Consent Mode v2 granted update must be sent to GA4');
+    assert.ok(consentUpdateGranted, 'Consent Mode v2 granted update must be sent to GTM');
 
     // Explicit opt-out -> sends denied update and blocks further events
     syncAnalyticsWithConsent(false);
-    assert.equal(trackPageView({ path: '/pricing' }), false);
+    assert.equal(trackPageView({ path: '/blog' }), false);
   } finally {
     setAnalyticsConsentState(false);
     resetAnalyticsConsentStateForTests();
@@ -388,6 +406,11 @@ test('Default GA4 Measurement IDs (G-DNBGFP9EP6 and G-BM19NBJVEG) connect withou
       delete process.env.VITE_GA_MEASUREMENT_ID;
     } else {
       process.env.VITE_GA_MEASUREMENT_ID = prevMeasurementId;
+    }
+    if (prevGtmId === undefined) {
+      delete process.env.VITE_GTM_CONTAINER_ID;
+    } else {
+      process.env.VITE_GTM_CONTAINER_ID = prevGtmId;
     }
     if (prevWindow === undefined) {
       delete (globalThis as Record<string, unknown>).window;
