@@ -6,7 +6,7 @@ import { AndroidDownloadButton } from '../ui/AndroidDownloadButton';
 import { ButtonLink } from '../ui/Button';
 import { Container } from '../ui/Container';
 import { Section } from '../ui/Section';
-import { trackEvent } from '../../utils/analytics';
+import { trackPricingCtaClick, trackPricingPlanSelect } from '../../analytics/events';
 
 export interface PricingPreviewSectionProps {
   onOpenGetApp?: (source: string) => void;
@@ -41,8 +41,9 @@ export function PricingPreviewSection(_props: PricingPreviewSectionProps) {
               size="md"
               rightIcon={<ArrowRight className="w-4 h-4" />}
               onClick={() =>
-                trackEvent('home_explore_pricing_click', {
-                  target: HOME_PRICING_PREVIEW.ctaExplorePath,
+                trackPricingCtaClick({
+                  buttonText: HOME_PRICING_PREVIEW.ctaExploreLabel,
+                  ctaLocation: 'home_pricing_preview_explore',
                 })
               }
             >
@@ -131,6 +132,25 @@ export function PricingPreviewSection(_props: PricingPreviewSectionProps) {
                     size="md"
                     fullWidth
                     ctaLocation={`home_pricing_${plan.id}`}
+                    onCtaInteract={(buttonText) => {
+                      trackPricingPlanSelect({
+                        planName: plan.name,
+                        planPriceBand:
+                          plan.id === 'free'
+                            ? 'free'
+                            : monthlyPrice !== null
+                              ? 'paid'
+                              : 'paid_pending',
+                        billingPeriod: 'monthly',
+                        ctaLocation: `home_pricing_${plan.id}`,
+                      });
+                      trackPricingCtaClick({
+                        buttonText,
+                        ctaLocation: `home_pricing_${plan.id}`,
+                        planName: plan.name,
+                        billingPeriod: 'monthly',
+                      });
+                    }}
                   />
                 </div>
               </article>

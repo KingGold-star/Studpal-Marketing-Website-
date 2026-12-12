@@ -4,7 +4,7 @@ import { HOME_HOW_IT_WORKS_PREVIEW } from '../../config/homeData';
 import { ButtonLink } from '../ui/Button';
 import { Container } from '../ui/Container';
 import { Section } from '../ui/Section';
-import { trackEvent } from '../../utils/analytics';
+import { trackFeatureCtaClick } from '../../analytics/events';
 
 export function HowItWorksPreviewSection() {
   return (
@@ -35,8 +35,10 @@ export function HowItWorksPreviewSection() {
               size="md"
               rightIcon={<ArrowRight className="w-4 h-4" />}
               onClick={() =>
-                trackEvent('home_how_it_works_click', {
-                  target: HOME_HOW_IT_WORKS_PREVIEW.ctaPath,
+                trackFeatureCtaClick({
+                  featureName: 'how_it_works_workflow',
+                  buttonText: HOME_HOW_IT_WORKS_PREVIEW.ctaLabel,
+                  ctaLocation: 'home_how_it_works_preview',
                 })
               }
             >

@@ -5,7 +5,7 @@ import { OFFICIAL_ASSETS } from '../../config/site';
 import { Container } from '../ui/Container';
 import { DownloadCtaGroup } from '../ui/DownloadCtaGroup';
 import { Section } from '../ui/Section';
-import { trackEvent } from '../../utils/analytics';
+import { trackFeatureCtaClick } from '../../analytics/events';
 
 export interface FinalCtaSectionProps {
   onOpenGetApp?: (source: string) => void;
@@ -38,12 +38,21 @@ export function FinalCtaSection(_props: FinalCtaSectionProps) {
                   size="lg"
                   tone="on-blue"
                   ctaLocation="home_final"
+                  onCtaInteract={(platform, buttonText) =>
+                    trackFeatureCtaClick({
+                      featureName: `home_final_${platform}`,
+                      buttonText,
+                      ctaLocation: 'home_final_cta',
+                    })
+                  }
                   secondaryAction={
                     <Link
                       to={HOME_FINAL_CTA.secondaryCtaPath}
                       onClick={() => {
-                        trackEvent('home_final_secondary_click', {
-                          target: HOME_FINAL_CTA.secondaryCtaPath,
+                        trackFeatureCtaClick({
+                          featureName: 'how_it_works_workflow',
+                          buttonText: HOME_FINAL_CTA.secondaryCtaLabel,
+                          ctaLocation: 'home_final_secondary',
                         });
                       }}
                       className="inline-flex items-center justify-center px-6 py-3.5 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/30 text-base font-semibold whitespace-nowrap shrink-0 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#2D62FF]"

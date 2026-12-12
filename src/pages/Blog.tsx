@@ -8,6 +8,8 @@ import {
 import { appDownloads, OFFICIAL_ASSETS, resolveAndroidDownloadState } from '../config/site';
 import { DownloadCtaGroup } from '../components/ui/DownloadCtaGroup';
 import { usePageSeo } from '../utils/seo';
+import { trackBlogCtaClick, trackBlogNavigationClick } from '../analytics/events';
+import { useScrollDepthTracking } from '../analytics/pageTracking';
 
 export interface BlogProps {
   onOpenGetApp?: (source: string) => void;
@@ -15,6 +17,7 @@ export interface BlogProps {
 
 export function Blog(_props: BlogProps) {
   usePageSeo('blog');
+  useScrollDepthTracking({ contentType: 'marketing_page', routeKey: '/blog' });
 
   const publishedArticles = getPublishedArticles();
   const androidResolved = resolveAndroidDownloadState();
@@ -48,6 +51,14 @@ export function Blog(_props: BlogProps) {
               <Link
                 key={cluster.id}
                 to={`/blog/category/${cluster.slug}`}
+                onClick={() =>
+                  trackBlogNavigationClick({
+                    articleCategory: cluster.name,
+                    ctaLocation: 'blog_directory_topics',
+                    destinationPath: `/blog/category/${cluster.slug}`,
+                    destinationType: 'blog_category',
+                  })
+                }
                 className="font-medium text-[#525866] hover:text-[#2D62FF] underline decoration-[#E8ECF4] underline-offset-4 hover:decoration-[#2D62FF] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF] rounded-sm"
               >
                 {cluster.shortName}
@@ -63,6 +74,16 @@ export function Blog(_props: BlogProps) {
               <li key={article.id}>
                 <Link
                   to={`/blog/${article.slug}`}
+                  onClick={() =>
+                    trackBlogNavigationClick({
+                      articleTitle: article.title,
+                      articleCategory: article.category,
+                      articleSlug: article.slug,
+                      ctaLocation: 'blog_directory_list',
+                      destinationPath: `/blog/${article.slug}`,
+                      destinationType: 'related_article',
+                    })
+                  }
                   className="group py-5 sm:py-6 flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1.5 sm:gap-8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF] rounded-sm"
                 >
                   <div className="space-y-1 min-w-0">
@@ -115,7 +136,17 @@ export function Blog(_props: BlogProps) {
                 : appDownloads.android.homepageMessage}
             </p>
             <div className="pt-1">
-              <DownloadCtaGroup size="md" ctaLocation="blog_directory" />
+              <DownloadCtaGroup
+                size="md"
+                ctaLocation="blog_directory"
+                onCtaInteract={(platform, buttonText) =>
+                  trackBlogCtaClick({
+                    articleTitle: 'The StudPal Blog Directory',
+                    ctaLocation: `blog_directory_${platform}`,
+                    buttonText,
+                  })
+                }
+              />
             </div>
           </div>
         </section>

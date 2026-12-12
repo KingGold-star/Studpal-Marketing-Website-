@@ -10,7 +10,7 @@ import { AndroidDownloadButton } from '../ui/AndroidDownloadButton';
 import { AppStoreButton } from '../ui/AppStoreButton';
 import { DownloadCtaGroup } from '../ui/DownloadCtaGroup';
 import { Container } from '../ui/Container';
-import { trackEvent } from '../../utils/analytics';
+import { trackNavigationClick } from '../../analytics/events';
 
 export interface HeaderProps {
   onOpenGetApp?: (source: string) => void;
@@ -55,7 +55,13 @@ export function Header(_props: HeaderProps) {
           {/* Zone 1: Brand Wordmark → Home (/) */}
           <Link
             to="/"
-            onClick={() => trackEvent('navigation_click', { route: '/' })}
+            onClick={() =>
+              trackNavigationClick({
+                navigationItem: 'StudPal Home',
+                navigationLocation: 'header_brand',
+                destinationPath: '/',
+              })
+            }
             className="font-display text-[22px] font-bold tracking-[-0.035em] text-[#0B0B0F] hover:text-[#2D62FF] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF] rounded-md"
           >
             {BRAND_IDENTITY.name}
@@ -67,7 +73,13 @@ export function Header(_props: HeaderProps) {
               <NavLink
                 key={item.id}
                 to={item.path}
-                onClick={() => trackEvent('navigation_click', { route: item.path })}
+                onClick={() =>
+                  trackNavigationClick({
+                    navigationItem: item.label,
+                    navigationLocation: 'header_desktop',
+                    destinationPath: item.path,
+                  })
+                }
                 className={({ isActive }) =>
                   [
                     'relative py-1 text-sm font-medium transition-colors whitespace-nowrap shrink-0',
@@ -128,7 +140,11 @@ export function Header(_props: HeaderProps) {
                   to={item.path}
                   onClick={() => {
                     setMobileMenuOpen(false);
-                    trackEvent('navigation_click', { route: item.path, source: 'mobile_drawer' });
+                    trackNavigationClick({
+                      navigationItem: item.label,
+                      navigationLocation: 'header_mobile',
+                      destinationPath: item.path,
+                    });
                   }}
                   className={({ isActive }) =>
                     [

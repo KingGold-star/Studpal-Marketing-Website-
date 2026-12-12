@@ -37,17 +37,18 @@ const envSupportEmail =
     import.meta.env.VITE_SUPPORT_EMAIL.trim()) ||
   null;
 
-const DEFAULT_FORMSPREE_ENDPOINT = 'https://formspree.io/f/xyejebza';
+const DEFAULT_CONTACT_API_ENDPOINT = '/api/contact';
 
 const envContactEndpoint =
   (typeof import.meta !== 'undefined' &&
     typeof import.meta.env?.VITE_CONTACT_ENDPOINT_URL === 'string' &&
     import.meta.env.VITE_CONTACT_ENDPOINT_URL.trim()) ||
-  DEFAULT_FORMSPREE_ENDPOINT;
+  DEFAULT_CONTACT_API_ENDPOINT;
 
 /**
  * Editable Contact Form Submission Configuration.
- * Uses the configured Formspree endpoint by default, or VITE_CONTACT_ENDPOINT_URL if overridden.
+ * Uses the same-origin BotID-protected `/api/contact` Vercel Serverless Function by default,
+ * or VITE_CONTACT_ENDPOINT_URL if explicitly overridden.
  */
 export const CONTACT_SUBMISSION_CONFIG = {
   endpointUrl: envContactEndpoint,

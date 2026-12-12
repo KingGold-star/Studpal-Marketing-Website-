@@ -2,6 +2,7 @@ import React from 'react';
 import { HERO_CONTENT, OFFICIAL_ASSETS, PageRouteId } from '../../config/site';
 import { Container } from '../ui/Container';
 import { DownloadCtaGroup } from '../ui/DownloadCtaGroup';
+import { trackHeroCtaClick } from '../../analytics/events';
 
 export interface HeroSectionProps {
   onNavigate?: (id: PageRouteId, href: string) => void;
@@ -42,7 +43,16 @@ export function HeroSection(_props: HeroSectionProps) {
             </p>
 
             <div className="pt-2 space-y-4">
-              <DownloadCtaGroup size="lg" ctaLocation="home_hero" />
+              <DownloadCtaGroup
+                size="lg"
+                ctaLocation="home_hero"
+                onCtaInteract={(platform, buttonText) =>
+                  trackHeroCtaClick({
+                    buttonText,
+                    ctaLocation: `home_hero_${platform}`,
+                  })
+                }
+              />
 
               <p className="text-xs sm:text-[13px] font-medium text-[#8F95A5]">
                 {HERO_CONTENT.supportingLine}

@@ -170,10 +170,23 @@ export function CookiePolicy() {
         <LegalReviewCallout title="Additional Technical Notes & Pre-Launch Audit Flag">
           <ul className="list-disc pl-4 space-y-1.5 mt-1">
             <li>
-              <strong>Google Fonts:</strong> The website loads the Inter font family from Google Fonts in <code className="text-[#0B0B0F]">index.html</code> (font stylesheet request only; no advertising cookies).
+              <strong>Google Consent Mode v2:</strong> Before any analytics tag initializes, default signals set{' '}
+              <code className="text-[#0B0B0F]">analytics_storage</code>,{' '}
+              <code className="text-[#0B0B0F]">ad_storage</code>,{' '}
+              <code className="text-[#0B0B0F]">ad_user_data</code>, and{' '}
+              <code className="text-[#0B0B0F]">ad_personalization</code> to{' '}
+              <code className="text-[#0B0B0F]">denied</code>. Opting into Analytics updates only{' '}
+              <code className="text-[#0B0B0F]">analytics_storage</code> to{' '}
+              <code className="text-[#0B0B0F]">granted</code>; advertising signals stay denied.
             </li>
             <li>
-              <strong>Formspree (/contact):</strong> Submitting the contact form posts data to <code className="text-[#0B0B0F]">formspree.io</code>. Third-party infrastructure logs or spam-protection cookies set on external domains should be reviewed before final production sign-off.
+              <strong>Google Fonts:</strong> The website loads its typography stylesheets from Google Fonts in{' '}
+              <code className="text-[#0B0B0F]">index.html</code> (font stylesheet request only; no advertising cookies).
+            </li>
+            <li>
+              <strong>Contact Form (/contact):</strong> Submitting the contact form posts through our server route{' '}
+              <code className="text-[#0B0B0F]">/api/contact</code> (protected against automated spam) to{' '}
+              <code className="text-[#0B0B0F]">formspree.io</code>. No form inputs or personal details are transmitted to Google Analytics.
             </li>
             <li>
               <strong>No Authentication or Marketing Cookies on Website:</strong> This marketing website does not currently set user session authentication cookies, Google Tag Manager containers, or ad pixels. If authentication or additional scripts are added later, update this inventory prior to deployment.

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import {
@@ -10,6 +10,12 @@ import {
 import { OFFICIAL_ASSETS } from '../config/site';
 import { AndroidDownloadButton } from '../components/ui/AndroidDownloadButton';
 import { useBlogArticleSeo } from '../utils/seo';
+import {
+  trackBlogArticleView,
+  trackBlogCtaClick,
+  trackBlogNavigationClick,
+} from '../analytics/events';
+import { classifyBlogDestination, useScrollDepthTracking } from '../analytics/pageTracking';
 
 export interface BlogPostProps {
   onOpenGetApp?: (source: string) => void;
@@ -18,7 +24,31 @@ export interface BlogPostProps {
 export function BlogPost(_props: BlogPostProps) {
   const { slug } = useParams<{ slug: string }>();
   const article = getArticleBySlug(slug);
+  const lastTrackedSlugRef = useRef<string | null>(null);
   useBlogArticleSeo(article);
+
+  useScrollDepthTracking({
+    contentType: 'blog_article',
+    routeKey: article ? `/blog/${article.slug}` : '/blog/not-found',
+    articleSlug: article?.slug,
+    articleCategory: article?.category,
+    enabled: Boolean(article),
+  });
+
+  useEffect(() => {
+    if (!article) return;
+    if (lastTrackedSlugRef.current === article.slug) return;
+
+    const sent = trackBlogArticleView({
+      articleTitle: article.title,
+      articleCategory: article.category,
+      articleSlug: article.slug,
+      readingTime: article.readingTime,
+    });
+    if (sent) {
+      lastTrackedSlugRef.current = article.slug;
+    }
+  }, [article]);
 
   if (!article) {
     return (
@@ -57,6 +87,16 @@ export function BlogPost(_props: BlogPostProps) {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <Link
             to="/blog"
+            onClick={() =>
+              trackBlogNavigationClick({
+                articleTitle: article.title,
+                articleCategory: article.category,
+                articleSlug: article.slug,
+                ctaLocation: 'article_top_back_to_blog',
+                destinationPath: '/blog',
+                destinationType: 'blog_index',
+              })
+            }
             className="inline-flex items-center gap-1.5 text-sm font-medium text-[#8F95A5] hover:text-[#2D62FF] transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -67,16 +107,52 @@ export function BlogPost(_props: BlogPostProps) {
             aria-label="Breadcrumb"
             className="flex flex-wrap items-center gap-2 text-xs text-[#8F95A5]"
           >
-            <Link to="/" className="hover:text-[#2D62FF] transition-colors">
+            <Link
+              to="/"
+              onClick={() =>
+                trackBlogNavigationClick({
+                  articleTitle: article.title,
+                  articleCategory: article.category,
+                  articleSlug: article.slug,
+                  ctaLocation: 'article_breadcrumb',
+                  destinationPath: '/',
+                  destinationType: 'product',
+                })
+              }
+              className="hover:text-[#2D62FF] transition-colors"
+            >
               Home
             </Link>
             <span aria-hidden="true">/</span>
-            <Link to="/blog" className="hover:text-[#2D62FF] transition-colors">
+            <Link
+              to="/blog"
+              onClick={() =>
+                trackBlogNavigationClick({
+                  articleTitle: article.title,
+                  articleCategory: article.category,
+                  articleSlug: article.slug,
+                  ctaLocation: 'article_breadcrumb',
+                  destinationPath: '/blog',
+                  destinationType: 'blog_index',
+                })
+              }
+              className="hover:text-[#2D62FF] transition-colors"
+            >
               Blog
             </Link>
             <span aria-hidden="true">/</span>
             <Link
               to={`/blog/category/${categorySlug}`}
+              onClick={() =>
+                trackBlogNavigationClick({
+                  articleTitle: article.title,
+                  articleCategory: article.category,
+                  articleSlug: article.slug,
+                  ctaLocation: 'article_breadcrumb',
+                  destinationPath: `/blog/category/${categorySlug}`,
+                  destinationType: 'blog_category',
+                })
+              }
               className="hover:text-[#2D62FF] transition-colors"
             >
               {article.category}
@@ -388,6 +464,16 @@ export function BlogPost(_props: BlogPostProps) {
                       {item.context}{' '}
                       <Link
                         to={item.to}
+                        onClick={() =>
+                          trackBlogNavigationClick({
+                            articleTitle: article.title,
+                            articleCategory: article.category,
+                            articleSlug: article.slug,
+                            ctaLocation: `article_contextual_${section.id}`,
+                            destinationPath: item.to,
+                            destinationType: classifyBlogDestination(item.to),
+                          })
+                        }
                         className="font-medium text-[#2D62FF] underline underline-offset-2 hover:text-[#1D4ED8] transition-colors"
                       >
                         {item.label}
@@ -492,6 +578,26 @@ export function BlogPost(_props: BlogPostProps) {
                 <div className="pt-2 flex flex-wrap items-center gap-4">
                   <Link
                     to={article.productIntegration.ctaPath}
+                    onClick={() => {
+                      trackBlogCtaClick({
+                        articleTitle: article.title,
+                        articleCategory: article.category,
+                        articleSlug: article.slug,
+                        ctaLocation: 'article_product_integration',
+                        buttonText: article.productIntegration!.ctaLabel,
+                        destinationPath: article.productIntegration!.ctaPath,
+                      });
+                      trackBlogNavigationClick({
+                        articleTitle: article.title,
+                        articleCategory: article.category,
+                        articleSlug: article.slug,
+                        ctaLocation: 'article_product_integration',
+                        destinationPath: article.productIntegration!.ctaPath,
+                        destinationType: classifyBlogDestination(
+                          article.productIntegration!.ctaPath
+                        ),
+                      });
+                    }}
                     className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#2D62FF] hover:underline"
                   >
                     <span>{article.productIntegration.ctaLabel}</span>
@@ -500,6 +606,15 @@ export function BlogPost(_props: BlogPostProps) {
                   <AndroidDownloadButton
                     size="sm"
                     ctaLocation={`blog_post_${article.slug}`}
+                    onCtaInteract={(buttonText) =>
+                      trackBlogCtaClick({
+                        articleTitle: article.title,
+                        articleCategory: article.category,
+                        articleSlug: article.slug,
+                        ctaLocation: 'article_product_download_cta',
+                        buttonText,
+                      })
+                    }
                   />
                 </div>
               </div>
@@ -587,6 +702,16 @@ export function BlogPost(_props: BlogPostProps) {
               </h2>
               <Link
                 to={`/blog/category/${categorySlug}`}
+                onClick={() =>
+                  trackBlogNavigationClick({
+                    articleTitle: article.title,
+                    articleCategory: article.category,
+                    articleSlug: article.slug,
+                    ctaLocation: 'article_related_category',
+                    destinationPath: `/blog/category/${categorySlug}`,
+                    destinationType: 'blog_category',
+                  })
+                }
                 className="text-xs font-semibold text-[#2D62FF] hover:underline"
               >
                 More in {article.category} →
@@ -598,6 +723,16 @@ export function BlogPost(_props: BlogPostProps) {
                 <li key={related.slug}>
                   <Link
                     to={`/blog/${related.slug}`}
+                    onClick={() =>
+                      trackBlogNavigationClick({
+                        articleTitle: article.title,
+                        articleCategory: article.category,
+                        articleSlug: article.slug,
+                        ctaLocation: 'article_related_reading',
+                        destinationPath: `/blog/${related.slug}`,
+                        destinationType: 'related_article',
+                      })
+                    }
                     className="group py-4 sm:py-5 flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 sm:gap-6"
                   >
                     <span className="text-base font-medium text-[#0B0B0F] group-hover:text-[#2D62FF] transition-colors">
@@ -617,6 +752,16 @@ export function BlogPost(_props: BlogPostProps) {
             <div className="pt-2">
               <Link
                 to="/blog"
+                onClick={() =>
+                  trackBlogNavigationClick({
+                    articleTitle: article.title,
+                    articleCategory: article.category,
+                    articleSlug: article.slug,
+                    ctaLocation: 'article_footer_back_to_blog',
+                    destinationPath: '/blog',
+                    destinationType: 'blog_index',
+                  })
+                }
                 className="inline-flex items-center gap-1.5 text-sm font-medium text-[#8F95A5] hover:text-[#2D62FF] transition-colors"
               >
                 <ArrowLeft className="w-4 h-4" />

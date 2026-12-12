@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
@@ -23,6 +23,12 @@ import { DownloadCtaGroup } from '../components/ui/DownloadCtaGroup';
 import { Container } from '../components/ui/Container';
 import { usePageSeo } from '../utils/seo';
 import { trackEvent } from '../utils/analytics';
+import {
+  trackContactClick,
+  trackFeatureCtaClick,
+  trackInternalSearch,
+} from '../analytics/events';
+import { useScrollDepthTracking } from '../analytics/pageTracking';
 
 export interface FAQProps {
   onOpenGetApp?: (source: string) => void;
@@ -113,6 +119,7 @@ function FaqAccordionCard({ item, isOpen, onToggle }: FaqAccordionCardProps) {
 
 export function FAQ(_props: FAQProps) {
   usePageSeo('faq');
+  useScrollDepthTracking({ contentType: 'marketing_page', routeKey: '/faq' });
 
   const [selectedCategory, setSelectedCategory] = useState<FaqCategoryId>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -139,6 +146,20 @@ export function FAQ(_props: FAQProps) {
       );
     });
   }, [selectedCategory, searchQuery]);
+
+  // Track debounced meaningful FAQ searches (PII automatically stripped by analytics utility)
+  useEffect(() => {
+    const trimmed = searchQuery.trim();
+    if (trimmed.length < 2) return;
+    const timer = window.setTimeout(() => {
+      trackInternalSearch({
+        searchTerm: trimmed,
+        searchLocation: 'faq',
+        resultsCount: filteredEntries.length,
+      });
+    }, 800);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery, filteredEntries.length]);
 
   const { leftColumnEntries, rightColumnEntries } = useMemo(() => {
     const left: FaqEntry[] = [];
@@ -172,9 +193,13 @@ export function FAQ(_props: FAQProps) {
   };
 
   const handleContactSupport = () => {
-    trackEvent('faq_contact_support_click', {
-      has_email: Boolean(FAQ_SUPPORT_CONFIG.supportEmail),
-      has_portal: Boolean(FAQ_SUPPORT_CONFIG.supportPortalUrl),
+    trackContactClick({
+      contactMethod: FAQ_SUPPORT_CONFIG.supportEmail
+        ? 'faq_support_email'
+        : FAQ_SUPPORT_CONFIG.supportPortalUrl
+          ? 'faq_support_portal'
+          : 'faq_support_button',
+      ctaLocation: 'faq_support_section',
     });
 
     if (FAQ_SUPPORT_CONFIG.supportEmail.trim()) {
@@ -423,7 +448,13 @@ export function FAQ(_props: FAQProps) {
                 variant="outline"
                 size="md"
                 rightIcon={<ArrowRight className="w-4 h-4" />}
-                onClick={() => trackEvent('faq_explore_studpal_click')}
+                onClick={() =>
+                  trackFeatureCtaClick({
+                    featureName: 'how_it_works_workflow',
+                    buttonText: FAQ_CONTACT_SECTION.secondaryCtaLabel,
+                    ctaLocation: 'faq_support_section',
+                  })
+                }
               >
                 {FAQ_CONTACT_SECTION.secondaryCtaLabel}
               </ButtonLink>
@@ -453,6 +484,12 @@ export function FAQ(_props: FAQProps) {
                   </p>
                   <Link
                     to="/contact"
+                    onClick={() =>
+                      trackContactClick({
+                        contactMethod: 'contact_page_link',
+                        ctaLocation: 'faq_support_notice',
+                      })
+                    }
                     className="inline-flex items-center gap-1 font-semibold text-[#2D62FF] hover:underline"
                   >
                     <span>Go to the Contact page →</span>

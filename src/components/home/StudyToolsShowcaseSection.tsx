@@ -4,7 +4,7 @@ import { HOME_STUDY_TOOLS, StudyToolShowcaseItem } from '../../config/homeData';
 import { Container } from '../ui/Container';
 import { PhoneFrame } from '../ui/PhoneFrame';
 import { Section } from '../ui/Section';
-import { trackEvent } from '../../utils/analytics';
+import { trackFeatureCtaClick } from '../../analytics/events';
 
 export function StudyToolsShowcaseSection() {
   const [activeToolId, setActiveToolId] = useState<StudyToolShowcaseItem['id']>(
@@ -17,7 +17,12 @@ export function StudyToolsShowcaseSection() {
 
   const handleSelectTool = (toolId: StudyToolShowcaseItem['id']) => {
     setActiveToolId(toolId);
-    trackEvent('home_study_tool_switch', { tool_id: toolId });
+    const selected = HOME_STUDY_TOOLS.items.find((item) => item.id === toolId);
+    trackFeatureCtaClick({
+      featureName: toolId,
+      buttonText: selected?.tabLabel || toolId,
+      ctaLocation: 'home_study_tools_tabs',
+    });
   };
 
   return (

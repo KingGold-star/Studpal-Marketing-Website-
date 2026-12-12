@@ -6,7 +6,7 @@ import { HOME_BLOG_SECTION } from '../../config/homeData';
 import { ButtonLink } from '../ui/Button';
 import { Container } from '../ui/Container';
 import { Section } from '../ui/Section';
-import { trackEvent } from '../../utils/analytics';
+import { trackBlogNavigationClick } from '../../analytics/events';
 
 export function BlogPreviewSection() {
   const curatedArticles = HOME_BLOG_SECTION.featuredSlugs
@@ -44,7 +44,11 @@ export function BlogPreviewSection() {
               size="md"
               rightIcon={<ArrowRight className="w-4 h-4" />}
               onClick={() =>
-                trackEvent('home_explore_blog_click', { target: HOME_BLOG_SECTION.ctaPath })
+                trackBlogNavigationClick({
+                  ctaLocation: 'home_blog_preview_header',
+                  destinationPath: HOME_BLOG_SECTION.ctaPath,
+                  destinationType: 'blog_index',
+                })
               }
             >
               {HOME_BLOG_SECTION.ctaLabel}
@@ -103,6 +107,16 @@ export function BlogPreviewSection() {
               <div className="px-6 sm:px-7 pb-6 pt-3 border-t border-[#E8ECF4]">
                 <Link
                   to={`/blog/${article.slug}`}
+                  onClick={() =>
+                    trackBlogNavigationClick({
+                      articleTitle: article.title,
+                      articleCategory: article.category,
+                      articleSlug: article.slug,
+                      ctaLocation: 'home_blog_preview_card',
+                      destinationPath: `/blog/${article.slug}`,
+                      destinationType: 'related_article',
+                    })
+                  }
                   className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#2D62FF] hover:text-[#1E50E8] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF] rounded-sm"
                 >
                   <span>Read article</span>

@@ -265,21 +265,35 @@ export function getRelatedArticles(
   return [...explicitRelated, ...sameCluster, ...fallback].slice(0, limit);
 }
 
-export function getBlogSitemapEntries(baseUrl: string = 'https://studpal.app'): {
+export function getBlogSitemapEntries(baseUrl?: string | null): {
   url: string;
   lastmod: string;
 }[] {
-  const normalizedBase = baseUrl.replace(/\/$/, '');
+  if (!baseUrl || !/^https:\/\//i.test(baseUrl.trim())) {
+    return [];
+  }
+  const normalizedBase = baseUrl.trim().replace(/\/+$/, '');
   const published = getPublishedArticles();
   const latestMod =
     published[0]?.updatedAtIso || published[0]?.publishedAtIso || '2026-12-11';
 
   return [
     { url: `${normalizedBase}/blog`, lastmod: latestMod },
-    ...TOPIC_CLUSTERS.map((cluster) => ({
-      url: `${normalizedBase}/blog/category/${cluster.slug}`,
-      lastmod: latestMod,
-    })),
+    ...TOPIC_CLUSTERS.filter((cluster) =>
+      published.some((article) => article.categoryId === cluster.id)
+    ).map((cluster) => {
+      const clusterArticles = published.filter((article) => article.categoryId === cluster.id);
+      const clusterLastMod =
+        clusterArticles
+          .map((article) => article.updatedAtIso || article.publishedAtIso)
+          .filter((date): date is string => Boolean(date))
+          .sort()
+          .reverse()[0] || latestMod;
+      return {
+        url: `${normalizedBase}/blog/category/${cluster.slug}`,
+        lastmod: clusterLastMod,
+      };
+    }),
     ...published.map((article) => ({
       url: `${normalizedBase}/blog/${article.slug}`,
       lastmod: article.updatedAtIso || article.publishedAtIso || latestMod,

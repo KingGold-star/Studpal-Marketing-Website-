@@ -40,6 +40,12 @@ import { Container } from '../components/ui/Container';
 import { Section } from '../components/ui/Section';
 import { usePageSeo } from '../utils/seo';
 import { trackEvent } from '../utils/analytics';
+import {
+  trackPricingCtaClick,
+  trackPricingFaqExpand,
+  trackPricingPlanSelect,
+} from '../analytics/events';
+import { useScrollDepthTracking } from '../analytics/pageTracking';
 
 export interface PricingProps {
   onOpenGetApp?: (source: string) => void;
@@ -137,13 +143,14 @@ function ComparisonCell({
 
 export function Pricing(_props: PricingProps) {
   usePageSeo('pricing');
+  useScrollDepthTracking({ contentType: 'marketing_page', routeKey: '/pricing' });
 
   const [billingCycle, setBillingCycle] = useState<BillingCycle>('monthly');
   const [openFaqId, setOpenFaqId] = useState<string>(PRICING_FAQ_ITEMS[0].id);
 
   const handleBillingSwitch = (cycle: BillingCycle) => {
     setBillingCycle(cycle);
-    trackEvent('pricing_billing_toggle', { cycle });
+    trackEvent('pricing_billing_toggle', { billing_period: cycle });
   };
 
   return (
@@ -346,6 +353,25 @@ export function Pricing(_props: PricingProps) {
                       size="lg"
                       fullWidth
                       ctaLocation={`pricing_plan_${plan.id}`}
+                      onCtaInteract={(buttonText) => {
+                        trackPricingPlanSelect({
+                          planName: plan.name,
+                          planPriceBand:
+                            plan.id === 'free'
+                              ? 'free'
+                              : priceDisplay.isNumeric
+                                ? 'paid'
+                                : 'paid_pending',
+                          billingPeriod: billingCycle,
+                          ctaLocation: `pricing_plan_${plan.id}`,
+                        });
+                        trackPricingCtaClick({
+                          buttonText,
+                          ctaLocation: `pricing_plan_${plan.id}`,
+                          planName: plan.name,
+                          billingPeriod: billingCycle,
+                        });
+                      }}
                     />
                   </div>
                 </article>
@@ -572,7 +598,11 @@ export function Pricing(_props: PricingProps) {
                     size="lg"
                     rightIcon={<ArrowRight className="w-4 h-4" />}
                     onClick={() =>
-                      trackEvent('pricing_explore_features_click', { source: 'pricing_meet_mylo' })
+                      trackPricingCtaClick({
+                        buttonText: MEET_MYLO_SECTION.ctaLabel,
+                        ctaLocation: 'pricing_meet_mylo',
+                        billingPeriod: billingCycle,
+                      })
                     }
                   >
                     {MEET_MYLO_SECTION.ctaLabel}
@@ -686,7 +716,10 @@ export function Pricing(_props: PricingProps) {
                         const nextOpen = isOpen ? '' : item.id;
                         setOpenFaqId(nextOpen);
                         if (nextOpen) {
-                          trackEvent('pricing_faq_expand', { question_id: item.id });
+                          trackPricingFaqExpand({
+                            questionId: item.id,
+                            questionText: item.question,
+                          });
                         }
                       }}
                       className="w-full min-h-[56px] px-5 sm:px-6 py-4 flex items-center justify-between gap-4 text-left cursor-pointer rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF] group"
@@ -749,12 +782,21 @@ export function Pricing(_props: PricingProps) {
                     size="lg"
                     tone="on-blue"
                     ctaLocation="pricing_final"
+                    onCtaInteract={(platform, buttonText) =>
+                      trackPricingCtaClick({
+                        buttonText,
+                        ctaLocation: `pricing_final_${platform}`,
+                        billingPeriod: billingCycle,
+                      })
+                    }
                     secondaryAction={
                       <Link
                         to="/how-it-works"
                         onClick={() =>
-                          trackEvent('pricing_explore_features_click', {
-                            source: 'pricing_final_secondary',
+                          trackPricingCtaClick({
+                            buttonText: PRICING_FINAL_CTA.secondaryCtaLabel,
+                            ctaLocation: 'pricing_final_secondary',
+                            billingPeriod: billingCycle,
                           })
                         }
                         className="inline-flex items-center justify-center px-6 py-3.5 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/30 text-base font-semibold whitespace-nowrap shrink-0 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#2D62FF]"

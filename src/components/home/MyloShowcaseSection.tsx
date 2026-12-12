@@ -4,7 +4,7 @@ import { HOME_MYLO_SECTION } from '../../config/homeData';
 import { ButtonLink } from '../ui/Button';
 import { Container } from '../ui/Container';
 import { Section } from '../ui/Section';
-import { trackEvent } from '../../utils/analytics';
+import { trackFeatureCtaClick } from '../../analytics/events';
 
 export function MyloShowcaseSection() {
   return (
@@ -52,7 +52,11 @@ export function MyloShowcaseSection() {
                 size="lg"
                 rightIcon={<ArrowRight className="w-4 h-4" />}
                 onClick={() =>
-                  trackEvent('home_discover_mylo_click', { target: HOME_MYLO_SECTION.ctaPath })
+                  trackFeatureCtaClick({
+                    featureName: 'mylo_ai_coach',
+                    buttonText: HOME_MYLO_SECTION.ctaLabel,
+                    ctaLocation: 'home_mylo_showcase',
+                  })
                 }
               >
                 {HOME_MYLO_SECTION.ctaLabel}

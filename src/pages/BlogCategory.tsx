@@ -9,6 +9,8 @@ import {
 import { appDownloads, OFFICIAL_ASSETS, resolveAndroidDownloadState } from '../config/site';
 import { DownloadCtaGroup } from '../components/ui/DownloadCtaGroup';
 import { useBlogCategorySeo } from '../utils/seo';
+import { trackBlogCtaClick, trackBlogNavigationClick } from '../analytics/events';
+import { useScrollDepthTracking } from '../analytics/pageTracking';
 
 export interface BlogCategoryProps {
   onOpenGetApp?: (source: string) => void;
@@ -18,6 +20,12 @@ export function BlogCategory(_props: BlogCategoryProps) {
   const { categorySlug } = useParams<{ categorySlug: string }>();
   const cluster = getTopicClusterBySlug(categorySlug);
   useBlogCategorySeo(cluster);
+  useScrollDepthTracking({
+    contentType: 'marketing_page',
+    routeKey: `/blog/category/${categorySlug || 'unknown'}`,
+    articleCategory: cluster?.name,
+    enabled: Boolean(cluster),
+  });
 
   if (!cluster) {
     return (
@@ -87,6 +95,16 @@ export function BlogCategory(_props: BlogCategoryProps) {
               <li key={article.id}>
                 <Link
                   to={`/blog/${article.slug}`}
+                  onClick={() =>
+                    trackBlogNavigationClick({
+                      articleTitle: article.title,
+                      articleCategory: cluster.name,
+                      articleSlug: article.slug,
+                      ctaLocation: 'blog_category_article_list',
+                      destinationPath: `/blog/${article.slug}`,
+                      destinationType: 'related_article',
+                    })
+                  }
                   className="group py-5 sm:py-6 flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1.5 sm:gap-8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF] rounded-sm"
                 >
                   <span className="text-base sm:text-[17px] font-medium text-[#0B0B0F] group-hover:text-[#2D62FF] transition-colors leading-snug">
@@ -168,7 +186,18 @@ export function BlogCategory(_props: BlogCategoryProps) {
                 : appDownloads.android.homepageMessage}
             </p>
             <div className="pt-1">
-              <DownloadCtaGroup size="md" ctaLocation={`blog_category_${cluster.slug}`} />
+              <DownloadCtaGroup
+                size="md"
+                ctaLocation={`blog_category_${cluster.slug}`}
+                onCtaInteract={(platform, buttonText) =>
+                  trackBlogCtaClick({
+                    articleTitle: cluster.name,
+                    articleCategory: cluster.name,
+                    ctaLocation: `blog_category_${cluster.slug}_${platform}`,
+                    buttonText,
+                  })
+                }
+              />
             </div>
           </div>
         </section>

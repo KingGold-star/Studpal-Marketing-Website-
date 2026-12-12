@@ -9,6 +9,7 @@ import {
   PRODUCT_CAPABILITIES,
 } from '../../config/site';
 import { useCookieConsent } from '../../utils/cookieConsent';
+import { trackNavigationClick } from '../../analytics/events';
 import { DownloadCtaGroup } from '../ui/DownloadCtaGroup';
 import { Container } from '../ui/Container';
 
@@ -33,6 +34,13 @@ export function Footer(_props: FooterProps) {
             <div className="space-y-4">
               <Link
                 to="/"
+                onClick={() =>
+                  trackNavigationClick({
+                    navigationItem: 'StudPal Home',
+                    navigationLocation: 'footer_navigation',
+                    destinationPath: '/',
+                  })
+                }
                 className="inline-block font-display text-2xl font-bold tracking-[-0.035em] text-[#0B0B0F] hover:text-[#2D62FF] transition-colors"
               >
                 {BRAND_IDENTITY.name}
@@ -77,6 +85,13 @@ export function Footer(_props: FooterProps) {
                 <li key={item.id}>
                   <Link
                     to={item.path}
+                    onClick={() =>
+                      trackNavigationClick({
+                        navigationItem: item.label,
+                        navigationLocation: 'footer_navigation',
+                        destinationPath: item.path,
+                      })
+                    }
                     className="text-[#6B7280] hover:text-[#2D62FF] transition-colors"
                   >
                     {item.label}
@@ -96,6 +111,13 @@ export function Footer(_props: FooterProps) {
                 <li key={capability.id}>
                   <Link
                     to="/how-it-works"
+                    onClick={() =>
+                      trackNavigationClick({
+                        navigationItem: capability.title,
+                        navigationLocation: 'footer_product',
+                        destinationPath: '/how-it-works',
+                      })
+                    }
                     className="hover:text-[#0B0B0F] transition-colors"
                   >
                     {capability.title}
@@ -115,6 +137,13 @@ export function Footer(_props: FooterProps) {
                 <li key={item.id}>
                   <Link
                     to={item.path}
+                    onClick={() =>
+                      trackNavigationClick({
+                        navigationItem: item.label,
+                        navigationLocation: 'footer_legal',
+                        destinationPath: item.path,
+                      })
+                    }
                     className="text-[#6B7280] hover:text-[#2D62FF] transition-colors"
                   >
                     {item.label}

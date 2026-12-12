@@ -5,7 +5,7 @@ import {
   appDownloads,
   resolveAndroidDownloadState,
 } from '../../config/site';
-import { trackEvent } from '../../utils/analytics';
+import { trackAndroidDownloadClick } from '../../analytics/events';
 
 export type AndroidDownloadButtonSize = 'sm' | 'md' | 'lg';
 export type AndroidDownloadButtonTone = 'default' | 'on-blue';
@@ -21,6 +21,7 @@ export interface AndroidDownloadButtonProps {
   isNoticeOpen?: boolean;
   controlsId?: string;
   onNotReadyClick?: () => void;
+  onCtaInteract?: (buttonText: string) => void;
   className?: string;
 }
 
@@ -67,6 +68,7 @@ export function AndroidDownloadButton({
   isNoticeOpen: controlledNoticeOpen,
   controlsId,
   onNotReadyClick,
+  onCtaInteract,
   className = '',
 }: AndroidDownloadButtonProps) {
   const [internalNoticeOpen, setInternalNoticeOpen] = useState(false);
@@ -164,12 +166,12 @@ export function AndroidDownloadButton({
     </span>
   );
 
-  const trackActiveDownload = (distributionMethod: 'google_play' | 'apk') => {
-    trackEvent('app_download_click', {
-      platform: 'android',
-      distribution_method: distributionMethod,
-      page_location: typeof window !== 'undefined' ? window.location.pathname : '/',
-      cta_location: ctaLocation,
+  const trackActiveDownload = (distributionMethod: 'google_play' | 'apk', buttonText: string) => {
+    onCtaInteract?.(buttonText);
+    trackAndroidDownloadClick({
+      downloadSource: ctaLocation,
+      distributionMethod,
+      isDownloadableOverride: true,
     });
   };
 
@@ -183,7 +185,7 @@ export function AndroidDownloadButton({
         title={resolved.buttonLabel}
         data-android-status="google_play"
         data-cta-location={ctaLocation}
-        onClick={() => trackActiveDownload('google_play')}
+        onClick={() => trackActiveDownload('google_play', resolved.buttonLabel)}
         className={sharedClasses}
       >
         {googlePlayIcon}
@@ -201,7 +203,7 @@ export function AndroidDownloadButton({
         title={resolved.buttonLabel}
         data-android-status="apk"
         data-cta-location={ctaLocation}
-        onClick={() => trackActiveDownload('apk')}
+        onClick={() => trackActiveDownload('apk', resolved.buttonLabel)}
         className={sharedClasses}
       >
         <Download className={`${styles.icon} shrink-0 text-[#60A5FA]`} aria-hidden="true" />
@@ -222,6 +224,7 @@ export function AndroidDownloadButton({
       data-android-status="not_ready"
       data-cta-location={ctaLocation}
       onClick={() => {
+        onCtaInteract?.('Get it on Google Play');
         if (onNotReadyClick) {
           onNotReadyClick();
           return;

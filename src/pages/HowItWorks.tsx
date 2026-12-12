@@ -13,6 +13,8 @@ import {
 import { DownloadCtaGroup } from '../components/ui/DownloadCtaGroup';
 import { Container } from '../components/ui/Container';
 import { usePageSeo } from '../utils/seo';
+import { trackFeatureCtaClick } from '../analytics/events';
+import { useScrollDepthTracking } from '../analytics/pageTracking';
 
 export interface HowItWorksProps {
   onOpenGetApp?: (source: string) => void;
@@ -177,6 +179,7 @@ function HeroLaptopPreview() {
 
 export function HowItWorks(_props: HowItWorksProps) {
   usePageSeo('how-it-works');
+  useScrollDepthTracking({ contentType: 'marketing_page', routeKey: '/how-it-works' });
 
   const dashboardScreenshot = OFFICIAL_ASSETS.screenshots[0];
   const androidResolved = resolveAndroidDownloadState();
@@ -204,7 +207,17 @@ export function HowItWorks(_props: HowItWorksProps) {
               </p>
 
               <div className="pt-2">
-                <DownloadCtaGroup size="lg" ctaLocation="how_it_works_hero" />
+                <DownloadCtaGroup
+                  size="lg"
+                  ctaLocation="how_it_works_hero"
+                  onCtaInteract={(platform, buttonText) =>
+                    trackFeatureCtaClick({
+                      featureName: `how_it_works_hero_${platform}`,
+                      buttonText,
+                      ctaLocation: 'how_it_works_hero',
+                    })
+                  }
+                />
               </div>
             </div>
 
@@ -353,6 +366,13 @@ export function HowItWorks(_props: HowItWorksProps) {
                 size="lg"
                 align="center"
                 ctaLocation="how_it_works_final"
+                onCtaInteract={(platform, buttonText) =>
+                  trackFeatureCtaClick({
+                    featureName: `how_it_works_final_${platform}`,
+                    buttonText,
+                    ctaLocation: 'how_it_works_final',
+                  })
+                }
               />
             </div>
           </div>

@@ -69,9 +69,9 @@ test('legal navigation, TOCs, verified cookie inventory, and sitemap include all
 
   assert.ok(VERIFIED_COOKIE_INVENTORY.some((c) => c.name === 'studpal_cookie_consent_v1'));
 
-  const sitemap = generateSitemapXml('https://studpal.app');
-  assert.ok(sitemap.includes('https://studpal.app/privacy-policy'));
-  assert.ok(sitemap.includes('https://studpal.app/terms'));
-  assert.ok(sitemap.includes('https://studpal.app/cookie-policy'));
-  assert.ok(sitemap.includes('https://studpal.app/contact'));
+  const sitemap = generateSitemapXml('https://example.org');
+  assert.ok(sitemap.includes('https://example.org/privacy-policy'));
+  assert.ok(sitemap.includes('https://example.org/terms'));
+  assert.ok(sitemap.includes('https://example.org/cookie-policy'));
+  assert.ok(sitemap.includes('https://example.org/contact'));
 });

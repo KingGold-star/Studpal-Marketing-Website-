@@ -327,36 +327,43 @@ test('300-topic editorial CMS matches exact 10-cluster distribution, preserves a
   const related = getRelatedArticles('what-is-studpal-complete-guide-to-the-ai-study-companion', 3);
   assert.equal(related.length, 3);
 
-  const sitemapEntries = getBlogSitemapEntries('https://studpal.app');
+  const testOrigin = 'https://example.org';
+  const sitemapEntries = getBlogSitemapEntries(testOrigin);
   assert.equal(sitemapEntries.length, 1 + TOPIC_CLUSTERS.length + published.length);
+  assert.equal(getBlogSitemapEntries(null).length, 0);
 
-  const sitemapXml = generateSitemapXml('https://studpal.app');
+  const sitemapXml = generateSitemapXml(testOrigin);
   assert.ok(sitemapXml.includes('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'));
-  assert.ok(sitemapXml.includes('https://studpal.app/blog/what-is-studpal-complete-guide-to-the-ai-study-companion'));
-  assert.ok(sitemapXml.includes('https://studpal.app/blog/anki-vs-quizlet-which-flashcard-approach-is-better-for-students'));
+  assert.ok(sitemapXml.includes(`${testOrigin}/blog/what-is-studpal-complete-guide-to-the-ai-study-companion`));
+  assert.ok(sitemapXml.includes(`${testOrigin}/blog/anki-vs-quizlet-which-flashcard-approach-is-better-for-students`));
   assert.ok(!sitemapXml.includes(drafts[0].slug), 'Draft slugs must not appear in sitemap.xml');
 
-  const rssXml = generateRssFeedXml('https://studpal.app');
+  const rssXml = generateRssFeedXml(testOrigin);
   assert.ok(rssXml.includes('<rss version="2.0"'));
   assert.ok(rssXml.includes('<title>Our Blog — StudPal</title>'));
-  assert.ok(rssXml.includes('https://studpal.app/rss.xml'));
-  assert.ok(rssXml.includes('https://studpal.app/blog/how-to-use-studpal-ai-coach-mylo-to-understand-difficult-topics'));
+  assert.ok(rssXml.includes(`${testOrigin}/rss.xml`));
+  assert.ok(rssXml.includes(`${testOrigin}/blog/how-to-use-studpal-ai-coach-mylo-to-understand-difficult-topics`));
   assert.ok(!rssXml.includes(drafts[0].slug), 'Draft slugs must not appear in rss.xml');
 });
 
-test('Technical SEO system enforces production canonical URLs, unique metadata across all pages/clusters/articles, valid robots.txt, and honest sitemap timestamps', () => {
-  // 1. Canonical & origin normalisation
-  assert.equal(SITE_SEO_CONFIG.productionOrigin, 'https://studpal.app');
-  assert.equal(resolveCanonicalOrigin('http://localhost:3000'), 'https://studpal.app');
-  assert.equal(resolveCanonicalOrigin('https://ais-dev-preview.run.app'), 'https://ais-dev-preview.run.app');
+test('Technical SEO system enforces pre-domain safety, production canonical URLs when configured, unique metadata across all pages/clusters/articles, and honest sitemap timestamps', () => {
+  const testOrigin = 'https://example.org';
+
+  // 1. Pre-domain defaults + configured canonical & origin normalisation
+  assert.equal(SITE_SEO_CONFIG.productionOrigin, null);
+  assert.equal(resolveCanonicalOrigin('http://localhost:3000'), null);
+  assert.equal(resolveCanonicalOrigin('https://ais-dev-preview.run.app'), null);
+  assert.equal(resolveCanonicalOrigin(testOrigin), testOrigin);
   assert.equal(normalizeCanonicalPath('/'), '/');
   assert.equal(normalizeCanonicalPath('/pricing/'), '/pricing');
   assert.equal(normalizeCanonicalPath('/blog/test-post/?utm_source=x#section'), '/blog/test-post');
-  assert.equal(buildCanonicalUrl('/'), 'https://studpal.app/');
-  assert.equal(buildCanonicalUrl('/how-it-works/'), 'https://studpal.app/how-it-works');
+  assert.equal(buildCanonicalUrl('/'), null);
+  assert.equal(buildCanonicalUrl('/', testOrigin), `${testOrigin}/`);
+  assert.equal(buildCanonicalUrl('/how-it-works/', testOrigin), `${testOrigin}/how-it-works`);
+  assert.equal(resolveAbsoluteAssetUrl(OFFICIAL_ASSETS.myloMascot.src), null);
   assert.equal(
-    resolveAbsoluteAssetUrl(OFFICIAL_ASSETS.myloMascot.src),
-    'https://studpal.app/assets/aistudio/Graduation_Star_Mascot_Thumbs_Up-removebg-preview_fc4f3983.png'
+    resolveAbsoluteAssetUrl(OFFICIAL_ASSETS.myloMascot.src, testOrigin),
+    `${testOrigin}/assets/aistudio/Graduation_Star_Mascot_Thumbs_Up-removebg-preview_fc4f3983.png`
   );
 
   // 2. Global metadata uniqueness across every route, cluster, and published article
@@ -377,32 +384,37 @@ test('Technical SEO system enforces production canonical URLs, unique metadata a
   assert.equal(articleTitles.size, published.length);
   assert.equal(articleDescs.size, published.length);
 
-  // 3. Robots directives & JSON-LD schema builders
-  assert.ok(buildRobotsDirective(true).includes('index, follow'));
-  assert.equal(buildRobotsDirective(false), 'noindex, follow');
+  // 3. Robots directives & JSON-LD schema builders (pre-domain defaults to noindex)
+  assert.equal(buildRobotsDirective(true), 'noindex, nofollow');
+  assert.equal(buildRobotsDirective(false), 'noindex, nofollow');
 
-  const orgSchema = buildOrganizationSchema('https://studpal.app');
+  const orgSchema = buildOrganizationSchema(testOrigin);
   assert.equal(orgSchema['@type'], 'Organization');
   assert.equal(orgSchema.name, 'StudPal');
-  assert.equal(orgSchema.url, 'https://studpal.app/');
+  assert.equal(orgSchema.url, `${testOrigin}/`);
 
-  const websiteSchema = buildWebSiteSchema('https://studpal.app');
+  const websiteSchema = buildWebSiteSchema(testOrigin);
   assert.equal(websiteSchema['@type'], 'WebSite');
   assert.equal(websiteSchema.inLanguage, 'en');
 
-  // 4. robots.txt and sitemap.xml checks
+  // 4. Pre-domain robots.txt and sitemap.xml checks (no fabricated domain)
   const robotsTxt = fs.readFileSync(path.resolve(process.cwd(), 'public/robots.txt'), 'utf8');
   assert.ok(robotsTxt.includes('User-agent: *'));
   assert.ok(robotsTxt.includes('Allow: /'));
-  assert.ok(robotsTxt.includes('Sitemap: https://studpal.app/sitemap.xml'));
+  assert.ok(!robotsTxt.includes('Sitemap:'));
 
   const sitemapXml = fs.readFileSync(path.resolve(process.cwd(), 'public/sitemap.xml'), 'utf8');
-  assert.ok(sitemapXml.includes('<loc>https://studpal.app/</loc>'));
-  assert.ok(!sitemapXml.includes('https://studpal.app/features'));
-  assert.ok(!sitemapXml.includes('https://studpal.app/about'));
-  assert.ok(!sitemapXml.includes('https://studpal.app/404'));
-  // Core static home route must not carry a fabricated <lastmod>
-  assert.match(sitemapXml, /<loc>https:\/\/studpal\.app\/<\/loc>\s*<changefreq>/);
+  assert.ok(sitemapXml.includes('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'));
+  assert.ok(!sitemapXml.includes('<loc>'));
+
+  // Configured sitemap excludes redirects/404 and avoids fabricated <lastmod> on /
+  const configuredSitemap = generateSitemapXml(testOrigin);
+  assert.ok(configuredSitemap.includes(`<loc>${testOrigin}/</loc>`));
+  assert.ok(!configuredSitemap.includes(`${testOrigin}/features`));
+  assert.ok(!configuredSitemap.includes(`${testOrigin}/about`));
+  assert.ok(!configuredSitemap.includes(`${testOrigin}/404`));
+  assert.match(configuredSitemap, /<loc>https:\/\/example\.org\/<\/loc>\s*<changefreq>/);
 });
+
 
 

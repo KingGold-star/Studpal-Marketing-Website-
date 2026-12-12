@@ -4,16 +4,30 @@ import {
   getPublishedArticles,
 } from '../config/blogData';
 import {
+  SiteDomainConfig,
+  buildCanonicalUrl,
+  getProductionBaseUrl,
+  normalizeProductionBaseUrl,
+  siteConfig,
+} from '../config/seo';
+import {
   CONTACT_NAV_ITEM,
   LEGAL_NAV_ITEMS,
   SITE_ARCHITECTURE_PAGES,
-  buildCanonicalUrl,
 } from '../config/site';
+
+export interface SitemapRouteDescriptor {
+  path: string;
+  lastmod?: string;
+  changefreq: 'daily' | 'weekly' | 'monthly';
+  priority: string;
+  section: 'core' | 'legal' | 'blog_cluster' | 'blog_article';
+}
 
 interface SitemapUrlEntry {
   loc: string;
   lastmod?: string;
-  changefreq: string;
+  changefreq: 'daily' | 'weekly' | 'monthly';
   priority: string;
 }
 
@@ -34,39 +48,59 @@ function toRfc822Date(isoDate: string): string {
   return parsed.toUTCString();
 }
 
-export function generateSitemapXml(baseUrl: string = 'https://studpal.app'): string {
-  const normalizedBase = baseUrl.replace(/\/$/, '');
+function resolveFeedBaseUrl(
+  baseUrlOrConfig?: string | SiteDomainConfig | null
+): string | null {
+  if (baseUrlOrConfig === null) {
+    return null;
+  }
+  if (typeof baseUrlOrConfig === 'string') {
+    return normalizeProductionBaseUrl(baseUrlOrConfig);
+  }
+  if (baseUrlOrConfig && typeof baseUrlOrConfig === 'object') {
+    return getProductionBaseUrl(baseUrlOrConfig);
+  }
+  return getProductionBaseUrl(siteConfig);
+}
+
+/**
+ * Returns every eligible, public, indexable route on the StudPal website.
+ * - Includes core pages, Contact, Legal pages, non-empty Blog topic hubs, and published Blog articles.
+ * - Strictly excludes unpublished blog drafts (210+), legacy redirects (/features, /about),
+ *   error routes (/404), and query-parameter URLs.
+ */
+export function getIndexableSitemapRoutes(): SitemapRouteDescriptor[] {
   const publishedArticles = getPublishedArticles();
   const latestArticleMod =
     publishedArticles
       .map((article) => article.updatedAtIso || article.publishedAtIso)
       .filter((date): date is string => Boolean(date))
       .sort()
-      .reverse()[0] || '2026-05-24';
+      .reverse()[0];
 
-  const corePages: SitemapUrlEntry[] = [
+  const coreAndUtilityRoutes: SitemapRouteDescriptor[] = [
     ...SITE_ARCHITECTURE_PAGES,
     CONTACT_NAV_ITEM,
-    ...LEGAL_NAV_ITEMS,
   ].map((page) => ({
-    loc: buildCanonicalUrl(page.path, normalizedBase),
-    // Only stamp lastmod on /blog where published article dates accurately reflect updates;
-    // do not fabricate lastmod dates on static core or legal routes.
-    ...(page.path === '/blog' ? { lastmod: latestArticleMod } : {}),
+    path: page.path,
+    // Only stamp lastmod on /blog where real published article dates reflect updates;
+    // never fabricate lastmod timestamps on static routes.
+    ...(page.path === '/blog' && latestArticleMod ? { lastmod: latestArticleMod } : {}),
     changefreq: page.path === '/blog' ? 'weekly' : 'monthly',
-    priority:
-      page.path === '/'
-        ? '1.0'
-        : page.path === '/blog'
-          ? '0.9'
-          : page.path === '/privacy-policy' ||
-              page.path === '/terms' ||
-              page.path === '/cookie-policy'
-            ? '0.5'
-            : '0.8',
+    priority: page.path === '/' ? '1.0' : page.path === '/blog' ? '0.9' : '0.8',
+    section: 'core',
   }));
 
-  const clusterPages: SitemapUrlEntry[] = TOPIC_CLUSTERS.map((cluster) => {
+  const legalRoutes: SitemapRouteDescriptor[] = LEGAL_NAV_ITEMS.map((page) => ({
+    path: page.path,
+    changefreq: 'monthly',
+    priority: '0.5',
+    section: 'legal',
+  }));
+
+  const clusterRoutes: SitemapRouteDescriptor[] = TOPIC_CLUSTERS.filter((cluster) =>
+    publishedArticles.some((article) => article.categoryId === cluster.id)
+  ).map((cluster) => {
     const clusterArticles = publishedArticles.filter(
       (article) => article.categoryId === cluster.id
     );
@@ -75,24 +109,85 @@ export function generateSitemapXml(baseUrl: string = 'https://studpal.app'): str
         .map((article) => article.updatedAtIso || article.publishedAtIso)
         .filter((date): date is string => Boolean(date))
         .sort()
-        .reverse()[0] || latestArticleMod;
+        .reverse()[0];
 
     return {
-      loc: buildCanonicalUrl(`/blog/category/${cluster.slug}`, normalizedBase),
-      lastmod: clusterLastMod,
+      path: `/blog/category/${cluster.slug}`,
+      ...(clusterLastMod ? { lastmod: clusterLastMod } : {}),
       changefreq: 'weekly',
       priority: '0.8',
+      section: 'blog_cluster',
     };
   });
 
-  const articlePages: SitemapUrlEntry[] = publishedArticles.map((article, index) => ({
-    loc: buildCanonicalUrl(`/blog/${article.slug}`, normalizedBase),
-    lastmod: article.updatedAtIso || article.publishedAtIso || latestArticleMod,
-    changefreq: 'monthly',
-    priority: index < 3 ? '0.9' : '0.8',
-  }));
+  const articleRoutes: SitemapRouteDescriptor[] = publishedArticles.map((article, index) => {
+    const verifiedLastMod = article.updatedAtIso || article.publishedAtIso;
+    return {
+      path: `/blog/${article.slug}`,
+      ...(verifiedLastMod ? { lastmod: verifiedLastMod } : {}),
+      changefreq: 'monthly',
+      priority: index < 3 ? '0.9' : '0.8',
+      section: 'blog_article',
+    };
+  });
 
-  const entries = [...corePages, ...clusterPages, ...articlePages];
+  // Deduplicate by normalized path as an extra safeguard
+  const seenPaths = new Set<string>();
+  const allRoutes: SitemapRouteDescriptor[] = [];
+  for (const route of [
+    ...coreAndUtilityRoutes,
+    ...legalRoutes,
+    ...clusterRoutes,
+    ...articleRoutes,
+  ]) {
+    if (!seenPaths.has(route.path)) {
+      seenPaths.add(route.path);
+      allRoutes.push(route);
+    }
+  }
+
+  return allRoutes;
+}
+
+/**
+ * Generates standards-compliant XML for `/sitemap.xml`.
+ *
+ * Pre-domain safety:
+ * When StudPal's production domain has NOT been purchased/configured (`null`),
+ * this function intentionally outputs a valid empty `<urlset>` with an explanatory
+ * comment instead of publishing fabricated or placeholder URLs.
+ */
+export function generateSitemapXml(
+  baseUrlOrConfig?: string | SiteDomainConfig | null
+): string {
+  const resolvedBase = resolveFeedBaseUrl(baseUrlOrConfig);
+  const routes = getIndexableSitemapRoutes();
+
+  if (!resolvedBase) {
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <!--
+    StudPal production domain is not configured yet (domainStatus: "not_purchased").
+    ${routes.length} eligible public routes (core pages, legal pages, blog topic hubs, and published articles)
+    are prepared and will populate automatically once VITE_PRODUCTION_BASE_URL (or src/config/seo.ts)
+    is configured with the purchased production domain and the site is rebuilt.
+  -->
+</urlset>
+`;
+  }
+
+  const entries: SitemapUrlEntry[] = routes
+    .map((route) => {
+      const loc = buildCanonicalUrl(route.path, resolvedBase);
+      if (!loc) return null;
+      return {
+        loc,
+        ...(route.lastmod ? { lastmod: route.lastmod } : {}),
+        changefreq: route.changefreq,
+        priority: route.priority,
+      };
+    })
+    .filter((entry): entry is SitemapUrlEntry => Boolean(entry));
 
   const urlNodes = entries
     .map((entry) => {
@@ -114,18 +209,38 @@ ${urlNodes}
 `;
 }
 
-export function generateRssFeedXml(baseUrl: string = 'https://studpal.app'): string {
-  const normalizedBase = baseUrl.replace(/\/$/, '');
+/**
+ * Generates RSS 2.0 XML for `/rss.xml` using only verified published articles.
+ * Omits fabricated domain URLs until the real production domain is configured.
+ */
+export function generateRssFeedXml(
+  baseUrlOrConfig?: string | SiteDomainConfig | null
+): string {
+  const resolvedBase = resolveFeedBaseUrl(baseUrlOrConfig);
   const publishedArticles = getPublishedArticles();
   const latestDate =
     publishedArticles
-      .map((article) => article.updatedAtIso || article.publishedAtIso || '2026-05-24')
+      .map((article) => article.updatedAtIso || article.publishedAtIso)
+      .filter((date): date is string => Boolean(date))
       .sort()
       .reverse()[0] || '2026-05-24';
 
+  if (!resolvedBase) {
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Our Blog — StudPal</title>
+    <description>${escapeXml(BLOG_DIRECTORY_HEADER.supportingText)}</description>
+    <language>en</language>
+    <!-- Production domain not configured yet; ${publishedArticles.length} published articles will populate once VITE_PRODUCTION_BASE_URL is set. -->
+  </channel>
+</rss>
+`;
+  }
+
   const itemsXml = publishedArticles
     .map((article) => {
-      const link = buildCanonicalUrl(`/blog/${article.slug}`, normalizedBase);
+      const link = buildCanonicalUrl(`/blog/${article.slug}`, resolvedBase) || '';
       const pubDate = toRfc822Date(article.publishedAtIso || latestDate);
       const description = article.directAnswer
         ? `${article.directAnswer.summary} ${article.excerpt}`
@@ -146,11 +261,11 @@ export function generateRssFeedXml(baseUrl: string = 'https://studpal.app'): str
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
     <title>Our Blog — StudPal</title>
-    <link>${escapeXml(`${normalizedBase}/blog`)}</link>
+    <link>${escapeXml(`${resolvedBase}/blog`)}</link>
     <description>${escapeXml(BLOG_DIRECTORY_HEADER.supportingText)}</description>
     <language>en</language>
     <lastBuildDate>${toRfc822Date(latestDate)}</lastBuildDate>
-    <atom:link href="${escapeXml(`${normalizedBase}/rss.xml`)}" rel="self" type="application/rss+xml" />
+    <atom:link href="${escapeXml(`${resolvedBase}/rss.xml`)}" rel="self" type="application/rss+xml" />
 ${itemsXml}
   </channel>
 </rss>

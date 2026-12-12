@@ -9,6 +9,7 @@ import { PricingPreviewSection } from '../components/home/PricingPreviewSection'
 import { AndroidAvailabilitySection } from '../components/home/AndroidAvailabilitySection';
 import { FinalCtaSection } from '../components/home/FinalCtaSection';
 import { usePageSeo } from '../utils/seo';
+import { useScrollDepthTracking } from '../analytics/pageTracking';
 
 export interface HomeProps {
   onOpenGetApp?: (source: string) => void;
@@ -16,6 +17,7 @@ export interface HomeProps {
 
 export function Home(_props: HomeProps) {
   usePageSeo('home');
+  useScrollDepthTracking({ contentType: 'marketing_page', routeKey: '/' });
 
   return (
     <main id="top" className="bg-[#FFFFFF]">

@@ -11,6 +11,7 @@ export interface DownloadCtaGroupProps {
   align?: 'start' | 'center';
   fullWidth?: boolean;
   secondaryAction?: React.ReactNode;
+  onCtaInteract?: (platform: 'android' | 'ios', buttonText: string) => void;
   className?: string;
 }
 
@@ -23,6 +24,7 @@ export function DownloadCtaGroup({
   align = 'start',
   fullWidth = false,
   secondaryAction,
+  onCtaInteract,
   className = '',
 }: DownloadCtaGroupProps) {
   const [activeNotice, setActiveNotice] = useState<ActivePlatformNotice>(null);
@@ -81,6 +83,7 @@ export function DownloadCtaGroup({
           ctaLocation={ctaLocation}
           isNoticeOpen={activeNotice === 'android'}
           controlsId={noticeId}
+          onCtaInteract={(buttonText) => onCtaInteract?.('android', buttonText)}
           onNotReadyClick={() =>
             setActiveNotice((prev) => (prev === 'android' ? null : 'android'))
           }
@@ -93,6 +96,7 @@ export function DownloadCtaGroup({
           ctaLocation={`${ctaLocation}_apple_store`}
           isNoticeOpen={activeNotice === 'ios'}
           controlsId={noticeId}
+          onClick={() => onCtaInteract?.('ios', iosResolved.buttonLabel)}
           onNotReadyClick={() =>
             setActiveNotice((prev) => (prev === 'ios' ? null : 'ios'))
           }

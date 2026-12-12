@@ -41,6 +41,15 @@ import { DownloadCtaGroup } from '../components/ui/DownloadCtaGroup';
 import { Container } from '../components/ui/Container';
 import { usePageSeo } from '../utils/seo';
 import { trackEvent } from '../utils/analytics';
+import {
+  trackContactClick,
+  trackFeatureCtaClick,
+  trackFormStart,
+  trackFormSubmit,
+  trackFormValidationError,
+  trackGenerateLead,
+} from '../analytics/events';
+import { useScrollDepthTracking } from '../analytics/pageTracking';
 
 export interface ContactProps {
   onOpenGetApp?: (source: string) => void;
@@ -69,9 +78,11 @@ const RESOURCE_ICONS = [HelpCircle, Compass, BookOpen] as const;
 
 export function Contact(_props: ContactProps) {
   usePageSeo('contact');
+  useScrollDepthTracking({ contentType: 'marketing_page', routeKey: '/contact' });
 
   const fullNameInputRef = useRef<HTMLInputElement | null>(null);
   const emailInputRef = useRef<HTMLInputElement | null>(null);
+  const formStartedRef = useRef<boolean>(false);
 
   const [values, setValues] = useState<FormValues>({
     fullName: '',
@@ -95,6 +106,13 @@ export function Contact(_props: ContactProps) {
   }, [successToast]);
 
   const handleFieldChange = <K extends keyof FormValues>(field: K, value: FormValues[K]) => {
+    if (!formStartedRef.current && field !== 'companyWebsite') {
+      formStartedRef.current = true;
+      trackFormStart({
+        formName: 'contact_support_form',
+        formLocation: 'contact_page',
+      });
+    }
     setValues((prev) => ({ ...prev, [field]: value }));
     if (errors[field]) {
       setErrors((prev) => {
@@ -155,9 +173,9 @@ export function Contact(_props: ContactProps) {
     });
     setOutcome({ state: 'idle' });
 
-    trackEvent('contact_reason_select', {
-      reason_id: sourceId,
-      subject: targetSubject,
+    trackContactClick({
+      contactMethod: `reason_${sourceId}`,
+      ctaLocation: 'contact_reasons',
     });
 
     const formEl = document.getElementById('contact-form-card');
@@ -178,16 +196,22 @@ export function Contact(_props: ContactProps) {
     event.preventDefault();
 
     const validationErrors = validateForm();
-    if (Object.keys(validationErrors).length > 0) {
+    const invalidFields = Object.keys(validationErrors);
+    if (invalidFields.length > 0) {
       setErrors(validationErrors);
       setOutcome({ state: 'idle' });
+      trackFormValidationError({
+        formName: 'contact_support_form',
+        invalidFields,
+      });
       return;
     }
 
     setErrors({});
-    trackEvent('contact_form_submit_attempt', {
-      subject: values.subject,
-      configured: CONTACT_SUBMISSION_CONFIG.isSubmissionConfigured,
+    trackFormSubmit({
+      formName: 'contact_support_form',
+      inquiryCategory: values.subject,
+      submissionConfigured: CONTACT_SUBMISSION_CONFIG.isSubmissionConfigured,
     });
 
     // Never display a fake confirmation when no submission endpoint is configured
@@ -200,29 +224,53 @@ export function Contact(_props: ContactProps) {
     setOutcome({ state: 'idle' });
 
     try {
+      const trimmedName = values.fullName.trim();
       const trimmedEmail = values.email.trim();
       const trimmedTopic = values.helpTopic.trim();
-      const formData = new FormData();
-      formData.append('fullName', values.fullName.trim());
-      formData.append('email', trimmedEmail);
-      formData.append('_replyto', trimmedEmail);
-      formData.append('_subject', `[StudPal Support] ${values.subject}: ${trimmedTopic}`);
-      formData.append('subject', values.subject);
-      formData.append('helpTopic', trimmedTopic);
-      formData.append('message', values.message.trim());
-      formData.append('source', 'studpal_contact_page');
-      formData.append('submittedAt', new Date().toISOString());
-      if (values.companyWebsite.trim()) {
-        formData.append('_gotcha', values.companyWebsite.trim());
-      }
+      const trimmedMessage = values.message.trim();
+      const trimmedHoneypot = values.companyWebsite.trim();
+      const isSameOriginApiRoute = CONTACT_SUBMISSION_CONFIG.endpointUrl.startsWith('/api/');
 
-      const response = await fetch(CONTACT_SUBMISSION_CONFIG.endpointUrl, {
-        method: 'POST',
-        headers: {
-          Accept: 'application/json',
-        },
-        body: formData,
-      });
+      let response: Response;
+      if (isSameOriginApiRoute) {
+        response = await fetch(CONTACT_SUBMISSION_CONFIG.endpointUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify({
+            fullName: trimmedName,
+            email: trimmedEmail,
+            subject: values.subject,
+            helpTopic: trimmedTopic,
+            message: trimmedMessage,
+            ...(trimmedHoneypot ? { _gotcha: trimmedHoneypot } : {}),
+          }),
+        });
+      } else {
+        const formData = new FormData();
+        formData.append('fullName', trimmedName);
+        formData.append('email', trimmedEmail);
+        formData.append('_replyto', trimmedEmail);
+        formData.append('_subject', `[StudPal Support] ${values.subject}: ${trimmedTopic}`);
+        formData.append('subject', values.subject);
+        formData.append('helpTopic', trimmedTopic);
+        formData.append('message', trimmedMessage);
+        formData.append('source', 'studpal_contact_page');
+        formData.append('submittedAt', new Date().toISOString());
+        if (trimmedHoneypot) {
+          formData.append('_gotcha', trimmedHoneypot);
+        }
+
+        response = await fetch(CONTACT_SUBMISSION_CONFIG.endpointUrl, {
+          method: 'POST',
+          headers: {
+            Accept: 'application/json',
+          },
+          body: formData,
+        });
+      }
 
       if (!response.ok) {
         let serverError = `Submission returned status ${response.status}`;
@@ -256,7 +304,13 @@ export function Contact(_props: ContactProps) {
       });
       setOutcome({ state: 'submitted', referenceSubject: submittedSubject });
       setSuccessToast({ subject: submittedSubject });
-      trackEvent('contact_form_submit_success', { subject: submittedSubject });
+      formStartedRef.current = false;
+      trackGenerateLead({
+        formName: 'contact_support_form',
+        leadType: 'contact_support',
+        inquiryCategory: submittedSubject,
+        confirmedByServer: true,
+      });
     } catch (err) {
       const errorMessage =
         err instanceof Error && err.message && !err.message.startsWith('Submission returned status')
@@ -266,7 +320,7 @@ export function Contact(_props: ContactProps) {
         state: 'error',
         message: errorMessage,
       });
-      trackEvent('contact_form_submit_error', { subject: values.subject });
+      trackEvent('contact_form_submit_error', { inquiry_category: values.subject });
     } finally {
       setIsSubmitting(false);
     }
@@ -332,6 +386,12 @@ export function Contact(_props: ContactProps) {
                     {CONTACT_CHANNELS_CONFIG.primarySupportEmail ? (
                       <a
                         href={`mailto:${CONTACT_CHANNELS_CONFIG.primarySupportEmail}`}
+                        onClick={() =>
+                          trackContactClick({
+                            contactMethod: 'direct_email',
+                            ctaLocation: 'contact_hero_inbox',
+                          })
+                        }
                         className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#2D62FF] hover:text-[#1E50E8] hover:underline break-all"
                       >
                         <span>{CONTACT_CHANNELS_CONFIG.primarySupportEmail}</span>
@@ -888,6 +948,12 @@ export function Contact(_props: ContactProps) {
                       {channel.email ? (
                         <a
                           href={`mailto:${channel.email}`}
+                          onClick={() =>
+                            trackContactClick({
+                              contactMethod: `email_${channel.id}`,
+                              ctaLocation: 'contact_channels',
+                            })
+                          }
                           className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#2D62FF] hover:text-[#1E50E8] hover:underline break-all"
                         >
                           <span>{channel.email}</span>
@@ -1010,7 +1076,13 @@ export function Contact(_props: ContactProps) {
                   variant="primary"
                   size="lg"
                   rightIcon={<ArrowRight className="w-4 h-4" />}
-                  onClick={() => trackEvent('contact_meet_mylo_explore')}
+                  onClick={() =>
+                    trackFeatureCtaClick({
+                      featureName: 'mylo_ai_coach',
+                      buttonText: CONTACT_MYLO_SECTION.ctaLabel,
+                      ctaLocation: 'contact_meet_mylo',
+                    })
+                  }
                 >
                   {CONTACT_MYLO_SECTION.ctaLabel}
                 </ButtonLink>
@@ -1063,7 +1135,13 @@ export function Contact(_props: ContactProps) {
                     to={CONTACT_FINAL_CTA.secondaryCtaPath}
                     variant="outline"
                     size="lg"
-                    onClick={() => trackEvent('contact_final_explore_features')}
+                    onClick={() =>
+                      trackFeatureCtaClick({
+                        featureName: 'how_it_works_workflow',
+                        buttonText: CONTACT_FINAL_CTA.secondaryCtaLabel,
+                        ctaLocation: 'contact_final_secondary',
+                      })
+                    }
                   >
                     {CONTACT_FINAL_CTA.secondaryCtaLabel}
                   </ButtonLink>

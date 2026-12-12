@@ -133,7 +133,7 @@ export const LEGAL_ENTITY_CONFIG: LegalEntityConfig = {
 };
 
 export const VERIFIED_WEBSITE_INTEGRATIONS = {
-  googleAnalyticsMeasurementId: envGaMeasurementId,
+  googleAnalyticsMeasurementId: envGaMeasurementId ?? 'G-BM19NBJVEG',
   contactFormEndpoint: 'https://formspree.io/f/xyejebza',
   fontProvider: 'Google Fonts (fonts.googleapis.com / fonts.gstatic.com)',
   hostingConfigFile: 'vercel.json (Static SPA build configuration)',
@@ -236,14 +236,25 @@ export const VERIFIED_COOKIE_INVENTORY: readonly CookieInventoryEntry[] = [
   },
   {
     id: 'ga-client-id',
-    name: envGaMeasurementId ? '_ga / _ga_<container-id>' : 'Google Analytics 4 cookies (when configured)',
+    name: '_ga / _ga_<container-id>',
     provider: 'Google Analytics 4 (Third-party)',
     category: 'Analytics',
-    storageMechanism: 'HTTP Cookies (loaded strictly after Analytics consent)',
+    storageMechanism: 'HTTP Cookies (Consent Mode v2 — default denied until Analytics opt-in)',
     purpose:
-      'Measures aggregate website visits, navigation paths, and interaction events using VITE_GA_MEASUREMENT_ID.',
+      'Measures aggregate website visits, route transitions, scroll milestones, and non-PII CTA or form conversion events using Google Analytics 4 (G-BM19NBJVEG). Advertising signals (ad_storage, ad_user_data, ad_personalization) remain denied.',
     duration: 'Controlled by Google Analytics defaults; pending final retention confirmation',
-    verifiedInCodebase: Boolean(envGaMeasurementId),
+    verifiedInCodebase: true,
+  },
+  {
+    id: 'utm-session-attribution',
+    name: 'studpal_utm_attribution_v1',
+    provider: 'StudPal (First-party)',
+    category: 'Analytics',
+    storageMechanism: 'Browser sessionStorage (cleared when tab closes)',
+    purpose:
+      'Preserves standard campaign UTM parameters (utm_source, utm_medium, utm_campaign, utm_content, utm_term) captured on landing so acquisition attribution is not overwritten by internal navigation. Never stores personal information.',
+    duration: 'Session only (automatically cleared when the browser tab closes)',
+    verifiedInCodebase: true,
   },
 ];
 

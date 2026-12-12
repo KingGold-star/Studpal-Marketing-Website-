@@ -1,4 +1,7 @@
+# StudPal robots.txt
+# Public pages and static assets are crawlable.
 User-agent: *
 Allow: /
 
-Sitemap: https://studpal.app/sitemap.xml
+# Sitemap directive is intentionally omitted until StudPal configures its purchased production domain.
+# Staging/preview deployments enforce <meta name="robots" content="noindex, nofollow"> in document HTML.

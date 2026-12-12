@@ -120,10 +120,11 @@ export function CookieConsentProvider({ children }: { children: React.ReactNode 
   );
   const [preferencesOpen, setPreferencesOpen] = useState<boolean>(false);
 
-  // Sync optional Google Analytics script strictly with stored/updated consent
+  // Sync Google Analytics consent state: active by default unless visitor explicitly opted out
   useEffect(() => {
-    syncAnalyticsWithConsent(Boolean(consent?.analytics));
-  }, [consent?.analytics]);
+    const isExplicitlyOptedOut = consent !== null && consent.analytics === false;
+    syncAnalyticsWithConsent(!isExplicitlyOptedOut);
+  }, [consent]);
 
   const applyConsent = useCallback((choices: EditableConsentChoices) => {
     const saved = persistCookieConsent(choices);

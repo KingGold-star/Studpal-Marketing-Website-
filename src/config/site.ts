@@ -1,3 +1,13 @@
+import {
+  SEO_ROBOTS_DIRECTIVES,
+  buildCanonicalUrl as buildProductionCanonicalUrl,
+  getProductionBaseUrl,
+  normalizeCanonicalPath,
+  normalizeProductionBaseUrl,
+  resolveAbsoluteAssetUrl as resolveProductionAbsoluteAssetUrl,
+  siteConfig,
+} from './seo';
+
 export type PageRouteId =
   | 'home'
   | 'how-it-works'
@@ -316,61 +326,45 @@ export const PAGE_SEO_REGISTRY: Record<PageRouteId | 'not-found', PageSeoMetadat
   },
 };
 
-const DEFAULT_PRODUCTION_ORIGIN = 'https://studpal.app';
+export { normalizeCanonicalPath };
 
-export function resolveCanonicalOrigin(configuredOrigin?: string): string {
-  const envOrigin =
-    configuredOrigin ??
-    (typeof import.meta !== 'undefined'
-      ? (import.meta.env?.VITE_SITE_URL as string | undefined)
-      : undefined);
-
-  if (envOrigin) {
-    const trimmed = envOrigin.trim().replace(/\/+$/, '');
-    if (/^https:\/\/[^\s/$.?#].[^\s]*$/i.test(trimmed)) {
-      return trimmed;
-    }
+export function resolveCanonicalOrigin(configuredOrigin?: string | null): string | null {
+  if (configuredOrigin !== undefined) {
+    return normalizeProductionBaseUrl(configuredOrigin);
   }
-  return DEFAULT_PRODUCTION_ORIGIN;
+  return getProductionBaseUrl(siteConfig);
 }
 
-export function normalizeCanonicalPath(pathname: string): string {
-  const cleanPath = (pathname || '/').split('?')[0]?.split('#')[0] || '/';
-  if (cleanPath === '' || cleanPath === '/') {
-    return '/';
+export function buildCanonicalUrl(
+  pathname: string,
+  origin?: string | null
+): string | null {
+  if (origin !== undefined) {
+    return buildProductionCanonicalUrl(pathname, origin);
   }
-  const prefixed = cleanPath.startsWith('/') ? cleanPath : `/${cleanPath}`;
-  return prefixed.replace(/\/+$/, '') || '/';
-}
-
-export function buildCanonicalUrl(pathname: string, origin: string = resolveCanonicalOrigin()): string {
-  const normalizedOrigin = origin.replace(/\/+$/, '');
-  const normalizedPath = normalizeCanonicalPath(pathname);
-  return `${normalizedOrigin}${normalizedPath}`;
+  return buildProductionCanonicalUrl(pathname, siteConfig);
 }
 
 export function resolveAbsoluteAssetUrl(
   assetPath: string,
-  origin: string = resolveCanonicalOrigin()
-): string {
-  if (/^https?:\/\//i.test(assetPath)) {
-    return assetPath;
+  origin?: string | null
+): string | null {
+  if (origin !== undefined) {
+    return resolveProductionAbsoluteAssetUrl(assetPath, origin);
   }
-  const normalizedOrigin = origin.replace(/\/+$/, '');
-  const normalizedAsset = assetPath.startsWith('/') ? assetPath : `/${assetPath}`;
-  return `${normalizedOrigin}${normalizedAsset}`;
+  return resolveProductionAbsoluteAssetUrl(assetPath, siteConfig);
 }
 
 export const SITE_SEO_CONFIG = {
-  productionOrigin: DEFAULT_PRODUCTION_ORIGIN,
+  productionOrigin: siteConfig.productionBaseUrl,
   siteName: 'StudPal',
   language: 'en',
   ogLocale: 'en_GB',
   twitterCard: 'summary_large_image' as const,
   defaultTitle: PAGE_SEO_REGISTRY.home.documentTitle,
   defaultDescription: PAGE_SEO_REGISTRY.home.metaDescription,
-  defaultRobots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
-  noindexRobots: 'noindex, follow',
+  defaultRobots: SEO_ROBOTS_DIRECTIVES.indexableProduction,
+  noindexRobots: SEO_ROBOTS_DIRECTIVES.noindexErrorPage,
   defaultOgImage: {
     src: OFFICIAL_ASSETS.heroShowcase.src,
     alt: OFFICIAL_ASSETS.heroShowcase.alt,
@@ -379,8 +373,8 @@ export const SITE_SEO_CONFIG = {
   },
   organization: {
     name: BRAND_IDENTITY.name,
-    url: `${DEFAULT_PRODUCTION_ORIGIN}/`,
-    logo: `${DEFAULT_PRODUCTION_ORIGIN}${OFFICIAL_ASSETS.myloMascot.src}`,
+    url: buildProductionCanonicalUrl('/', siteConfig),
+    logo: resolveProductionAbsoluteAssetUrl(OFFICIAL_ASSETS.myloMascot.src, siteConfig),
     logoWidth: OFFICIAL_ASSETS.myloMascot.width,
     logoHeight: OFFICIAL_ASSETS.myloMascot.height,
   },
