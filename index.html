@@ -2,7 +2,7 @@
 <html lang="en" class="scroll-smooth">
   <head>
     <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-BM19NBJVEG"></script>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-DNBGFP9EP6"></script>
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
@@ -24,12 +24,20 @@
           ad_personalization: 'denied'
         });
         window.__studpalDefaultConsentSet = true;
-        window.__studpalGaConfiguredId = 'G-BM19NBJVEG';
+        window.__studpalConfiguredGaIds = ['G-DNBGFP9EP6', 'G-BM19NBJVEG'];
+        window.__studpalGaConfiguredId = 'G-DNBGFP9EP6';
         window.__studpalInitialPageViewSent = !analyticsOptedOut;
-        gtag('js', new Date());
-        gtag('config', 'G-BM19NBJVEG', {
+        var configOptions = {
           send_page_view: !analyticsOptedOut
-        });
+        };
+        try {
+          if (window.location.protocol === 'https:' && window.self !== window.top) {
+            configOptions.cookie_flags = 'SameSite=None;Secure';
+          }
+        } catch (_e) {}
+        gtag('js', new Date());
+        gtag('config', 'G-DNBGFP9EP6', configOptions);
+        gtag('config', 'G-BM19NBJVEG', configOptions);
       })();
     </script>
     <meta charset="UTF-8" />

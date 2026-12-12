@@ -133,7 +133,8 @@ export const LEGAL_ENTITY_CONFIG: LegalEntityConfig = {
 };
 
 export const VERIFIED_WEBSITE_INTEGRATIONS = {
-  googleAnalyticsMeasurementId: envGaMeasurementId ?? 'G-BM19NBJVEG',
+  googleAnalyticsMeasurementId: envGaMeasurementId ?? 'G-DNBGFP9EP6',
+  connectedGoogleAnalyticsMeasurementIds: ['G-DNBGFP9EP6', 'G-BM19NBJVEG'],
   contactFormEndpoint: 'https://formspree.io/f/xyejebza',
   fontProvider: 'Google Fonts (fonts.googleapis.com / fonts.gstatic.com)',
   hostingConfigFile: 'vercel.json (Static SPA build configuration)',

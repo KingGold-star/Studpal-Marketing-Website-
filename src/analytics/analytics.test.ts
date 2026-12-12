@@ -327,7 +327,7 @@ test('GA4 lifecycle respects consent strictly, loads gtag.js once with send_page
   }
 });
 
-test('Default GA4 Measurement ID G-BM19NBJVEG connects without duplicate scripts and honors Consent Mode v2', () => {
+test('Default GA4 Measurement IDs (G-DNBGFP9EP6 and G-BM19NBJVEG) connect without duplicate scripts and honor Consent Mode v2', () => {
   const prevWindow = (globalThis as Record<string, unknown>).window;
   const prevDocument = (globalThis as Record<string, unknown>).document;
   const prevMeasurementId = process.env.VITE_GA_MEASUREMENT_ID;
@@ -337,17 +337,18 @@ test('Default GA4 Measurement ID G-BM19NBJVEG connects without duplicate scripts
     resetAnalyticsInternalStateForTests();
     resetAnalyticsConsentStateForTests();
 
-    assert.equal(DEFAULT_GA_MEASUREMENT_ID, 'G-BM19NBJVEG');
-    assert.equal(getConfiguredMeasurementId(), 'G-BM19NBJVEG');
+    assert.equal(DEFAULT_GA_MEASUREMENT_ID, 'G-DNBGFP9EP6');
+    assert.equal(getConfiguredMeasurementId(), 'G-DNBGFP9EP6');
     assert.equal(getConfiguredGtmContainerId(), null);
 
     const env = createMockBrowserEnvironment();
-    // Simulate index.html having already configured gtag/js?id=G-BM19NBJVEG
+    // Simulate index.html having already configured gtag/js for both G-DNBGFP9EP6 and G-BM19NBJVEG
     env.mockWindow.__studpalDefaultConsentSet = true;
-    env.mockWindow.__studpalGaConfiguredId = 'G-BM19NBJVEG';
+    env.mockWindow.__studpalConfiguredGaIds = ['G-DNBGFP9EP6', 'G-BM19NBJVEG'];
+    env.mockWindow.__studpalGaConfiguredId = 'G-DNBGFP9EP6';
     env.appendedScripts.push({
-      src: 'https://www.googletagmanager.com/gtag/js?id=G-BM19NBJVEG',
-      attrs: { 'data-ga-id': 'G-BM19NBJVEG' },
+      src: 'https://www.googletagmanager.com/gtag/js?id=G-DNBGFP9EP6',
+      attrs: { 'data-ga-id': 'G-DNBGFP9EP6' },
       removed: false,
     });
     (globalThis as Record<string, unknown>).window = env.mockWindow;

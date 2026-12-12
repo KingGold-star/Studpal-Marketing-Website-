@@ -12,6 +12,7 @@ declare global {
     dataLayer?: unknown[];
     gtag?: (...args: unknown[]) => void;
     __studpalDefaultConsentSet?: boolean;
+    __studpalConfiguredGaIds?: string[];
     __studpalGaConfiguredId?: string;
     __studpalInitialPageViewSent?: boolean;
     [key: `ga-disable-${string}`]: boolean | undefined;
@@ -35,7 +36,8 @@ const UTM_STORAGE_KEY = 'studpal_utm_attribution_v1';
 const DEBUG_STORAGE_KEY = 'studpal_ga_debug';
 const MEASUREMENT_ID_PATTERN = /^G-[A-Z0-9]{4,20}$/i;
 const GTM_CONTAINER_ID_PATTERN = /^GTM-[A-Z0-9]{4,20}$/i;
-export const DEFAULT_GA_MEASUREMENT_ID = 'G-BM19NBJVEG';
+export const DEFAULT_GA_MEASUREMENT_ID = 'G-DNBGFP9EP6';
+export const CONNECTED_GA_MEASUREMENT_IDS = ['G-DNBGFP9EP6', 'G-BM19NBJVEG'] as const;
 const PLACEHOLDER_MEASUREMENT_IDS = new Set(['G-XXXXXXXXXX', 'G-0000000000', 'G-TEST123456']);
 
 const ALLOWED_UTM_PARAMS = new Set([
@@ -466,7 +468,7 @@ export function initGoogleAnalytics(): boolean {
 
     if (trimmedId) {
       const existingScript = document.querySelector<HTMLScriptElement>(
-        `script[data-ga-id="${trimmedId}"], script[src*="googletagmanager.com/gtag/js?id=${encodeURIComponent(trimmedId)}"]`
+        `script[data-ga-id="${trimmedId}"], script[src*="googletagmanager.com/gtag/js?id="]`
       );
 
       if (!existingScript) {
@@ -492,7 +494,12 @@ export function initGoogleAnalytics(): boolean {
     window.gtag?.('consent', 'update', buildConsentSignals(true));
     gtmConsentGranted = true;
 
-    if (trimmedId && window.__studpalGaConfiguredId === trimmedId && gaConfiguredId !== trimmedId) {
+    const alreadyConfiguredInHead =
+      Boolean(trimmedId) &&
+      (window.__studpalGaConfiguredId === trimmedId ||
+        Boolean(window.__studpalConfiguredGaIds?.includes(trimmedId!)));
+
+    if (alreadyConfiguredInHead && trimmedId && gaConfiguredId !== trimmedId) {
       gaConfiguredId = trimmedId;
     }
 
