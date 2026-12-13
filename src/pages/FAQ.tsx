@@ -481,10 +481,9 @@ export function FAQ(_props: FAQProps) {
                 <div className="space-y-2 text-xs text-[#6B7280] leading-relaxed">
                   <p>
                     <strong className="font-semibold text-[#0B0B0F]">
-                      Support contact configuration pending:
+                      Need direct help from our team?
                     </strong>{' '}
-                    Set <code className="text-[#0B0B0F]">VITE_SUPPORT_EMAIL</code> or configure{' '}
-                    <code className="text-[#0B0B0F]">FAQ_SUPPORT_CONFIG.supportEmail</code> to connect this button directly to StudPal&apos;s support inbox.
+                    Please use our Contact page to send your question and our support team will get back to you.
                   </p>
                   <Link
                     to="/contact"

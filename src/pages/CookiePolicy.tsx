@@ -5,12 +5,10 @@ import {
   COOKIE_POLICY_TOC,
   LEGAL_ENTITY_CONFIG,
   VERIFIED_COOKIE_INVENTORY,
-  VERIFIED_WEBSITE_INTEGRATIONS,
 } from '../config/legalData';
 import {
   LegalConfigField,
   LegalDocumentLayout,
-  LegalReviewCallout,
   LegalSection,
 } from '../components/legal/LegalDocumentLayout';
 import { usePageSeo } from '../utils/seo';
@@ -33,7 +31,7 @@ export function CookiePolicy() {
       eyebrow="WEBSITE TRANSPARENCY"
       title="Cookie Policy"
       supportingText="Learn how StudPal uses cookies and similar technologies to support website functionality, understand usage and improve your experience."
-      introNote="This Cookie Policy explains what cookies and browser storage technologies are used on the StudPal website, what each category does, and how you can accept, reject, or adjust your preferences at any time. For broader details on how StudPal handles personal data, see our Privacy Policy."
+      introNote="This Cookie Policy explains what cookies are, why StudPal uses them on our website, and how you can accept, reject, or adjust your preferences at any time. For broader details on how StudPal handles personal data, see our Privacy Policy."
       tableOfContents={COOKIE_POLICY_TOC}
     >
       {/* Live Consent Summary Bar */}
@@ -50,8 +48,8 @@ export function CookiePolicy() {
             </p>
             <p className="text-xs text-[#6B7280]">
               {savedAtLabel
-                ? `Saved on ${savedAtLabel} (Consent version ${consent?.version}).`
-                : 'No optional tracking scripts run until you provide consent.'}{' '}
+                ? `Preferences saved on ${savedAtLabel}.`
+                : 'No optional analytics cookies run until you provide consent.'}{' '}
               View our{' '}
               <Link to="/privacy-policy" className="font-semibold text-[#2D62FF] hover:underline">
                 Privacy Policy
@@ -85,25 +83,25 @@ export function CookiePolicy() {
       {/* 1. What Are Cookies? */}
       <LegalSection id="what-are-cookies" number="01" title="What Are Cookies?">
         <p>
-          Cookies are small text files stored in your web browser when you visit a website. Related browser storage technologies—such as <code className="text-xs text-[#0B0B0F]">localStorage</code>—similarly allow a website to save small pieces of state locally on your device between page views.
+          Cookies are small text files stored in your web browser when you visit a website. Similar browser storage technologies also allow a website to save small pieces of information locally on your device between page views.
         </p>
         <p>
-          These technologies can support essential site operation, remember your privacy choices, or—when permitted by you—help understand how visitors navigate pages.
+          These technologies keep the site working reliably, remember your privacy choices, and—when you allow it—help us understand which pages and resources students find most useful.
         </p>
       </LegalSection>
 
       {/* 2. Why We Use Cookies */}
       <LegalSection id="why-we-use-cookies" number="02" title="Why We Use Cookies">
-        <p>On the StudPal marketing website, cookies and local browser storage are used for:</p>
+        <p>On the StudPal website, cookies and browser storage are used for:</p>
         <ul className="list-disc pl-5 space-y-2">
           <li>
-            <strong>Essential website operation &amp; consent memory:</strong> Saving your cookie consent choices so the site respects whether optional tracking is enabled or blocked.
+            <strong>Essential website operation &amp; consent memory:</strong> Saving your cookie choices so the site respects whether optional cookies are enabled or turned off.
           </li>
           <li>
-            <strong>Optional convenience preferences:</strong> Supporting optional interface convenience settings if you enable Functional cookies.
+            <strong>Optional convenience preferences:</strong> Supporting interface convenience settings if you choose to enable Functional cookies.
           </li>
           <li>
-            <strong>Optional usage analytics &amp; performance measurement:</strong> Loading Google Analytics 4 solely when you consent to Analytics cookies, helping us understand which study guides, FAQ items, and product pages students find most helpful.
+            <strong>Optional usage analytics:</strong> Understanding which study guides, FAQs, and product pages are most helpful so we can improve the website experience.
           </li>
         </ul>
       </LegalSection>
@@ -112,16 +110,16 @@ export function CookiePolicy() {
       <LegalSection id="types-of-cookies" number="03" title="Types of Cookies">
         <ul className="list-disc pl-5 space-y-2">
           <li>
-            <strong>Strictly Necessary:</strong> Required for core functionality, form security, and remembering your privacy preferences. These remain active and cannot be turned off through our preference panel.
+            <strong>Strictly Necessary:</strong> Required for core website functionality, security, and remembering your privacy preferences. These stay active and cannot be turned off.
           </li>
           <li>
-            <strong>Functional (Optional):</strong> Remember optional user convenience choices where applicable.
+            <strong>Functional (Optional):</strong> Remember optional convenience settings during your visit.
           </li>
           <li>
-            <strong>Analytics (Optional):</strong> Measure aggregated page visits and site interactions via Google Analytics 4. Kept strictly disabled until you opt in.
+            <strong>Analytics (Optional):</strong> Help us measure aggregated page visits and site interactions so we can improve content and navigation.
           </li>
           <li>
-            <strong>Marketing / Advertising (Not currently deployed):</strong> StudPal does not currently deploy advertising, retargeting, or third-party ad-network tracking cookies on this website.
+            <strong>Marketing / Advertising (Not currently used):</strong> StudPal does not currently run third-party advertising or retargeting cookies on this website.
           </li>
         </ul>
       </LegalSection>
@@ -129,14 +127,14 @@ export function CookiePolicy() {
       {/* 4. Cookies Used by StudPal */}
       <LegalSection id="cookies-used-by-studpal" number="04" title="Cookies Used by StudPal">
         <p>
-          Based on technical inspection of the StudPal website codebase, the following cookies and storage entries apply:
+          Below is a clear summary of the cookies and browser storage categories used on the StudPal website and why each one is needed:
         </p>
 
         <div className="overflow-x-auto rounded-2xl border border-[#E8ECF4] bg-[#FFFFFF]">
           <table className="w-full text-left border-collapse text-xs sm:text-sm">
             <thead>
               <tr className="bg-[#F5F8FF] border-b border-[#E8ECF4] text-[#0B0B0F]">
-                <th className="py-3 px-4 font-semibold">Name</th>
+                <th className="py-3 px-4 font-semibold">Cookie / Storage</th>
                 <th className="py-3 px-4 font-semibold">Category</th>
                 <th className="py-3 px-4 font-semibold">Provider</th>
                 <th className="py-3 px-4 font-semibold">Purpose &amp; Duration</th>
@@ -146,7 +144,7 @@ export function CookiePolicy() {
               {VERIFIED_COOKIE_INVENTORY.map((item) => (
                 <tr key={item.id} className="align-top">
                   <td className="py-3.5 px-4 font-medium text-[#0B0B0F] whitespace-nowrap">
-                    <code className="text-xs">{item.name}</code>
+                    <span>{item.name}</span>
                     <div className="mt-1 text-[11px] font-normal text-[#6B7280]">
                       {item.storageMechanism}
                     </div>
@@ -166,66 +164,31 @@ export function CookiePolicy() {
             </tbody>
           </table>
         </div>
-
-        <LegalReviewCallout title="Additional Technical Notes & Pre-Launch Audit Flag">
-          <ul className="list-disc pl-4 space-y-1.5 mt-1">
-            <li>
-              <strong>Google Consent Mode v2:</strong> Before any analytics tag initializes, default signals set{' '}
-              <code className="text-[#0B0B0F]">analytics_storage</code>,{' '}
-              <code className="text-[#0B0B0F]">ad_storage</code>,{' '}
-              <code className="text-[#0B0B0F]">ad_user_data</code>, and{' '}
-              <code className="text-[#0B0B0F]">ad_personalization</code> to{' '}
-              <code className="text-[#0B0B0F]">denied</code>. Opting into Analytics updates only{' '}
-              <code className="text-[#0B0B0F]">analytics_storage</code> to{' '}
-              <code className="text-[#0B0B0F]">granted</code>; advertising signals stay denied.
-            </li>
-            <li>
-              <strong>Google Fonts:</strong> The website loads its typography stylesheets from Google Fonts in{' '}
-              <code className="text-[#0B0B0F]">index.html</code> (font stylesheet request only; no advertising cookies).
-            </li>
-            <li>
-              <strong>Contact Form (/contact):</strong> Submitting the contact form posts through our server route{' '}
-              <code className="text-[#0B0B0F]">/api/contact</code> (protected against automated spam) to{' '}
-              <code className="text-[#0B0B0F]">formspree.io</code>. No form inputs or personal details are transmitted to Google Analytics.
-            </li>
-            <li>
-              <strong>No Authentication or Marketing Cookies on Website:</strong> This marketing website does not currently set user session authentication cookies, Google Tag Manager containers, or ad pixels. If authentication or additional scripts are added later, update this inventory prior to deployment.
-            </li>
-          </ul>
-        </LegalReviewCallout>
       </LegalSection>
 
       {/* 5. First-Party and Third-Party Cookies */}
       <LegalSection id="first-and-third-party" number="05" title="First-Party and Third-Party Cookies">
         <p>
-          <strong>First-party storage</strong> is created directly by StudPal on our website domain—such as <code className="text-xs text-[#0B0B0F]">studpal_cookie_consent_v1</code>, which stores your privacy decision.
+          <strong>First-party cookies and storage</strong> are set directly by StudPal to support core website operation and remember your privacy preferences.
         </p>
         <p>
-          <strong>Third-party cookies</strong> are set by external providers when enabled. On this website, the verified optional third-party analytics integration is{' '}
-          <strong>Google Analytics 4</strong>{' '}
-          ({VERIFIED_WEBSITE_INTEGRATIONS.googleAnalyticsMeasurementId
-            ? `Measurement ID ${VERIFIED_WEBSITE_INTEGRATIONS.googleAnalyticsMeasurementId}`
-            : 'configured via VITE_GA_MEASUREMENT_ID'}
-          ), which is prevented from loading until you explicitly opt into Analytics cookies.
+          <strong>Third-party cookies</strong> may be set by trusted external services such as Google Analytics when Analytics cookies are enabled, helping us measure general website traffic and improve our study resources. We do not use advertising or cross-site ad tracking cookies.
         </p>
       </LegalSection>
 
       {/* 6. Cookie Duration */}
       <LegalSection id="cookie-duration" number="06" title="Cookie Duration">
         <p>
-          Technologies used on websites generally fall into two categories:
+          Cookies and browser storage fall into two general categories based on how long they last:
         </p>
         <ul className="list-disc pl-5 space-y-2">
           <li>
-            <strong>Session storage / cookies:</strong> Expire automatically when you close your browser tab or window.
+            <strong>Session storage and cookies:</strong> Expire automatically when you close your browser tab or window.
           </li>
           <li>
-            <strong>Persistent storage / cookies:</strong> Remain on your device for a defined duration or until deleted, such as your saved consent preferences in <code className="text-xs text-[#0B0B0F]">localStorage</code> or Google Analytics measurement cookies (when consented).
+            <strong>Persistent storage and cookies:</strong> Remain on your device for a set period or until you delete them, such as remembering your cookie preferences between visits.
           </li>
         </ul>
-        <p>
-          Exact third-party retention durations in your Google Analytics 4 property settings should be verified against your live analytics configuration prior to final publication.
-        </p>
       </LegalSection>
 
       {/* 7. Managing Cookie Preferences */}
@@ -238,10 +201,10 @@ export function CookiePolicy() {
             Use the banner shown on your first visit to choose <strong>Accept All</strong>, <strong>Reject Non-Essential</strong>, or <strong>Manage Preferences</strong>.
           </li>
           <li>
-            Change or withdraw consent at any time using the persistent <strong>Cookie Settings</strong> link in the website footer or the button below.
+            Change or withdraw your consent at any time using the <strong>Cookie Settings</strong> link in the website footer or the button below.
           </li>
           <li>
-            Withdrawing Analytics consent disables measurement (<code className="text-xs text-[#0B0B0F]">ga-disable</code>), stops event tracking, updates Google Consent Mode to denied, and removes active analytics cookies where supported by your browser.
+            Withdrawing Analytics consent stops optional usage measurement and clears active analytics cookies where supported by your browser.
           </li>
         </ul>
 
@@ -266,14 +229,14 @@ export function CookiePolicy() {
       {/* 8. Browser Cookie Controls */}
       <LegalSection id="browser-cookie-controls" number="08" title="Browser Cookie Controls">
         <p>
-          Most web browsers allow you to view, block, or delete cookies and site storage directly through browser privacy settings (for example in Chrome, Safari, Firefox, or Edge). Please note that clearing site storage will also clear your saved <code className="text-xs text-[#0B0B0F]">studpal_cookie_consent_v1</code> choice, so our consent banner will prompt you again on your next visit.
+          Most web browsers allow you to view, block, or delete cookies and site storage directly through browser privacy settings (for example in Chrome, Safari, Firefox, or Edge). Clearing your browser storage will also reset your saved cookie preferences, so our notice will appear again on your next visit.
         </p>
       </LegalSection>
 
       {/* 9. Changes to This Policy */}
       <LegalSection id="changes-to-cookie-policy" number="09" title="Changes to This Policy">
         <p>
-          If StudPal adds new cookies, changes analytics providers, or updates consent behaviour, we will update this Cookie Policy, revise the &ldquo;Last updated&rdquo; date above, and—where required—increment our consent version so visitors can review and confirm their choices again.
+          If StudPal updates how cookies are used on the website, we will revise this Cookie Policy and update the &ldquo;Last updated&rdquo; date above so you can review your preferences again.
         </p>
       </LegalSection>
 
@@ -298,7 +261,7 @@ export function CookiePolicy() {
           />
           <LegalConfigField
             label="Related Policy"
-            value="Privacy Policy (/privacy-policy)"
+            value="Privacy Policy"
           />
         </dl>
       </LegalSection>

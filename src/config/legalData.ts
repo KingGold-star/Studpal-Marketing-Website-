@@ -88,7 +88,6 @@ const readEnv = (key: string): string | null => {
 const envSupportEmail = readEnv('VITE_SUPPORT_EMAIL');
 const envPrivacyEmail = readEnv('VITE_PRIVACY_EMAIL') ?? envSupportEmail;
 const envLegalEmail = readEnv('VITE_LEGAL_EMAIL') ?? envSupportEmail;
-const envGaMeasurementId = readEnv('VITE_GA_MEASUREMENT_ID');
 
 /**
  * CENTRAL SOURCE OF TRUTH FOR STUDPAL LEGAL & TRUST DOCUMENTS.
@@ -133,11 +132,8 @@ export const LEGAL_ENTITY_CONFIG: LegalEntityConfig = {
 };
 
 export const VERIFIED_WEBSITE_INTEGRATIONS = {
-  googleTagManagerContainerId: 'GTM-P4CD2KHR',
-  googleAnalyticsMeasurementId: envGaMeasurementId ?? 'G-DNBGFP9EP6',
-  contactFormEndpoint: 'https://formspree.io/f/xyejebza',
-  fontProvider: 'Google Fonts (fonts.googleapis.com / fonts.gstatic.com)',
-  hostingConfigFile: 'vercel.json (Static SPA build configuration)',
+  analyticsEnabled: true,
+  fontProvider: 'Google Fonts',
   marketingPixelsDeployed: false,
 } as const;
 
@@ -220,41 +216,41 @@ export const COOKIE_POLICY_TOC: readonly LegalSectionItem[] = [
 ] as const;
 
 /**
- * Verified Cookie & Storage Inventory based on actual inspection of the StudPal marketing website.
- * No fabricated advertising or tracking cookies are listed.
+ * Public-facing summary of cookies and browser storage used on the StudPal website.
+ * Kept plain-language without exposing internal backend IDs, routes, or implementation details.
  */
 export const VERIFIED_COOKIE_INVENTORY: readonly CookieInventoryEntry[] = [
   {
     id: 'consent-storage',
-    name: 'studpal_cookie_consent_v1',
-    provider: 'StudPal (First-party)',
+    name: 'Cookie Preferences',
+    provider: 'StudPal',
     category: 'Strictly Necessary',
-    storageMechanism: 'Browser localStorage',
+    storageMechanism: 'Browser storage',
     purpose:
-      'Stores your cookie consent choices, consent version, and consent timestamp so optional tracking respects your selection.',
-    duration: 'Persistent until cleared or preferences are withdrawn',
+      'Remembers your cookie consent choices so the website respects whether optional cookies are turned on or off.',
+    duration: 'Until cleared or preferences are changed',
     verifiedInCodebase: true,
   },
   {
     id: 'ga-client-id',
-    name: '_ga / _ga_<container-id>',
-    provider: 'Google Tag Manager (GTM-P4CD2KHR) & Google Analytics 4 (G-DNBGFP9EP6)',
+    name: 'Website Analytics',
+    provider: 'Google Analytics',
     category: 'Analytics',
-    storageMechanism: 'HTTP Cookies (Consent Mode v2 — active unless Analytics is opted out)',
+    storageMechanism: 'Optional cookies',
     purpose:
-      'Measures aggregate website visits, route transitions, scroll milestones, and non-PII CTA or form conversion events using Google Tag Manager (GTM-P4CD2KHR) and Google Analytics 4 (G-DNBGFP9EP6). Advertising signals (ad_storage, ad_user_data, ad_personalization) remain denied.',
-    duration: 'Controlled by Google Analytics defaults; pending final retention confirmation',
+      'Helps us understand aggregate page visits, popular study guides, and overall site performance. Advertising tracking remains off.',
+    duration: 'Managed by your browser and analytics retention settings',
     verifiedInCodebase: true,
   },
   {
     id: 'utm-session-attribution',
-    name: 'studpal_utm_attribution_v1',
-    provider: 'StudPal (First-party)',
+    name: 'Visit Referral',
+    provider: 'StudPal',
     category: 'Analytics',
-    storageMechanism: 'Browser sessionStorage (cleared when tab closes)',
+    storageMechanism: 'Session storage',
     purpose:
-      'Preserves standard campaign UTM parameters (utm_source, utm_medium, utm_campaign, utm_content, utm_term) captured on landing so acquisition attribution is not overwritten by internal navigation. Never stores personal information.',
-    duration: 'Session only (automatically cleared when the browser tab closes)',
+      'Remembers which campaign or link brought you to StudPal during your current visit without storing personal details.',
+    duration: 'Session only (cleared when you close your browser tab)',
     verifiedInCodebase: true,
   },
 ];
@@ -298,14 +294,14 @@ export function getUnresolvedLegalFields(): UnresolvedLegalField[] {
   if (!LEGAL_ENTITY_CONFIG.privacyEmail) {
     missing.push({
       key: 'privacyEmail',
-      label: 'Official Privacy Contact Email (VITE_PRIVACY_EMAIL)',
+      label: 'Official Privacy Contact Email',
       whereUsed: 'Privacy Policy, Cookie Policy',
     });
   }
   if (!LEGAL_ENTITY_CONFIG.legalEmail) {
     missing.push({
       key: 'legalEmail',
-      label: 'Official Legal Contact Email (VITE_LEGAL_EMAIL)',
+      label: 'Official Legal Contact Email',
       whereUsed: 'Terms & Conditions',
     });
   }

@@ -2,11 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, Lock, ShieldCheck, SlidersHorizontal, X } from 'lucide-react';
 import {
-  COOKIE_CONSENT_VERSION,
   EditableConsentChoices,
   useCookieConsent,
 } from '../../utils/cookieConsent';
-import { VERIFIED_WEBSITE_INTEGRATIONS } from '../../config/legalData';
 
 interface ToggleRowProps {
   id: string;
@@ -239,7 +237,7 @@ export function CookieConsentManager() {
                 id="cookie-toggle-necessary"
                 title="Strictly Necessary Cookies"
                 badgeText="Required"
-                description="Essential for core site navigation, form submission security, and remembering your privacy preferences (studpal_cookie_consent_v1). These cannot be switched off."
+                description="Essential for core site navigation, form security, and remembering your privacy preferences. These cannot be switched off."
                 checked
                 locked
               />
@@ -256,12 +254,8 @@ export function CookieConsentManager() {
               <ConsentCategoryRow
                 id="cookie-toggle-analytics"
                 title="Analytics Cookies"
-                badgeText={
-                  VERIFIED_WEBSITE_INTEGRATIONS.googleAnalyticsMeasurementId
-                    ? 'Google Analytics 4'
-                    : 'Optional'
-                }
-                description="Allows StudPal to load Google Analytics 4 to measure aggregate page visits and feature interest. Remains blocked unless enabled."
+                badgeText="Optional"
+                description="Helps StudPal measure aggregate page visits and feature interest so we can improve our study guides and website experience."
                 checked={draft.analytics}
                 onChange={(next) => setDraft((prev) => ({ ...prev, analytics: next }))}
               />
@@ -270,17 +264,17 @@ export function CookieConsentManager() {
                 id="cookie-toggle-marketing"
                 title="Marketing Cookies"
                 badgeText="Not currently active"
-                description="No advertising or marketing tracking pixels are currently deployed on the StudPal website. Keeping this off ensures marketing scripts cannot run."
+                description="No advertising or marketing tracking cookies are currently used on the StudPal website."
                 checked={draft.marketing}
                 onChange={(next) => setDraft((prev) => ({ ...prev, marketing: next }))}
               />
             </div>
 
-            {/* Saved Consent Metadata & Legal Links */}
+            {/* Saved Consent Status & Legal Links */}
             <div className="rounded-2xl bg-[#F5F8FF] border border-[#E8ECF4] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#6B7280]">
               <div className="space-y-0.5">
                 <p className="font-medium text-[#0B0B0F]">
-                  Consent version {consent?.version ?? COOKIE_CONSENT_VERSION}
+                  Your Privacy Preferences
                 </p>
                 <p>
                   {formattedConsentTime

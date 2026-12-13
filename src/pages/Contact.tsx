@@ -764,12 +764,10 @@ export function Contact(_props: ContactProps) {
                       />
                       <div className="space-y-1.5 text-xs text-[#6B7280] leading-relaxed">
                         <p className="text-sm font-semibold text-[#0B0B0F]">
-                          Form validated — submission backend not yet connected
+                          Direct form delivery is temporarily unavailable
                         </p>
                         <p>
-                          Your message was validated locally, but no live backend endpoint is configured yet. To enable direct submissions without exposing credentials, configure{' '}
-                          <code className="text-[#0B0B0F]">VITE_CONTACT_ENDPOINT_URL</code> (for example, a serverless{' '}
-                          <code className="text-[#0B0B0F]">/api/contact</code> handler or verified form endpoint).
+                          Your message looks complete, but direct online submission is unavailable right now. Please try again shortly or reach out using our support contact details.
                         </p>
                         {mailtoDraftHref && (
                           <p className="pt-1">

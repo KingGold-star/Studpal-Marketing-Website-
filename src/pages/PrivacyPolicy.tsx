@@ -4,7 +4,6 @@ import { SlidersHorizontal } from 'lucide-react';
 import {
   LEGAL_ENTITY_CONFIG,
   PRIVACY_POLICY_TOC,
-  VERIFIED_WEBSITE_INTEGRATIONS,
 } from '../config/legalData';
 import {
   LegalConfigField,
@@ -87,7 +86,7 @@ export function PrivacyPolicy() {
               <strong>App release availability notices:</strong> Viewing mobile app release status notices on the website happens locally in your browser without requiring an email signup or registration wall.
             </li>
             <li>
-              <strong>Cookie &amp; consent records:</strong> Your privacy choices are saved locally in your browser&apos;s <code className="text-xs text-[#0B0B0F]">localStorage</code> (<code className="text-xs text-[#0B0B0F]">studpal_cookie_consent_v1</code>) with a consent version and timestamp.
+              <strong>Cookie &amp; consent records:</strong> Your privacy choices are saved locally in your browser so the website remembers your selected cookie settings.
             </li>
             <li>
               <strong>Optional website analytics:</strong> Only if you grant Analytics consent, Google Analytics 4 collects aggregated usage, pageview, and interaction telemetry.
@@ -154,10 +153,10 @@ export function PrivacyPolicy() {
             Exact third-party AI model providers, API data-processing agreements (DPAs), zero-training commitments, and prompt/image retention windows for the StudPal mobile application are pending final backend verification and legal sign-off. StudPal does not claim that third-party AI providers never retain logs unless verified in executed provider agreements.
           </p>
           <p className="mt-2 font-medium text-[#0B0B0F]">
-            Configured mobile AI provider details:{' '}
+            Mobile AI provider details:{' '}
             <span className="font-normal text-[#6B7280]">
               {LEGAL_ENTITY_CONFIG.mobileAppAiProviderDetails ||
-                'Pending configuration in LEGAL_ENTITY_CONFIG.mobileAppAiProviderDetails'}
+                'Pending final confirmation prior to publication'}
             </span>
           </p>
         </LegalReviewCallout>
@@ -373,11 +372,7 @@ export function PrivacyPolicy() {
             </a>
           </li>
           <li>
-            <strong>Google Analytics 4 &amp; Google Fonts</strong> (
-            {VERIFIED_WEBSITE_INTEGRATIONS.googleAnalyticsMeasurementId
-              ? `GA4 ID configured: ${VERIFIED_WEBSITE_INTEGRATIONS.googleAnalyticsMeasurementId}; consent-gated`
-              : 'optional analytics consent-gated'}
-            ) —{' '}
+            <strong>Google Analytics &amp; Google Fonts</strong> (optional website analytics, consent-gated) —{' '}
             <a
               href="https://policies.google.com/privacy"
               target="_blank"

@@ -67,7 +67,7 @@ test('legal navigation, TOCs, verified cookie inventory, and sitemap include all
   assert.equal(TERMS_CONDITIONS_TOC.length, 17);
   assert.equal(COOKIE_POLICY_TOC.length, 10);
 
-  assert.ok(VERIFIED_COOKIE_INVENTORY.some((c) => c.name === 'studpal_cookie_consent_v1'));
+  assert.ok(VERIFIED_COOKIE_INVENTORY.some((c) => c.id === 'consent-storage'));
 
   const sitemap = generateSitemapXml('https://example.org');
   assert.ok(sitemap.includes('https://example.org/privacy-policy'));
@@ -75,3 +75,62 @@ test('legal navigation, TOCs, verified cookie inventory, and sitemap include all
   assert.ok(sitemap.includes('https://example.org/cookie-policy'));
   assert.ok(sitemap.includes('https://example.org/contact'));
 });
+
+test('public legal pages and cookie settings do not expose backend IDs, routes, or env var names', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const root = process.cwd();
+  const files = [
+    'src/pages/CookiePolicy.tsx',
+    'src/pages/PrivacyPolicy.tsx',
+    'src/components/modals/CookieConsentManager.tsx',
+    'src/config/legalData.ts',
+    'src/pages/FAQ.tsx',
+    'src/pages/Contact.tsx',
+  ];
+  const forbiddenPatterns = [
+    /GTM-[A-Z0-9]+/,
+    /G-DNBGFP9EP6/,
+    /xyejebza/,
+    /Measurement ID/,
+    /\/api\/contact/,
+    /VITE_GA_MEASUREMENT_ID/,
+    /VITE_CONTACT_ENDPOINT_URL/,
+    /LEGAL_ENTITY_CONFIG\./,
+  ];
+
+  for (const rel of files) {
+    const content = fs.readFileSync(path.join(root, rel), 'utf8');
+    // For legalData.ts, allow readEnv('VITE_*') calls but forbid leaking IDs/endpoints/VITE labels
+    for (const pattern of forbiddenPatterns) {
+      if (rel === 'src/pages/PrivacyPolicy.tsx' && pattern.source === 'LEGAL_ENTITY_CONFIG\\.') {
+        assert.equal(
+          content.includes('LEGAL_ENTITY_CONFIG.mobileAppAiProviderDetails\''),
+          false,
+          `${rel} must not display internal config symbol text`
+        );
+        continue;
+      }
+      if (rel === 'src/pages/CookiePolicy.tsx' && pattern.source === 'LEGAL_ENTITY_CONFIG\\.') {
+        continue;
+      }
+      if (rel === 'src/config/legalData.ts' && pattern.source === 'LEGAL_ENTITY_CONFIG\\.') {
+        continue;
+      }
+      if (rel === 'src/pages/Contact.tsx' && pattern.source === '\\/api\\/contact') {
+        assert.equal(
+          content.includes('>/api/contact<'),
+          false,
+          `${rel} must not render /api/contact in visible UI copy`
+        );
+        continue;
+      }
+      assert.equal(
+        pattern.test(content),
+        false,
+        `${rel} must not expose ${pattern}`
+      );
+    }
+  }
+});
+
