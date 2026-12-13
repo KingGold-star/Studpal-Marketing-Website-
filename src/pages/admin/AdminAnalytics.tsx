@@ -55,7 +55,7 @@ export function AdminAnalytics() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {(['7d', '28d', '90d'] as const).map((r) => (
             <button
               key={r}
@@ -76,6 +76,7 @@ export function AdminAnalytics() {
             disabled={loading}
             className="p-2 rounded-xl bg-white border border-[#E8ECF4] text-[#525866] hover:text-[#2D62FF] cursor-pointer"
             title="Refresh"
+            aria-label="Refresh GA4 report"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </button>

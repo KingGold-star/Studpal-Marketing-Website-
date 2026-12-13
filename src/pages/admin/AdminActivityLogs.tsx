@@ -16,6 +16,7 @@ export function AdminActivityLogs() {
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [resourceFilter, setResourceFilter] = useState<string>('ALL');
+  const [actionFilter, setActionFilter] = useState<string>('ALL');
 
   const loadInitial = async () => {
     setLoading(true);
@@ -59,10 +60,19 @@ export function AdminActivityLogs() {
     return Array.from(set).sort();
   }, [logs]);
 
+  const actionTypes = useMemo(() => {
+    const set = new Set<string>();
+    for (const log of logs) {
+      if (log.action) set.add(log.action);
+    }
+    return Array.from(set).sort();
+  }, [logs]);
+
   const filteredLogs = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return logs.filter((log) => {
       if (resourceFilter !== 'ALL' && log.resourceType !== resourceFilter) return false;
+      if (actionFilter !== 'ALL' && log.action !== actionFilter) return false;
       if (!q) return true;
       return (
         log.action.toLowerCase().includes(q) ||
@@ -72,7 +82,7 @@ export function AdminActivityLogs() {
         log.resourceType.toLowerCase().includes(q)
       );
     });
-  }, [logs, searchQuery, resourceFilter]);
+  }, [logs, searchQuery, resourceFilter, actionFilter]);
 
   return (
     <div className="space-y-6">
@@ -107,7 +117,7 @@ export function AdminActivityLogs() {
         </div>
       )}
 
-      {/* Search & Resource Filter */}
+      {/* Search & Resource/Action Filters */}
       {logs.length > 0 && (
         <div className="rounded-xl bg-white border border-[#E8ECF4] p-4 flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
@@ -123,6 +133,19 @@ export function AdminActivityLogs() {
               className="w-full pl-9 pr-3.5 py-2 rounded-xl border border-[#E8ECF4] text-sm text-[#0B0B0F] focus:outline-none focus:border-[#2D62FF]"
             />
           </div>
+          <select
+            aria-label="Filter by action"
+            value={actionFilter}
+            onChange={(e) => setActionFilter(e.target.value)}
+            className="px-3 py-2 rounded-xl border border-[#E8ECF4] bg-white text-xs font-semibold text-[#0B0B0F]"
+          >
+            <option value="ALL">All Actions</option>
+            {actionTypes.map((action) => (
+              <option key={action} value={action}>
+                {action}
+              </option>
+            ))}
+          </select>
           <select
             aria-label="Filter by resource type"
             value={resourceFilter}

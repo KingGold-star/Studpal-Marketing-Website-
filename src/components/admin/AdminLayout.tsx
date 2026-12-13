@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import {
   ChevronRight,
   ExternalLink,
+  Inbox,
   Lock,
   LogOut,
   Menu,
@@ -10,7 +11,8 @@ import {
   X,
 } from 'lucide-react';
 import { useFirebaseAuth } from '../../firebase/authContext';
-import { ROLE_LABELS } from '../../firebase/types';
+import { fetchUnreadEnquiriesCount } from '../../firebase/services';
+import { canManageEnquiries, ROLE_LABELS } from '../../firebase/types';
 import { OFFICIAL_ASSETS } from '../../config/site';
 import {
   ADMIN_DASHBOARD_PATH,
@@ -33,6 +35,7 @@ export function AdminLayout() {
   const navigate = useNavigate();
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState<number | null>(null);
 
   const navItems = getAdminNavAccess(role);
   const routeMeta = resolveAdminRouteMeta(location.pathname);
@@ -40,6 +43,20 @@ export function AdminLayout() {
   useEffect(() => {
     setMobileMenuOpen(false);
   }, [location.pathname]);
+
+  useEffect(() => {
+    if (!canManageEnquiries(role)) {
+      setUnreadCount(null);
+      return;
+    }
+    let active = true;
+    void fetchUnreadEnquiriesCount().then((count) => {
+      if (active) setUnreadCount(count);
+    });
+    return () => {
+      active = false;
+    };
+  }, [role, location.pathname]);
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
@@ -273,8 +290,19 @@ export function AdminLayout() {
             </div>
           </div>
 
-          {/* Right: Authenticated Admin Profile + Role + Logout */}
+          {/* Right: Live Unread Inbox + Authenticated Admin Profile + Role + Logout */}
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            {canManageEnquiries(role) && typeof unreadCount === 'number' && unreadCount > 0 && (
+              <Link
+                to="/adminoffice/enquiries"
+                title={`${unreadCount} unread contact ${unreadCount === 1 ? 'enquiry' : 'enquiries'}`}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-[#2D62FF]/25 bg-[#F5F8FF] text-xs font-semibold text-[#2D62FF] hover:bg-[#2D62FF] hover:text-white transition-colors"
+              >
+                <Inbox className="w-3.5 h-3.5" aria-hidden="true" />
+                <span className="tabular-nums">{unreadCount}</span>
+                <span className="hidden sm:inline">unread</span>
+              </Link>
+            )}
             {adminProfile && (
               <Link
                 to="/adminoffice/profile"

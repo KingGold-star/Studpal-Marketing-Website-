@@ -23,6 +23,7 @@ import {
   type AdminStatus,
   type AdminUserRecord,
 } from '../../firebase/types';
+import { firebaseProjectMeta } from '../../firebase/config';
 import { formatFirebaseError } from '../../firebase/errorHandling';
 import { useAdminNoIndexMeta } from '../../components/admin/AdminGuard';
 
@@ -113,9 +114,15 @@ export function AdminUsers() {
     setNotice(null);
 
     const targetUid = uid.trim();
-    if (targetUid === actor.uid && (role !== 'super_admin' || status !== 'active')) {
-      setError('You cannot suspend or demote your own active Super Admin session.');
-      return;
+    if (targetUid === actor.uid) {
+      if (role !== 'super_admin' || status !== 'active') {
+        setError('You cannot suspend or demote your own active Super Admin session.');
+        return;
+      }
+      if (email.trim().toLowerCase() !== actor.email.toLowerCase()) {
+        setError('You cannot change the email address of your own active Super Admin session.');
+        return;
+      }
     }
 
     setSaving(true);
@@ -166,7 +173,12 @@ export function AdminUsers() {
     }
   };
 
+  const bootstrapOwnerEmail = firebaseProjectMeta.bootstrapSuperAdminEmail.toLowerCase();
   const isEditingSelf = Boolean(editingUid && editingUid === actor?.uid);
+  const isEditingPrimaryOwner = Boolean(
+    editingUid && email.trim().toLowerCase() === bootstrapOwnerEmail
+  );
+  const lockRoleAndStatus = isEditingSelf || isEditingPrimaryOwner;
 
   return (
     <div className="space-y-6">
@@ -266,10 +278,11 @@ export function AdminUsers() {
               id="admin-email"
               type="email"
               required
+              disabled={isEditingSelf}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="editor@studpal.app"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8ECF4] text-sm"
+              placeholder="editor@yourdomain.com"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8ECF4] text-sm disabled:bg-[#F7F9FC] disabled:text-[#8F95A5]"
             />
           </div>
 
@@ -297,7 +310,7 @@ export function AdminUsers() {
               <select
                 id="admin-role"
                 value={role}
-                disabled={isEditingSelf}
+                disabled={lockRoleAndStatus}
                 onChange={(e) => setRole(e.target.value as AdminRole)}
                 className="w-full px-3 py-2.5 rounded-xl border border-[#E8ECF4] bg-white text-xs font-semibold text-[#0B0B0F] disabled:bg-[#F7F9FC] disabled:text-[#8F95A5]"
               >
@@ -314,7 +327,7 @@ export function AdminUsers() {
               <select
                 id="admin-status"
                 value={status}
-                disabled={isEditingSelf}
+                disabled={lockRoleAndStatus}
                 onChange={(e) => setStatus(e.target.value as AdminStatus)}
                 className="w-full px-3 py-2.5 rounded-xl border border-[#E8ECF4] bg-white text-xs font-semibold text-[#0B0B0F] disabled:bg-[#F7F9FC] disabled:text-[#8F95A5]"
               >
@@ -324,9 +337,11 @@ export function AdminUsers() {
             </div>
           </div>
 
-          {isEditingSelf && (
+          {lockRoleAndStatus && (
             <p className="text-[11px] text-[#8F95A5]">
-              Role and status are locked on your own active session to prevent accidental lockout.
+              {isEditingSelf
+                ? 'Email, role, and status are locked on your own active session to prevent accidental lockout.'
+                : `Role and active status are locked for primary Super Admin (${firebaseProjectMeta.bootstrapSuperAdminEmail}).`}
             </p>
           )}
 
@@ -381,6 +396,8 @@ export function AdminUsers() {
                 <tbody className="divide-y divide-[#E8ECF4]">
                   {users.map((member) => {
                     const isSelf = member.uid === actor?.uid;
+                    const isPrimaryOwner =
+                      member.email.trim().toLowerCase() === bootstrapOwnerEmail;
                     const confirming = confirmDeleteUid === member.uid;
                     return (
                       <tr key={member.uid} className="hover:bg-[#FAFBFE]">
@@ -389,6 +406,11 @@ export function AdminUsers() {
                             {member.displayName}{' '}
                             {isSelf && (
                               <span className="text-xs font-medium text-[#2D62FF]">(You)</span>
+                            )}
+                            {isPrimaryOwner && (
+                              <span className="text-xs font-medium text-[#16A34A]">
+                                {isSelf ? ' · Primary Owner' : '(Primary Owner)'}
+                              </span>
                             )}
                           </p>
                           <p className="text-xs text-[#525866]">{member.email}</p>
@@ -437,7 +459,7 @@ export function AdminUsers() {
                                 <Pencil className="w-3 h-3" aria-hidden="true" />
                                 <span>Edit</span>
                               </button>
-                              {!isSelf && (
+                              {!isSelf && !isPrimaryOwner && (
                                 <button
                                   type="button"
                                   disabled={busyUid === member.uid}

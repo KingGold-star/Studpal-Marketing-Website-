@@ -46,6 +46,7 @@ function formatShortDate(iso: string | null): string {
 
 function getStatusTone(status: BlogPostStatus): string {
   if (status === 'Published') return 'text-[#16A34A]';
+  if (status === 'Scheduled') return 'text-[#2D62FF]';
   if (status === 'Draft') return 'text-[#D97706]';
   return 'text-[#8F95A5]';
 }
@@ -66,6 +67,10 @@ export function AdminBlogs() {
   );
 
   const staticArticles = useMemo(() => getPublishedArticles(), []);
+  const staticSlugSet = useMemo(
+    () => new Set(staticArticles.map((article) => article.slug)),
+    [staticArticles]
+  );
   const [firestorePosts, setFirestorePosts] = useState<FirestoreBlogPost[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -101,14 +106,16 @@ export function AdminBlogs() {
 
   const counts = useMemo(() => {
     let published = 0;
+    let scheduled = 0;
     let draft = 0;
     let archived = 0;
     for (const post of posts) {
       if (post.status === 'Published') published += 1;
+      else if (post.status === 'Scheduled') scheduled += 1;
       else if (post.status === 'Draft') draft += 1;
       else archived += 1;
     }
-    return { total: posts.length, published, draft, archived };
+    return { total: posts.length, published, scheduled, draft, archived };
   }, [posts]);
 
   const categoriesPresent = useMemo(() => {
@@ -254,10 +261,11 @@ export function AdminBlogs() {
       </div>
 
       {/* Live Blog Counts Strip */}
-      <section className="grid grid-cols-2 lg:grid-cols-4 gap-4" aria-label="Blog counts">
+      <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4" aria-label="Blog counts">
         {[
           { label: 'Total Articles', value: counts.total, tone: 'text-[#0B0B0F]' },
           { label: 'Published', value: counts.published, tone: 'text-[#16A34A]' },
+          { label: 'Scheduled', value: counts.scheduled, tone: 'text-[#2D62FF]' },
           { label: 'Drafts', value: counts.draft, tone: 'text-[#D97706]' },
           { label: 'Archived', value: counts.archived, tone: 'text-[#8F95A5]' },
         ].map((metric) => (
@@ -315,6 +323,7 @@ export function AdminBlogs() {
           >
             <option value="ALL">All Statuses</option>
             <option value="Published">Published</option>
+            <option value="Scheduled">Scheduled</option>
             <option value="Draft">Draft</option>
             <option value="Archived">Archived</option>
           </select>
@@ -392,7 +401,8 @@ export function AdminBlogs() {
                             {post.title}
                           </Link>
                           <p className="text-[11px] font-mono text-[#8F95A5] truncate mt-0.5">
-                            /blog/{post.slug} · {post.readingTime}
+                            /blog/{post.slug} · {post.readingTime} ·{' '}
+                            {isFirestorePost ? 'CMS' : 'Built-in'}
                           </p>
                         </td>
                         <td className="px-4 py-3.5 text-xs text-[#525866] whitespace-nowrap">
@@ -402,6 +412,21 @@ export function AdminBlogs() {
                           <span className={`text-xs font-semibold ${getStatusTone(post.status)}`}>
                             {post.status}
                           </span>
+                          {post.status === 'Scheduled' && post.scheduledAt && (
+                            <span className="block text-[11px] font-mono text-[#525866]">
+                              {new Date(post.scheduledAt).toLocaleString()}
+                            </span>
+                          )}
+                          {isFirestorePost &&
+                            post.status !== 'Published' &&
+                            staticSlugSet.has(post.slug) && (
+                              <span
+                                className="block text-[10px] text-amber-700 font-medium"
+                                title="A built-in article with this slug remains visible publicly"
+                              >
+                                Built-in fallback live
+                              </span>
+                            )}
                         </td>
                         <td className="px-4 py-3.5 text-xs font-mono text-[#8F95A5] whitespace-nowrap tabular-nums">
                           {formatShortDate(post.updatedAt || post.publishedAt || post.createdAt)}

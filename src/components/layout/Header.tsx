@@ -68,7 +68,7 @@ export function Header(_props: HeaderProps) {
           </Link>
 
           {/* Zone 2: Primary route navigation links */}
-          <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-4 lg:gap-7">
+          <nav aria-label="Primary navigation" className="hidden lg:flex items-center gap-6 xl:gap-7">
             {[...NAVIGATION_ITEMS.filter((item) => item.id !== 'home'), CONTACT_NAV_ITEM].map((item) => (
               <NavLink
                 key={item.id}
@@ -86,7 +86,7 @@ export function Header(_props: HeaderProps) {
                     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF] rounded-sm',
                     isActive
                       ? 'text-[#2D62FF] after:absolute after:bottom-0 after:left-0 after:right-0 after:h-0.5 after:bg-[#2D62FF] after:rounded-full'
-                      : 'text-[#6B7280] hover:text-[#0B0B0F]',
+                      : 'text-[#525866] hover:text-[#0B0B0F]',
                   ].join(' ')
                 }
               >
@@ -95,7 +95,7 @@ export function Header(_props: HeaderProps) {
             ))}
           </nav>
 
-          {/* Zone 3: State-aware Store CTAs (+ mobile toggle on small viewports) */}
+          {/* Zone 3: State-aware Store CTAs (+ mobile/tablet toggle below lg) */}
           <div className="flex items-center gap-2 shrink-0">
             <div className="hidden sm:inline-flex">
               <AndroidDownloadButton
@@ -118,7 +118,7 @@ export function Header(_props: HeaderProps) {
               aria-expanded={mobileMenuOpen}
               aria-controls="mobile-navigation-drawer"
               aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-              className="inline-flex md:hidden items-center justify-center w-10 h-10 rounded-xl text-[#0B0B0F] hover:text-[#2D62FF] hover:bg-[#F5F8FF] hover:border-[#2D62FF]/35 border border-[#E8ECF4] studpal-btn-hover studpal-btn-hover-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF] cursor-pointer"
+              className="inline-flex lg:hidden items-center justify-center w-10 h-10 rounded-xl text-[#0B0B0F] hover:text-[#2D62FF] hover:bg-[#F5F8FF] hover:border-[#2D62FF]/35 border border-[#E8ECF4] studpal-btn-hover studpal-btn-hover-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF] cursor-pointer"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -130,7 +130,7 @@ export function Header(_props: HeaderProps) {
       {mobileMenuOpen && (
         <div
           id="mobile-navigation-drawer"
-          className="md:hidden bg-[#FFFFFF] border-b border-[#E8ECF4] shadow-lg"
+          className="lg:hidden bg-[#FFFFFF] border-b border-[#E8ECF4] shadow-lg"
         >
           <Container className="py-5">
             <nav aria-label="Mobile navigation" className="flex flex-col gap-1">

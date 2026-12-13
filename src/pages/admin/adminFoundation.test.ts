@@ -15,7 +15,7 @@ import {
   sanitizeAdminRedirect,
 } from '../../components/admin/adminAuthPolicy';
 
-test('Admin sidebar defines all 11 official /adminoffice modules in required order', () => {
+test('Admin sidebar defines all 12 official /adminoffice modules in required order', () => {
   const labels = ADMIN_NAV_ITEMS.map((item) => item.label);
   const paths = ADMIN_NAV_ITEMS.map((item) => item.to);
 
@@ -26,6 +26,7 @@ test('Admin sidebar defines all 11 official /adminoffice modules in required ord
     'SEO',
     'Structured Data',
     'Enquiries',
+    'Leads',
     'Analytics',
     'Media Library',
     'Website Settings',
@@ -40,6 +41,7 @@ test('Admin sidebar defines all 11 official /adminoffice modules in required ord
     '/adminoffice/seo',
     '/adminoffice/structured-data',
     '/adminoffice/enquiries',
+    '/adminoffice/leads',
     '/adminoffice/analytics',
     '/adminoffice/media',
     '/adminoffice/settings',
@@ -96,6 +98,14 @@ test('resolveAdminRouteMeta resolves title and breadcrumbs for every /adminoffic
     ],
   });
 
+  assert.deepEqual(resolveAdminRouteMeta('/adminoffice/leads'), {
+    title: 'Leads Management',
+    breadcrumbs: [
+      { label: 'Admin Office', to: '/adminoffice/dashboard' },
+      { label: 'Leads Management' },
+    ],
+  });
+
   assert.deepEqual(resolveAdminRouteMeta('/adminoffice/users'), {
     title: 'Administrators',
     breadcrumbs: [
@@ -134,6 +144,7 @@ test('resolveLegacyAdminRedirect maps legacy /admin paths cleanly to /adminoffic
     '/adminoffice/blog/edit/post_42'
   );
   assert.equal(resolveLegacyAdminRedirect('/admin/categories'), '/adminoffice/categories');
+  assert.equal(resolveLegacyAdminRedirect('/admin/leads'), '/adminoffice/leads');
   assert.equal(resolveLegacyAdminRedirect('/admin/activity-logs'), '/adminoffice/activity');
   assert.equal(resolveLegacyAdminRedirect('/admin/activity'), '/adminoffice/activity');
   assert.equal(resolveLegacyAdminRedirect('/admin/users'), '/adminoffice/users');
@@ -155,6 +166,7 @@ test('getAdminNavAccess enforces RBAC visibility for super_admin, content_manage
   assert.equal(contentNav.media, true);
   assert.equal(contentNav.analytics, true);
   assert.equal(contentNav.activity, true);
+  assert.equal(contentNav.leads, false);
   assert.equal(contentNav.enquiries, false);
   assert.equal(contentNav.settings, false);
   assert.equal(contentNav.users, false);
@@ -163,6 +175,7 @@ test('getAdminNavAccess enforces RBAC visibility for super_admin, content_manage
     getAdminNavAccess('support_manager').map((item) => [item.id, item.permitted])
   );
   assert.equal(supportNav.dashboard, true);
+  assert.equal(supportNav.leads, true);
   assert.equal(supportNav.enquiries, true);
   assert.equal(supportNav.analytics, true);
   assert.equal(supportNav.activity, true);
@@ -407,18 +420,18 @@ test('sanitizeAdminRedirect confines post-login redirects strictly to /adminoffi
 test('resolveFirebaseAuthDomain uses same-origin Vercel auth proxy on studpalapp.vercel.app', async () => {
   const { resolveFirebaseAuthDomain } = await import('../../firebase/firestoreClient');
   assert.equal(
-    resolveFirebaseAuthDomain('', 'studpalapp.vercel.app', 'prefab-kit-r8p5g.firebaseapp.com'),
+    resolveFirebaseAuthDomain('', 'studpalapp.vercel.app', 'gen-lang-client-0872216871.firebaseapp.com'),
     'studpalapp.vercel.app'
   );
   assert.equal(
-    resolveFirebaseAuthDomain('', 'localhost:3000', 'prefab-kit-r8p5g.firebaseapp.com'),
-    'prefab-kit-r8p5g.firebaseapp.com'
+    resolveFirebaseAuthDomain('', 'localhost:3000', 'gen-lang-client-0872216871.firebaseapp.com'),
+    'gen-lang-client-0872216871.firebaseapp.com'
   );
   assert.equal(
     resolveFirebaseAuthDomain(
       'custom.example.com',
       'studpalapp.vercel.app',
-      'prefab-kit-r8p5g.firebaseapp.com'
+      'gen-lang-client-0872216871.firebaseapp.com'
     ),
     'custom.example.com'
   );
@@ -427,13 +440,13 @@ test('resolveFirebaseAuthDomain uses same-origin Vercel auth proxy on studpalapp
 test('extractVerificationCode parses oobCode from full Firebase verification links, wrapped links, and raw codes', () => {
   assert.equal(
     extractVerificationCode(
-      'https://prefab-kit-r8p5g.firebaseapp.com/__/auth/action?mode=verifyEmail&oobCode=AbCdEf1234567890_xyz&apiKey=AIzaTest'
+      'https://gen-lang-client-0872216871.firebaseapp.com/__/auth/action?mode=verifyEmail&oobCode=AbCdEf1234567890_xyz&apiKey=AIzaTest'
     ),
     'AbCdEf1234567890_xyz'
   );
   assert.equal(
     extractVerificationCode(
-      'https://click.mail.example/?url=https%3A%2F%2Fprefab-kit-r8p5g.firebaseapp.com%2F__%2Fauth%2Faction%3Fmode%3DverifyEmail%26oobCode%3DWrappedCode_987654321'
+      'https://click.mail.example/?url=https%3A%2F%2Fgen-lang-client-0872216871.firebaseapp.com%2F__%2Fauth%2Faction%3Fmode%3DverifyEmail%26oobCode%3DWrappedCode_987654321'
     ),
     'WrappedCode_987654321'
   );
@@ -443,4 +456,35 @@ test('extractVerificationCode parses oobCode from full Firebase verification lin
   );
   assert.equal(extractVerificationCode(''), null);
   assert.equal(extractVerificationCode('not a valid link'), null);
+});
+
+test('Admin modules contain no unpurchased studpal.app strings and enforce Super Admin enquiry & self-email safety', () => {
+  const root = process.cwd();
+  const checkedAdminFiles = [
+    'src/pages/admin/AdminStructuredData.tsx',
+    'src/pages/admin/AdminSeo.tsx',
+    'src/pages/admin/AdminSettings.tsx',
+    'src/pages/admin/AdminEnquiries.tsx',
+    'src/pages/admin/AdminLeads.tsx',
+    'src/pages/admin/AdminUsers.tsx',
+  ];
+
+  for (const relPath of checkedAdminFiles) {
+    const src = fs.readFileSync(path.join(root, relPath), 'utf8');
+    assert.equal(
+      src.includes('studpal.app'),
+      false,
+      `${relPath} must not contain unpurchased studpal.app URLs or placeholders`
+    );
+  }
+
+  const enquiriesSource = fs.readFileSync(
+    path.join(root, 'src/pages/admin/AdminEnquiries.tsx'),
+    'utf8'
+  );
+  assert.match(enquiriesSource, /selected\.status === 'Archived' && role !== 'super_admin'/);
+
+  const usersSource = fs.readFileSync(path.join(root, 'src/pages/admin/AdminUsers.tsx'), 'utf8');
+  assert.match(usersSource, /disabled=\{isEditingSelf\}/);
+  assert.match(usersSource, /actor\.email\.toLowerCase\(\)/);
 });

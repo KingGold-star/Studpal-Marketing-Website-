@@ -15,6 +15,7 @@ const AdminCategories = lazy(() => import('./AdminCategories'));
 const AdminSeo = lazy(() => import('./AdminSeo'));
 const AdminStructuredData = lazy(() => import('./AdminStructuredData'));
 const AdminEnquiries = lazy(() => import('./AdminEnquiries'));
+const AdminLeads = lazy(() => import('./AdminLeads'));
 const AdminMedia = lazy(() => import('./AdminMedia'));
 const AdminAnalytics = lazy(() => import('./AdminAnalytics'));
 const AdminSettings = lazy(() => import('./AdminSettings'));
@@ -106,6 +107,14 @@ export function AdminRoutes() {
                 element={
                   <AdminGuard allowedRoles={['super_admin', 'support_manager']}>
                     <AdminEnquiries />
+                  </AdminGuard>
+                }
+              />
+              <Route
+                path="leads"
+                element={
+                  <AdminGuard allowedRoles={['super_admin', 'support_manager']}>
+                    <AdminLeads />
                   </AdminGuard>
                 }
               />

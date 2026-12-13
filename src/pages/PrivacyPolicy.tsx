@@ -223,7 +223,7 @@ export function PrivacyPolicy() {
           </li>
           <li>
             <strong>Typography delivery (Verified on website):</strong>{' '}
-            <strong>Google Fonts</strong> serves the Inter font stylesheet and font files requested by your browser.
+            <strong>Google Fonts</strong> serves the Plus Jakarta Sans, Bricolage Grotesque, and JetBrains Mono font stylesheets and font files requested by your browser.
           </li>
           <li>
             <strong>Cloud hosting, authentication, database &amp; AI subprocessors (Mobile App &amp; Production Stack):</strong>{' '}

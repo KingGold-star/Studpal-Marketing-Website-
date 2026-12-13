@@ -23,7 +23,7 @@ import {
   ref as storageRef,
   uploadBytes,
 } from 'firebase/storage';
-import { db, storage } from './config';
+import { auth, db, firebaseProjectMeta, storage } from './config';
 import { formatFirebaseError, handleFirestoreError, OperationType } from './errorHandling';
 import type {
   ActivityLogRecord,
@@ -37,6 +37,10 @@ import type {
   EnquiryStatus,
   FirestoreBlogCategory,
   FirestoreBlogPost,
+  LeadNoteRecord,
+  LeadRecord,
+  LeadSource,
+  LeadStatus,
   MediaAssetRecord,
   PageSeoRecord,
   SiteSettingsRecord,
@@ -47,6 +51,8 @@ import {
   slugifyTitle,
   validateBlogPostInput,
   validateContactEnquiryInput,
+  validateLeadInput,
+  validateLeadNoteInput,
   validateMediaFile,
   validatePageSeoInput,
   validateSiteSettingsInput,
@@ -99,7 +105,7 @@ export async function recordActivityLog(
   try {
     await setDoc(doc(db, 'activityLogs', logId), {
       adminUid: actor.uid,
-      adminEmail: actor.email,
+      adminEmail: (auth.currentUser?.email || actor.email).trim(),
       action: action.trim().slice(0, 80),
       resourceType: resourceType.trim().slice(0, 60),
       resourceId: resourceId.trim().slice(0, 140) || 'global',
@@ -171,36 +177,73 @@ export interface DashboardSummaryErrors {
   blogs?: string;
   categories?: string;
   enquiries?: string;
+  leads?: string;
+  analytics?: string;
   logs?: string;
 }
 
 export interface DashboardSummaryCounts {
   totalBlogs: number | null;
   publishedBlogs: number | null;
+  scheduledBlogs: number | null;
   draftBlogs: number | null;
   totalCategories: number | null;
   totalPagesConfigured: number | null;
   totalMedia: number | null;
   totalEnquiries: number | null;
   newEnquiries: number | null;
+  unreadEnquiries: number | null;
+  totalLeads: number | null;
+  newLeads: number | null;
+  analyticsRange: AnalyticsRange;
+  latestAnalytics: AnalyticsSnapshotRecord | null;
   recentBlogs: FirestoreBlogPost[];
   recentEnquiries: ContactEnquiryRecord[];
+  recentLeads: LeadRecord[];
   recentLogs: ActivityLogRecord[];
   errors: DashboardSummaryErrors;
 }
 
-export async function fetchDashboardSummary(role: AdminRole): Promise<DashboardSummaryCounts> {
+export async function fetchUnreadEnquiriesCount(): Promise<number | null> {
+  try {
+    const snap = await getCountFromServer(
+      query(collection(db, 'contactEnquiries'), where('isRead', '==', false))
+    );
+    return snap.data().count;
+  } catch {
+    try {
+      const snap = await getCountFromServer(
+        query(collection(db, 'contactEnquiries'), where('status', '==', 'New'))
+      );
+      return snap.data().count;
+    } catch {
+      return null;
+    }
+  }
+}
+
+export async function fetchDashboardSummary(
+  role: AdminRole,
+  analyticsRange: AnalyticsRange = '28d'
+): Promise<DashboardSummaryCounts> {
   const result: DashboardSummaryCounts = {
     totalBlogs: null,
     publishedBlogs: null,
+    scheduledBlogs: null,
     draftBlogs: null,
     totalCategories: null,
     totalPagesConfigured: null,
     totalMedia: null,
     totalEnquiries: null,
     newEnquiries: null,
+    unreadEnquiries: null,
+    totalLeads: null,
+    newLeads: null,
+    analyticsRange,
+    latestAnalytics: null,
     recentBlogs: [],
     recentEnquiries: [],
+    recentLeads: [],
     recentLogs: [],
     errors: {},
   };
@@ -220,6 +263,16 @@ export async function fetchDashboardSummary(role: AdminRole): Promise<DashboardS
         result.errors.categories = formatFirebaseError(
           err,
           'Unable to read blog categories from Firestore.'
+        );
+      }),
+    listAnalyticsSnapshots(analyticsRange)
+      .then((snapshots) => {
+        result.latestAnalytics = snapshots[0] ?? null;
+      })
+      .catch((err) => {
+        result.errors.analytics = formatFirebaseError(
+          err,
+          'Unable to read GA4 analytics snapshots.'
         );
       })
   );
@@ -244,6 +297,15 @@ export async function fetchDashboardSummary(role: AdminRole): Promise<DashboardS
           result.errors.blogs =
             result.errors.blogs ||
             formatFirebaseError(err, 'Unable to read published blog count.');
+        }),
+      getCountFromServer(query(collection(db, 'blogs'), where('status', '==', 'Scheduled')))
+        .then((s) => {
+          result.scheduledBlogs = s.data().count;
+        })
+        .catch((err) => {
+          result.errors.blogs =
+            result.errors.blogs ||
+            formatFirebaseError(err, 'Unable to read scheduled blog count.');
         }),
       getCountFromServer(query(collection(db, 'blogs'), where('status', '==', 'Draft')))
         .then((s) => {
@@ -304,6 +366,9 @@ export async function fetchDashboardSummary(role: AdminRole): Promise<DashboardS
             result.errors.enquiries ||
             formatFirebaseError(err, 'Unable to read new contact enquiry count.');
         }),
+      fetchUnreadEnquiriesCount().then((count) => {
+        result.unreadEnquiries = count;
+      }),
       listAdminEnquiries({ pageSize: 5 })
         .then((res) => {
           result.recentEnquiries = res.items;
@@ -312,6 +377,38 @@ export async function fetchDashboardSummary(role: AdminRole): Promise<DashboardS
           result.errors.enquiries =
             result.errors.enquiries ||
             formatFirebaseError(err, 'Unable to load recent contact enquiries.');
+        }),
+      getCountFromServer(collection(db, 'leads'))
+        .then((s) => {
+          result.totalLeads = s.data().count;
+        })
+        .catch((err) => {
+          result.errors.leads = formatFirebaseError(err, 'Unable to read leads metrics.', 'leads');
+        }),
+      getCountFromServer(query(collection(db, 'leads'), where('status', '==', 'New')))
+        .then((s) => {
+          result.newLeads = s.data().count;
+        })
+        .catch((err) => {
+          result.errors.leads =
+            result.errors.leads ||
+            formatFirebaseError(err, 'Unable to read new leads count.', 'leads');
+        }),
+      getDocs(query(collection(db, 'leads'), limit(25)))
+        .then((snap) => {
+          result.recentLeads = snap.docs
+            .map((d) => mapLeadDoc(d.id, d.data()))
+            .sort((a, b) => {
+              const aTime = Date.parse(a.updatedAt || a.createdAt || '') || 0;
+              const bTime = Date.parse(b.updatedAt || b.createdAt || '') || 0;
+              return bTime - aTime;
+            })
+            .slice(0, 5);
+        })
+        .catch((err) => {
+          result.errors.leads =
+            result.errors.leads ||
+            formatFirebaseError(err, 'Unable to load recent leads.', 'leads');
         })
     );
   }
@@ -404,6 +501,7 @@ export interface SaveBlogPostInput {
   categorySlug: string;
   tags: string[];
   status: BlogPostStatus;
+  scheduledAt?: string | null;
   seoTitle: string;
   seoDescription: string;
   canonicalUrl: string;
@@ -419,6 +517,8 @@ export async function createBlogPost(
 ): Promise<FirestoreBlogPost> {
   const normalizedTags = normalizeTags(input.tags);
   const cleanSlug = slugifyTitle(input.slug || input.title);
+  const scheduledAtIso =
+    input.status === 'Scheduled' && input.scheduledAt ? input.scheduledAt.trim() : null;
   const prepared = {
     ...input,
     title: input.title.trim(),
@@ -431,6 +531,7 @@ export async function createBlogPost(
     category: input.category.trim(),
     categorySlug: slugifyTitle(input.categorySlug || input.category),
     tags: normalizedTags,
+    scheduledAt: scheduledAtIso,
     seoTitle: input.seoTitle.trim(),
     seoDescription: input.seoDescription.trim(),
     canonicalUrl: input.canonicalUrl.trim(),
@@ -451,10 +552,15 @@ export async function createBlogPost(
 
   const blogId = createSafeDocId('post');
   const readingTime = calculateReadingTime(prepared.content);
+  const scheduledTimestamp =
+    prepared.status === 'Scheduled' && scheduledAtIso
+      ? Timestamp.fromDate(new Date(scheduledAtIso))
+      : null;
 
   const payload = {
     ...prepared,
     readingTime,
+    scheduledAt: scheduledTimestamp,
     publishedAt: prepared.status === 'Published' ? serverTimestamp() : null,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
@@ -465,9 +571,15 @@ export async function createBlogPost(
   try {
     await setDoc(doc(db, 'blogs', blogId), payload);
     invalidatePublicCache('public:blog');
+    const createAction =
+      prepared.status === 'Published'
+        ? 'blog_publish'
+        : prepared.status === 'Scheduled'
+          ? 'blog_schedule'
+          : 'blog_create';
     await recordActivityLog(
       actor,
-      prepared.status === 'Published' ? 'blog_publish' : 'blog_create',
+      createAction,
       'blog',
       blogId,
       `Created ${prepared.status.toLowerCase()} blog post "${prepared.title}" (/${prepared.slug})`
@@ -487,6 +599,8 @@ export async function updateBlogPost(
 ): Promise<FirestoreBlogPost> {
   const normalizedTags = normalizeTags(input.tags);
   const cleanSlug = slugifyTitle(input.slug || input.title);
+  const scheduledAtIso =
+    input.status === 'Scheduled' && input.scheduledAt ? input.scheduledAt.trim() : null;
   const prepared = {
     ...input,
     title: input.title.trim(),
@@ -499,6 +613,7 @@ export async function updateBlogPost(
     category: input.category.trim(),
     categorySlug: slugifyTitle(input.categorySlug || input.category),
     tags: normalizedTags,
+    scheduledAt: scheduledAtIso,
     seoTitle: input.seoTitle.trim(),
     seoDescription: input.seoDescription.trim(),
     canonicalUrl: input.canonicalUrl.trim(),
@@ -526,10 +641,15 @@ export async function updateBlogPost(
         ? Timestamp.fromDate(new Date(existingPost.publishedAt))
         : serverTimestamp()
       : null;
+  const scheduledTimestamp =
+    prepared.status === 'Scheduled' && scheduledAtIso
+      ? Timestamp.fromDate(new Date(scheduledAtIso))
+      : null;
 
   const updatePayload = {
     ...prepared,
     readingTime,
+    scheduledAt: scheduledTimestamp,
     publishedAt: publishedAtUpdate,
     updatedAt: serverTimestamp(),
     updatedBy: actor.uid,
@@ -800,6 +920,8 @@ export async function saveSiteSettings(
     contactEmail: input.contactEmail.trim(),
     supportEmail: input.supportEmail.trim(),
     maintenanceMode: Boolean(input.maintenanceMode),
+    defaultBlogAuthor: (input.defaultBlogAuthor || 'StudPal Editorial Team').trim().slice(0, 120),
+    enquiryNotificationsEnabled: Boolean(input.enquiryNotificationsEnabled),
   };
 
   const validation = validateSiteSettingsInput(prepared);
@@ -858,6 +980,7 @@ function mapEnquiryDoc(id: string, data: DocumentData): ContactEnquiryRecord {
     enquiryType: String(data.enquiryType || ''),
     status,
     assignedTo: String(data.assignedTo || ''),
+    isRead: typeof data.isRead === 'boolean' ? data.isRead : status !== 'New',
     createdAt: toIso(data.createdAt),
     updatedAt: toIso(data.updatedAt),
   };
@@ -908,6 +1031,7 @@ export async function updateEnquiryStatus(
     await updateDoc(doc(db, 'contactEnquiries', enquiryId), {
       status,
       assignedTo: assignedTo.trim().slice(0, 128),
+      ...(status !== 'New' ? { isRead: true } : {}),
       updatedAt: serverTimestamp(),
     });
     await recordActivityLog(
@@ -916,6 +1040,28 @@ export async function updateEnquiryStatus(
       'contactEnquiry',
       enquiryId,
       `Set enquiry status to "${status}"${assignedTo ? ` (assigned: ${assignedTo})` : ''}`
+    );
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `contactEnquiries/${enquiryId}`);
+  }
+}
+
+export async function markEnquiryRead(
+  enquiryId: string,
+  isRead: boolean,
+  actor: AdminActor
+): Promise<void> {
+  try {
+    await updateDoc(doc(db, 'contactEnquiries', enquiryId), {
+      isRead,
+      updatedAt: serverTimestamp(),
+    });
+    await recordActivityLog(
+      actor,
+      isRead ? 'enquiry_mark_read' : 'enquiry_mark_unread',
+      'contactEnquiry',
+      enquiryId,
+      `Marked contact enquiry as ${isRead ? 'read' : 'unread'}`
     );
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `contactEnquiries/${enquiryId}`);
@@ -935,6 +1081,333 @@ export async function deleteEnquiry(enquiryId: string, actor: AdminActor): Promi
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, `contactEnquiries/${enquiryId}`);
   }
+}
+
+// ============================================================================
+// Leads CRM Management & Follow-Up Notes (Support Manager & Super Admin)
+// ============================================================================
+
+function mapLeadDoc(id: string, data: DocumentData): LeadRecord {
+  const status: LeadStatus =
+    data.status === 'Contacted' ||
+    data.status === 'Qualified' ||
+    data.status === 'In discussion' ||
+    data.status === 'Converted' ||
+    data.status === 'Closed'
+      ? data.status
+      : 'New';
+
+  const leadSource: LeadSource =
+    data.leadSource === 'Contact Form' ||
+    data.leadSource === 'Website CTA' ||
+    data.leadSource === 'Partnership' ||
+    data.leadSource === 'Organic Search' ||
+    data.leadSource === 'Referral' ||
+    data.leadSource === 'Other'
+      ? data.leadSource
+      : 'Manual';
+
+  return {
+    id,
+    name: String(data.name || ''),
+    email: String(data.email || ''),
+    organisation: String(data.organisation || ''),
+    leadSource,
+    enquiryType: String(data.enquiryType || ''),
+    notes: String(data.notes || ''),
+    status,
+    sourceEnquiryId: String(data.sourceEnquiryId || ''),
+    assignedTo: String(data.assignedTo || ''),
+    createdBy: String(data.createdBy || ''),
+    updatedBy: String(data.updatedBy || ''),
+    createdAt: toIso(data.createdAt),
+    updatedAt: toIso(data.updatedAt),
+  };
+}
+
+function mapLeadNoteDoc(id: string, data: DocumentData): LeadNoteRecord {
+  return {
+    id,
+    leadId: String(data.leadId || ''),
+    note: String(data.note || ''),
+    authorUid: String(data.authorUid || ''),
+    authorEmail: String(data.authorEmail || ''),
+    authorName: String(data.authorName || 'Administrator'),
+    createdAt: toIso(data.createdAt),
+  };
+}
+
+export interface SaveLeadInput {
+  name: string;
+  email: string;
+  organisation?: string;
+  leadSource: LeadSource;
+  enquiryType?: string;
+  notes?: string;
+  status: LeadStatus;
+  sourceEnquiryId?: string;
+  assignedTo?: string;
+}
+
+export async function listAdminLeads(pageSize = 200): Promise<LeadRecord[]> {
+  try {
+    const snap = await getDocs(
+      query(collection(db, 'leads'), limit(Math.min(pageSize, 200)))
+    );
+    return snap.docs
+      .map((d) => mapLeadDoc(d.id, d.data()))
+      .sort((a, b) => {
+        const aTime = Date.parse(a.updatedAt || a.createdAt || '') || 0;
+        const bTime = Date.parse(b.updatedAt || b.createdAt || '') || 0;
+        return bTime - aTime;
+      });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, 'leads');
+  }
+}
+
+export async function findLeadBySourceEnquiry(enquiryId: string): Promise<LeadRecord | null> {
+  const cleanId = enquiryId.trim();
+  if (!cleanId) return null;
+  try {
+    const snap = await getDocs(
+      query(collection(db, 'leads'), where('sourceEnquiryId', '==', cleanId), limit(1))
+    );
+    if (snap.empty) return null;
+    const d = snap.docs[0];
+    return mapLeadDoc(d.id, d.data());
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, 'leads');
+  }
+}
+
+export async function createLead(
+  input: SaveLeadInput,
+  actor: AdminActor
+): Promise<LeadRecord> {
+  const prepared = {
+    name: input.name.trim(),
+    email: input.email.trim().toLowerCase(),
+    organisation: (input.organisation || '').trim(),
+    leadSource: input.leadSource,
+    enquiryType: (input.enquiryType || '').trim(),
+    notes: (input.notes || '').trim(),
+    status: input.status,
+    sourceEnquiryId: (input.sourceEnquiryId || '').trim(),
+    assignedTo: (input.assignedTo || '').trim(),
+  };
+
+  const validation = validateLeadInput(prepared);
+  if (!validation.valid) {
+    throw new Error(validation.error);
+  }
+
+  const leadId = createSafeDocId('lead');
+  const payload = {
+    ...prepared,
+    createdBy: actor.uid,
+    updatedBy: actor.uid,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+
+  try {
+    await setDoc(doc(db, 'leads', leadId), payload);
+    await recordActivityLog(
+      actor,
+      'lead_create',
+      'lead',
+      leadId,
+      `Created lead "${prepared.name}" (${prepared.email}) [${prepared.status}]`
+    );
+    const saved = await getDoc(doc(db, 'leads', leadId));
+    return mapLeadDoc(leadId, saved.data() || payload);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, `leads/${leadId}`);
+  }
+}
+
+export async function updateLead(
+  leadId: string,
+  existingLead: LeadRecord,
+  input: Omit<SaveLeadInput, 'sourceEnquiryId'>,
+  actor: AdminActor
+): Promise<LeadRecord> {
+  const prepared = {
+    name: input.name.trim(),
+    email: input.email.trim().toLowerCase(),
+    organisation: (input.organisation || '').trim(),
+    leadSource: input.leadSource,
+    enquiryType: (input.enquiryType || '').trim(),
+    notes: (input.notes || '').trim(),
+    status: input.status,
+    sourceEnquiryId: existingLead.sourceEnquiryId,
+    assignedTo: (input.assignedTo || '').trim(),
+  };
+
+  const validation = validateLeadInput(prepared);
+  if (!validation.valid) {
+    throw new Error(validation.error);
+  }
+
+  const updatePayload = {
+    name: prepared.name,
+    email: prepared.email,
+    organisation: prepared.organisation,
+    leadSource: prepared.leadSource,
+    enquiryType: prepared.enquiryType,
+    notes: prepared.notes,
+    status: prepared.status,
+    assignedTo: prepared.assignedTo,
+    updatedAt: serverTimestamp(),
+    updatedBy: actor.uid,
+  };
+
+  try {
+    await updateDoc(doc(db, 'leads', leadId), updatePayload);
+    const actionName =
+      existingLead.status !== prepared.status
+        ? `lead_status_${prepared.status.toLowerCase().replace(/\s+/g, '_')}`
+        : 'lead_update';
+    await recordActivityLog(
+      actor,
+      actionName,
+      'lead',
+      leadId,
+      `Updated lead "${prepared.name}" (status: ${prepared.status})`
+    );
+    const saved = await getDoc(doc(db, 'leads', leadId));
+    return mapLeadDoc(leadId, saved.data() || { ...existingLead, ...updatePayload });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `leads/${leadId}`);
+  }
+}
+
+export async function deleteLead(
+  leadId: string,
+  leadName: string,
+  actor: AdminActor
+): Promise<void> {
+  try {
+    await deleteDoc(doc(db, 'leads', leadId));
+    await recordActivityLog(actor, 'lead_delete', 'lead', leadId, `Deleted lead "${leadName}"`);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `leads/${leadId}`);
+  }
+}
+
+export async function listLeadNotes(leadId: string): Promise<LeadNoteRecord[]> {
+  try {
+    const snap = await getDocs(
+      query(
+        collection(db, 'leads', leadId, 'notes'),
+        orderBy('createdAt', 'desc'),
+        limit(100)
+      )
+    );
+    return snap.docs.map((d) => mapLeadNoteDoc(d.id, d.data()));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, `leads/${leadId}/notes`);
+  }
+}
+
+export async function addLeadNote(
+  leadId: string,
+  noteText: string,
+  actor: AdminActor
+): Promise<LeadNoteRecord> {
+  const cleanNote = noteText.trim();
+  const validation = validateLeadNoteInput({ leadId, note: cleanNote });
+  if (!validation.valid) {
+    throw new Error(validation.error);
+  }
+
+  const noteId = createSafeDocId('note');
+  const payload = {
+    leadId: leadId.trim(),
+    note: cleanNote,
+    authorUid: actor.uid,
+    authorEmail: (auth.currentUser?.email || actor.email).trim(),
+    authorName: (actor.displayName || actor.email.split('@')[0] || 'Administrator').slice(0, 120),
+    createdAt: serverTimestamp(),
+  };
+
+  try {
+    await setDoc(doc(db, 'leads', leadId, 'notes', noteId), payload);
+    await recordActivityLog(
+      actor,
+      'lead_note_add',
+      'lead',
+      leadId,
+      `Added follow-up note on lead (${leadId})`
+    );
+    const saved = await getDoc(doc(db, 'leads', leadId, 'notes', noteId));
+    return mapLeadNoteDoc(noteId, saved.data() || payload);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, `leads/${leadId}/notes/${noteId}`);
+  }
+}
+
+export async function convertEnquiryToLead(
+  enquiry: ContactEnquiryRecord,
+  options: {
+    organisation?: string;
+    status?: LeadStatus;
+    notes?: string;
+  },
+  actor: AdminActor
+): Promise<{ lead: LeadRecord; alreadyExisted: boolean }> {
+  const existing = await findLeadBySourceEnquiry(enquiry.id);
+  if (existing) {
+    return { lead: existing, alreadyExisted: true };
+  }
+
+  const leadSource: LeadSource =
+    enquiry.subject === 'Partnership Enquiry' ? 'Partnership' : 'Contact Form';
+  const combinedNotes = [
+    options.notes?.trim(),
+    `Topic: ${enquiry.helpTopic}`,
+    `Original enquiry message:\n${enquiry.message}`,
+  ]
+    .filter(Boolean)
+    .join('\n\n')
+    .slice(0, 5000);
+
+  const lead = await createLead(
+    {
+      name: enquiry.name,
+      email: enquiry.email,
+      organisation: options.organisation || '',
+      leadSource,
+      enquiryType: enquiry.subject,
+      notes: combinedNotes,
+      status: options.status || 'New',
+      sourceEnquiryId: enquiry.id,
+      assignedTo: enquiry.assignedTo || actor.uid,
+    },
+    actor
+  );
+
+  // Sync enquiry read/progress state cleanly
+  try {
+    await updateDoc(doc(db, 'contactEnquiries', enquiry.id), {
+      isRead: true,
+      status: enquiry.status === 'New' ? 'In Progress' : enquiry.status,
+      updatedAt: serverTimestamp(),
+    });
+  } catch {
+    // Non-fatal if enquiry update is concurrently modified
+  }
+
+  await recordActivityLog(
+    actor,
+    'enquiry_convert_to_lead',
+    'contactEnquiry',
+    enquiry.id,
+    `Promoted enquiry from "${enquiry.name}" (${enquiry.email}) into Leads CRM (${lead.id})`
+  );
+
+  return { lead, alreadyExisted: false };
 }
 
 // ============================================================================
@@ -1166,6 +1639,11 @@ export async function upsertAdminUser(
     throw new Error('Display name is required.');
   }
 
+  const bootstrapOwnerEmail = firebaseProjectMeta.bootstrapSuperAdminEmail.toLowerCase();
+  if (email === bootstrapOwnerEmail && (input.role !== 'super_admin' || input.status !== 'active')) {
+    throw new Error(`${firebaseProjectMeta.bootstrapSuperAdminEmail} must remain an active Super Admin.`);
+  }
+
   const ref = doc(db, 'admins', uid);
   try {
     const snap = await getDoc(ref);
@@ -1222,6 +1700,9 @@ export async function updateOwnDisplayName(
 export async function deleteAdminUser(uid: string, email: string, actor: AdminActor): Promise<void> {
   if (uid === actor.uid) {
     throw new Error('You cannot delete your own administrator account.');
+  }
+  if (email.trim().toLowerCase() === firebaseProjectMeta.bootstrapSuperAdminEmail.toLowerCase()) {
+    throw new Error(`The primary Super Admin (${firebaseProjectMeta.bootstrapSuperAdminEmail}) cannot be removed.`);
   }
   try {
     await deleteDoc(doc(db, 'admins', uid));

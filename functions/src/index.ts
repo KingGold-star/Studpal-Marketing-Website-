@@ -1,8 +1,9 @@
 import { initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
-import { FieldValue, getFirestore } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp, getFirestore } from 'firebase-admin/firestore';
 import { onCall, onRequest, HttpsError } from 'firebase-functions/v2/https';
 import { onDocumentWritten } from 'firebase-functions/v2/firestore';
+import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { defineSecret } from 'firebase-functions/params';
 import { BetaAnalyticsDataClient } from '@google-analytics/data';
 
@@ -10,7 +11,7 @@ initializeApp();
 
 const DATABASE_ID =
   process.env.FIRESTORE_DATABASE_ID ||
-  'ai-studio-studpalofficialm-385431dd-0d92-49af-9ec6-7c67190b2a9c';
+  'ai-studio-studpalmarketing-306f8339-ccff-46c2-8f24-6009449f6570';
 
 const db = getFirestore(DATABASE_ID);
 const auth = getAuth();
@@ -25,9 +26,29 @@ const VALID_ROLES: readonly AdminRole[] = [
   'support_manager',
 ];
 
-async function assertSuperAdminCaller(uid: string | undefined): Promise<{ uid: string; email: string }> {
+const BOOTSTRAP_SUPER_ADMIN_EMAIL = 'studpalappofficial@gmail.com';
+
+function isVerifiedBootstrapOwner(token?: {
+  email?: string;
+  email_verified?: boolean;
+}): boolean {
+  return Boolean(
+    token?.email_verified === true &&
+      typeof token.email === 'string' &&
+      token.email.trim().toLowerCase() === BOOTSTRAP_SUPER_ADMIN_EMAIL
+  );
+}
+
+async function assertSuperAdminCaller(authContext?: {
+  uid: string;
+  token?: { email?: string; email_verified?: boolean };
+}): Promise<{ uid: string; email: string }> {
+  const uid = authContext?.uid;
   if (!uid) {
     throw new HttpsError('unauthenticated', 'Authentication required.');
+  }
+  if (isVerifiedBootstrapOwner(authContext?.token)) {
+    return { uid, email: String(authContext?.token?.email || BOOTSTRAP_SUPER_ADMIN_EMAIL) };
   }
   const snap = await db.collection('admins').doc(uid).get();
   if (!snap.exists) {
@@ -45,7 +66,7 @@ async function assertSuperAdminCaller(uid: string | undefined): Promise<{ uid: s
  *    Callable only by an active Super Admin.
  */
 export const setAdminRole = onCall(async (request) => {
-  const caller = await assertSuperAdminCaller(request.auth?.uid);
+  const caller = await assertSuperAdminCaller(request.auth);
 
   const targetUid = String(request.data?.uid || '').trim();
   const role = String(request.data?.role || '') as AdminRole;
@@ -110,10 +131,12 @@ export const fetchGa4Report = onCall(
     if (!uid) {
       throw new HttpsError('unauthenticated', 'Administrator authentication required.');
     }
-    const adminSnap = await db.collection('admins').doc(uid).get();
-    const adminData = adminSnap.data();
-    if (!adminSnap.exists || !adminData || adminData.status !== 'active') {
-      throw new HttpsError('permission-denied', 'Active administrator access required.');
+    if (!isVerifiedBootstrapOwner(request.auth?.token)) {
+      const adminSnap = await db.collection('admins').doc(uid).get();
+      const adminData = adminSnap.data();
+      if (!adminSnap.exists || !adminData || adminData.status !== 'active') {
+        throw new HttpsError('permission-denied', 'Active administrator access required.');
+      }
     }
 
     const propertyId = GA4_PROPERTY_ID.value().trim();
@@ -253,6 +276,7 @@ export const submitContactEnquiryServer = onRequest({ cors: true }, async (req, 
     enquiryType: subject,
     status: 'New',
     assignedTo: '',
+    isRead: false,
     createdAt: FieldValue.serverTimestamp(),
     updatedAt: FieldValue.serverTimestamp(),
   });
@@ -270,7 +294,7 @@ export const onSiteSettingsWritten = onDocumentWritten(
     if (!after) return;
     await db.collection('activityLogs').add({
       adminUid: String(after.updatedBy || 'system'),
-      adminEmail: 'server-trigger@studpal.app',
+      adminEmail: 'server-trigger@firebase-functions.local',
       action: 'server_settings_audit',
       resourceType: 'siteSettings',
       resourceId: event.params.docId,
@@ -279,3 +303,40 @@ export const onSiteSettingsWritten = onDocumentWritten(
     });
   }
 );
+
+/**
+ * 5. Scheduled publisher: transitions due "Scheduled" blog posts to "Published" every 5 minutes.
+ */
+export const publishScheduledBlogs = onSchedule('every 5 minutes', async () => {
+  const now = Timestamp.now();
+  const dueSnap = await db
+    .collection('blogs')
+    .where('status', '==', 'Scheduled')
+    .where('scheduledAt', '<=', now)
+    .limit(25)
+    .get();
+
+  if (dueSnap.empty) return;
+
+  const batch = db.batch();
+  for (const docSnap of dueSnap.docs) {
+    const data = docSnap.data();
+    batch.update(docSnap.ref, {
+      status: 'Published',
+      publishedAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+    const logRef = db.collection('activityLogs').doc();
+    batch.set(logRef, {
+      adminUid: String(data.updatedBy || data.createdBy || 'scheduler'),
+      adminEmail: 'system-scheduler@firebase-functions.local',
+      action: 'blog_scheduled_publish',
+      resourceType: 'blog',
+      resourceId: docSnap.id,
+      description: `Auto-published scheduled blog post "${String(data.title || docSnap.id)}"`,
+      timestamp: FieldValue.serverTimestamp(),
+    });
+  }
+
+  await batch.commit();
+});

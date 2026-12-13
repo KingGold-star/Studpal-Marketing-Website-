@@ -72,8 +72,8 @@ function slugifyHeading(text: string, fallbackIndex: number): string {
 }
 
 /**
- * Parses plain text or lightweight markdown (## H2, ### H3, - bullets) into
- * safe structured ArticleSection blocks without using raw HTML injection.
+ * Parses lightweight Markdown (## H2, ### H3, - bullets, 1. numbered steps, > callouts, and | tables |)
+ * into safe structured ArticleSection blocks without raw HTML injection.
  */
 export function parseContentIntoSections(
   content: string,
@@ -100,12 +100,30 @@ export function parseContentIntoSections(
     heading: string;
     paragraphs: string[];
     bulletList: string[];
+    numberedSteps: Array<{ title: string; detail: string }>;
     subheadings: Array<{ heading: string; paragraphs: string[] }>;
+    evidenceNote?: { type: 'research-evidence' | 'practical-opinion'; text: string };
+    table?: { headers: string[]; rows: string[][] };
   }> = [];
 
   let currentSection: (typeof sections)[number] | null = null;
   let currentSubheading: { heading: string; paragraphs: string[] } | null = null;
   let paragraphBuffer: string[] = [];
+
+  const ensureSection = (fallbackHeading = 'Key Points') => {
+    if (!currentSection) {
+      currentSection = {
+        id: slugifyHeading(fallbackHeading, sections.length + 1),
+        heading: fallbackHeading,
+        paragraphs: [],
+        bulletList: [],
+        numberedSteps: [],
+        subheadings: [],
+      };
+      sections.push(currentSection);
+    }
+    return currentSection;
+  };
 
   const flushParagraph = () => {
     const text = paragraphBuffer.join(' ').trim();
@@ -121,23 +139,59 @@ export function parseContentIntoSections(
     }
   };
 
-  for (const rawLine of lines) {
-    const line = rawLine.trim();
+  const splitTableCells = (rowLine: string): string[] =>
+    rowLine
+      .replace(/^\|/, '')
+      .replace(/\|$/, '')
+      .split('|')
+      .map((cell) => cell.trim());
+
+  const isTableSeparator = (rowLine: string): boolean =>
+    /^\|?(?:\s*:?-{2,}:?\s*\|)+\s*:?-{2,}:?\s*\|?$/.test(rowLine);
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
 
     if (!line) {
       flushParagraph();
       continue;
     }
 
-    if (line.startsWith('## ')) {
+    // Markdown table block detection: | col | col | + separator row
+    if (
+      line.startsWith('|') &&
+      i + 1 < lines.length &&
+      isTableSeparator(lines[i + 1].trim())
+    ) {
       flushParagraph();
-      const heading = line.slice(3).trim();
+      const headers = splitTableCells(line);
+      const rows: string[][] = [];
+      i += 2; // Skip header & separator
+      while (i < lines.length && lines[i].trim().startsWith('|')) {
+        const cells = splitTableCells(lines[i].trim());
+        if (cells.length > 0) {
+          rows.push(cells);
+        }
+        i += 1;
+      }
+      i -= 1;
+      const target = ensureSection('Summary Table');
+      if (!target.table && headers.length > 0 && rows.length > 0) {
+        target.table = { headers, rows };
+      }
+      continue;
+    }
+
+    if (line.startsWith('## ') || line.startsWith('# ')) {
+      flushParagraph();
+      const heading = line.replace(/^#{1,2}\s+/, '').trim();
       currentSubheading = null;
       currentSection = {
         id: slugifyHeading(heading, sections.length + 1),
         heading,
         paragraphs: [],
         bulletList: [],
+        numberedSteps: [],
         subheadings: [],
       };
       sections.push(currentSection);
@@ -153,6 +207,7 @@ export function parseContentIntoSections(
           heading: subHeadingText,
           paragraphs: [],
           bulletList: [],
+          numberedSteps: [],
           subheadings: [],
         };
         sections.push(currentSection);
@@ -167,17 +222,46 @@ export function parseContentIntoSections(
     if (/^[-*•]\s+/.test(line)) {
       flushParagraph();
       const bulletText = line.replace(/^[-*•]\s+/, '').trim();
-      if (!currentSection) {
-        currentSection = {
-          id: 'key-points',
-          heading: 'Key Points',
-          paragraphs: [],
-          bulletList: [bulletText],
-          subheadings: [],
-        };
-        sections.push(currentSection);
+      const target = ensureSection('Key Points');
+      target.bulletList.push(bulletText);
+      continue;
+    }
+
+    if (/^\d+\.\s+/.test(line)) {
+      flushParagraph();
+      const stepRaw = line.replace(/^\d+\.\s+/, '').trim();
+      const target = ensureSection('Step-by-Step Guide');
+      const boldMatch = stepRaw.match(/^\*\*([^*]+)\*\*\s*(?:[:—-]\s*)?(.*)$/);
+      const colonIdx = stepRaw.indexOf(': ');
+      if (boldMatch) {
+        target.numberedSteps.push({
+          title: boldMatch[1].trim(),
+          detail: boldMatch[2].trim(),
+        });
+      } else if (colonIdx > 2 && colonIdx < 80) {
+        target.numberedSteps.push({
+          title: stepRaw.slice(0, colonIdx).trim(),
+          detail: stepRaw.slice(colonIdx + 2).trim(),
+        });
       } else {
-        currentSection.bulletList.push(bulletText);
+        target.numberedSteps.push({
+          title: `Step ${target.numberedSteps.length + 1}`,
+          detail: stepRaw,
+        });
+      }
+      continue;
+    }
+
+    if (line.startsWith('> ')) {
+      flushParagraph();
+      const quoteText = line.replace(/^>\s?/, '').trim();
+      if (quoteText) {
+        const target = ensureSection('Key Takeaway');
+        const isResearch = /^research\s*:/i.test(quoteText);
+        target.evidenceNote = {
+          type: isResearch ? 'research-evidence' : 'practical-opinion',
+          text: quoteText.replace(/^(?:research|note)\s*:\s*/i, '').trim(),
+        };
       }
       continue;
     }
@@ -214,7 +298,10 @@ export function parseContentIntoSections(
       heading: sec.heading,
       paragraphs: sec.paragraphs,
       ...(sec.bulletList.length > 0 ? { bulletList: sec.bulletList } : {}),
+      ...(sec.numberedSteps.length > 0 ? { numberedSteps: sec.numberedSteps } : {}),
       ...(sec.subheadings.length > 0 ? { subheadings: sec.subheadings } : {}),
+      ...(sec.table ? { table: sec.table } : {}),
+      ...(sec.evidenceNote ? { evidenceNote: sec.evidenceNote } : {}),
     })),
   };
 }
@@ -319,6 +406,13 @@ export function serializeStaticArticleToContent(article: BlogArticleRecord): str
         sectionParts.push(paragraph.trim());
       }
     }
+    if (section.numberedSteps && section.numberedSteps.length > 0) {
+      const steps = section.numberedSteps
+        .map((step, idx) => `${idx + 1}. **${step.title.trim()}**: ${step.detail.trim()}`);
+      if (steps.length > 0) {
+        sectionParts.push(steps.join('\n'));
+      }
+    }
     if (section.bulletList && section.bulletList.length > 0) {
       const bullets = section.bulletList
         .map((item) => item.trim())
@@ -327,6 +421,15 @@ export function serializeStaticArticleToContent(article: BlogArticleRecord): str
       if (bullets.length > 0) {
         sectionParts.push(bullets.join('\n'));
       }
+    }
+    if (section.table && section.table.headers.length > 0 && section.table.rows.length > 0) {
+      const headerRow = `| ${section.table.headers.join(' | ')} |`;
+      const sepRow = `| ${section.table.headers.map(() => '---').join(' | ')} |`;
+      const bodyRows = section.table.rows.map((r) => `| ${r.join(' | ')} |`);
+      sectionParts.push([headerRow, sepRow, ...bodyRows].join('\n'));
+    }
+    if (section.evidenceNote && section.evidenceNote.text.trim()) {
+      sectionParts.push(`> ${section.evidenceNote.text.trim()}`);
     }
     if (section.subheadings && section.subheadings.length > 0) {
       for (const sub of section.subheadings) {
@@ -370,6 +473,7 @@ export function adaptStaticArticleToAdminBlog(
     categorySlug: article.categoryId,
     tags: [...(article.tags || [])].slice(0, 10),
     status: 'Published',
+    scheduledAt: null,
     publishedAt: publishedIso,
     createdAt: publishedIso,
     updatedAt: updatedIso,

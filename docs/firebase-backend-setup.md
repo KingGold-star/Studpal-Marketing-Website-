@@ -1,29 +1,30 @@
 # StudPal Firebase Backend Setup & Deployment Guide
 
-This document summarizes the provisioned Firebase backend for the StudPal marketing website and `/admin` dashboard, plus the remaining Firebase Console / CLI steps required for full production operations.
+This document summarizes the provisioned Firebase backend for the StudPal marketing website and `/adminoffice` dashboard, plus the remaining Firebase Console / CLI steps required for full production operations.
 
 ## 1. Provisioned Firebase Environment
 
 | Setting | Value |
 | :--- | :--- |
-| Firebase Project ID | `prefab-kit-r8p5g` |
-| Firestore Database ID | `ai-studio-studpalofficialm-385431dd-0d92-49af-9ec6-7c67190b2a9c` |
-| Storage Bucket | `prefab-kit-r8p5g.firebasestorage.app` |
-| Auth Domain | `prefab-kit-r8p5g.firebaseapp.com` |
+| Firebase Project ID | `gen-lang-client-0872216871` |
+| Firestore Database ID | `ai-studio-studpalmarketing-306f8339-ccff-46c2-8f24-6009449f6570` |
+| Storage Bucket (Deferred) | `gen-lang-client-0872216871.firebasestorage.app` |
+| Auth Domain | `gen-lang-client-0872216871.firebaseapp.com` |
 | Firestore Rules Status | **Deployed live** (`firestore.rules`) |
-| Bootstrap Super Admin Email | `botopcollection26@gmail.com` |
+| Bootstrap Super Admin Email | `studpalappofficial@gmail.com` |
 
 ## 2. Accessing the Admin Dashboard
 
-1. Open `/admin/login`.
-2. Click **Sign in with Google** using the authorized Super Admin account (`botopcollection26@gmail.com`).
+1. Open `/adminoffice/login` (`/admin` also redirects automatically).
+2. Click **Sign in with Google** (or use Email/Password) with the authorized Super Admin account (`studpalappofficial@gmail.com`).
 3. On first sign-in, your `/admins/{uid}` Super Admin profile is provisioned automatically and secured by `firestore.rules`.
-4. To add team members (`content_manager` or `support_manager`), navigate to **Admin → Profile & Team**, enter their Firebase Auth UID and verified email, and assign their role.
+4. To add team members (`content_manager` or `support_manager`), navigate to **Admin → Team & Roles**, enter their Firebase Auth UID and verified email, and assign their role.
 
 ## 3. Manual Firebase Console / CLI Steps Remaining
 
-### A. Enable Firebase Storage & Deploy `storage.rules`
-1. In the Firebase Console (`prefab-kit-r8p5g`), open **Build → Storage** and click **Get Started** to initialize the default bucket (`prefab-kit-r8p5g.firebasestorage.app`).
+### A. Firebase Storage (Currently Deferred on Spark Plan)
+Firebase Storage uploads are intentionally deferred until upgraded / enabled in Firebase Console (`gen-lang-client-0872216871`); `/adminoffice/media` safely supports verified external HTTPS or local asset URLs in Firestore `/media` without requiring Cloud Storage billing. When ready to enable Storage uploads later:
+1. In the Firebase Console (`gen-lang-client-0872216871`), open **Build → Storage** and click **Get Started** to initialize the default bucket (`gen-lang-client-0872216871.firebasestorage.app`).
 2. Deploy Storage security rules:
    ```bash
    firebase deploy --only storage
@@ -35,7 +36,7 @@ Deploy `/firestore.indexes.json` for high-volume filtered blog, enquiry, and ana
 firebase deploy --only firestore:indexes
 ```
 
-### C. Enable Email/Password Sign-In (Optional)
+### C. Email/Password Sign-In (Optional)
 Google Sign-In is enabled out of the box. If you also want administrators to sign in with Email & Password or use password reset links:
 1. Open **Firebase Console → Authentication → Sign-in method**.
 2. Enable **Email/Password** (keep public registration disabled in app code; create accounts manually in Firebase Console and verify their emails).

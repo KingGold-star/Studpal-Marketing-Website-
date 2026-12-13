@@ -79,14 +79,6 @@ export function BlogCategory(_props: BlogCategoryProps) {
     };
   }, [staticCluster, matchedTopic]);
 
-  useBlogCategorySeo(seoCluster);
-  useScrollDepthTracking({
-    contentType: 'marketing_page',
-    routeKey: `/blog/category/${categorySlug || 'unknown'}`,
-    articleCategory: matchedTopic?.name,
-    enabled: Boolean(matchedTopic),
-  });
-
   const articles = useMemo(() => {
     if (!matchedTopic) return [];
     const merged = mergePublishedArticles(firestorePosts, getPublishedArticles());
@@ -96,6 +88,14 @@ export function BlogCategory(_props: BlogCategoryProps) {
         article.customCategorySlug === matchedTopic.slug
     );
   }, [firestorePosts, matchedTopic]);
+
+  useBlogCategorySeo(seoCluster, articles);
+  useScrollDepthTracking({
+    contentType: 'marketing_page',
+    routeKey: `/blog/category/${categorySlug || 'unknown'}`,
+    articleCategory: matchedTopic?.name,
+    enabled: Boolean(matchedTopic),
+  });
 
   if (!matchedTopic && loadingDynamic) {
     return (
@@ -115,7 +115,7 @@ export function BlogCategory(_props: BlogCategoryProps) {
           <h1 className="text-2xl sm:text-3xl font-bold text-[#0B0B0F]">
             Topic not found
           </h1>
-          <p className="text-sm sm:text-base text-[#8F95A5]">
+          <p className="text-sm sm:text-base text-[#525866]">
             This study topic could not be found. Browse all published guides on Our Blog.
           </p>
           <div className="pt-2">
@@ -144,7 +144,7 @@ export function BlogCategory(_props: BlogCategoryProps) {
         {/* BREADCRUMB */}
         <nav
           aria-label="Breadcrumb"
-          className="flex flex-wrap items-center gap-2 text-xs text-[#8F95A5]"
+          className="flex flex-wrap items-center gap-2 text-xs text-[#525866]"
         >
           <Link to="/" className="hover:text-[#2D62FF] transition-colors">
             Home
@@ -164,7 +164,7 @@ export function BlogCategory(_props: BlogCategoryProps) {
           <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#0B0B0F] leading-[1.12]">
             {cluster.name}
           </h1>
-          <p className="mt-4 text-base sm:text-lg text-[#8F95A5] leading-relaxed">
+          <p className="mt-4 text-base sm:text-lg text-[#525866] leading-relaxed">
             {cluster.introduction}
           </p>
         </header>
@@ -193,7 +193,7 @@ export function BlogCategory(_props: BlogCategoryProps) {
                   </span>
                   <time
                     dateTime={article.publishedAtIso}
-                    className="text-sm text-[#8F95A5] shrink-0 tabular-nums"
+                    className="text-sm text-[#525866] shrink-0 tabular-nums"
                   >
                     {article.publishedAt}
                   </time>
@@ -212,7 +212,7 @@ export function BlogCategory(_props: BlogCategoryProps) {
             <div className="flex items-baseline justify-between">
               <h2
                 id="related-topics-heading"
-                className="text-xs font-semibold uppercase tracking-[0.14em] text-[#8F95A5]"
+                className="text-xs font-semibold uppercase tracking-[0.14em] text-[#525866]"
               >
                 Related Topics
               </h2>

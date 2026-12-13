@@ -426,7 +426,7 @@ export function Contact(_props: ContactProps) {
               <div className="divide-y divide-[#E8ECF4] border-t border-b border-[#E8ECF4]">
                 <div className="py-5 flex items-start justify-between gap-4">
                   <div className="space-y-1 min-w-0">
-                    <p className="text-xs font-medium text-[#8F95A5]">
+                    <p className="text-xs font-medium text-[#525866]">
                       Direct support inbox
                     </p>
                     {CONTACT_CHANNELS_CONFIG.primarySupportEmail ? (
@@ -454,7 +454,7 @@ export function Contact(_props: ContactProps) {
 
                 {CONTACT_CHANNELS_CONFIG.verifiedResponseExpectation && (
                   <div className="py-5 space-y-1">
-                    <p className="text-xs font-medium text-[#8F95A5]">
+                    <p className="text-xs font-medium text-[#525866]">
                       Response window
                     </p>
                     <p className="text-sm font-medium text-[#0B0B0F]">
@@ -833,7 +833,7 @@ export function Contact(_props: ContactProps) {
                       </p>
                     ) : (
                       !CONTACT_SUBMISSION_CONFIG.isSubmissionConfigured && (
-                        <p className="text-xs text-[#8F95A5]">
+                        <p className="text-xs text-[#525866]">
                           Submission endpoint pending configuration.
                         </p>
                       )

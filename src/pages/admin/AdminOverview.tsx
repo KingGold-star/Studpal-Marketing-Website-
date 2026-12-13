@@ -3,6 +3,9 @@ import { Link } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowRight,
+  BarChart3,
+  Briefcase,
+  CalendarClock,
   FileEdit,
   FileText,
   FolderOpen,
@@ -23,7 +26,9 @@ import {
   ROLE_LABELS,
   canManageBlogs,
   canManageEnquiries,
+  canManageLeads,
   canManageSeo,
+  type AnalyticsRange,
   type BlogPostStatus,
   type EnquiryStatus,
 } from '../../firebase/types';
@@ -55,6 +60,7 @@ function formatDateTime(iso: string | null): string {
 
 function blogStatusTone(status: BlogPostStatus): string {
   if (status === 'Published') return 'text-[#16A34A]';
+  if (status === 'Scheduled') return 'text-[#2D62FF]';
   if (status === 'Draft') return 'text-[#D97706]';
   return 'text-[#8F95A5]';
 }
@@ -81,6 +87,7 @@ interface SummaryCardConfig {
 export function AdminOverview() {
   useAdminNoIndexMeta('Dashboard');
   const { adminProfile, role } = useFirebaseAuth();
+  const [analyticsRange, setAnalyticsRange] = useState<AnalyticsRange>('28d');
   const [summary, setSummary] = useState<DashboardSummaryCounts | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -90,14 +97,14 @@ export function AdminOverview() {
     setLoading(true);
     setError(null);
     try {
-      const data = await fetchDashboardSummary(role);
+      const data = await fetchDashboardSummary(role, analyticsRange);
       setSummary(data);
     } catch (err) {
       setError(formatFirebaseError(err, 'Failed to load dashboard overview from Firestore.'));
     } finally {
       setLoading(false);
     }
-  }, [role]);
+  }, [role, analyticsRange]);
 
   useEffect(() => {
     void loadSummary();
@@ -105,6 +112,7 @@ export function AdminOverview() {
 
   const blogsAllowed = canManageBlogs(role);
   const enquiriesAllowed = canManageEnquiries(role);
+  const leadsAllowed = canManageLeads(role);
   const seoAllowed = canManageSeo(role);
 
   const summaryCards: SummaryCardConfig[] = [
@@ -121,6 +129,18 @@ export function AdminOverview() {
       error: summary?.errors.blogs,
     },
     {
+      id: 'scheduled-blogs',
+      label: 'Scheduled Posts',
+      value: summary?.scheduledBlogs ?? null,
+      emptySublabel: 'No upcoming scheduled articles',
+      populatedSublabel: (count) =>
+        count === 1 ? '1 post queued to publish' : `${count} posts queued to publish`,
+      to: '/adminoffice/blog',
+      icon: CalendarClock,
+      permitted: blogsAllowed,
+      error: summary?.errors.blogs,
+    },
+    {
       id: 'draft-blogs',
       label: 'Draft Blog Posts',
       value: summary?.draftBlogs ?? null,
@@ -133,28 +153,28 @@ export function AdminOverview() {
       error: summary?.errors.blogs,
     },
     {
-      id: 'total-enquiries',
-      label: 'Total Contact Enquiries',
-      value: summary?.totalEnquiries ?? null,
-      emptySublabel: 'No enquiries submitted yet',
-      populatedSublabel: (count) =>
-        count === 1 ? '1 recorded contact enquiry' : `${count} recorded contact enquiries`,
-      to: '/adminoffice/enquiries',
-      icon: Inbox,
-      permitted: enquiriesAllowed,
-      error: summary?.errors.enquiries,
-    },
-    {
       id: 'new-enquiries',
-      label: 'New Contact Enquiries',
-      value: summary?.newEnquiries ?? null,
+      label: 'Unread Contact Enquiries',
+      value: summary?.unreadEnquiries ?? summary?.newEnquiries ?? null,
       emptySublabel: 'Inbox cleared — 0 unread',
       populatedSublabel: (count) =>
-        count === 1 ? '1 new enquiry awaiting response' : `${count} new enquiries awaiting response`,
+        count === 1 ? '1 unread enquiry awaiting review' : `${count} unread enquiries awaiting review`,
       to: '/adminoffice/enquiries',
       icon: MailOpen,
       permitted: enquiriesAllowed,
       error: summary?.errors.enquiries,
+    },
+    {
+      id: 'new-leads',
+      label: 'Leads Pipeline',
+      value: summary?.totalLeads ?? null,
+      emptySublabel: 'No CRM leads recorded yet',
+      populatedSublabel: (count) =>
+        `${summary?.newLeads ?? 0} new · ${count} total in CRM`,
+      to: '/adminoffice/leads',
+      icon: Briefcase,
+      permitted: leadsAllowed,
+      error: summary?.errors.leads,
     },
     {
       id: 'blog-categories',
@@ -167,6 +187,18 @@ export function AdminOverview() {
       icon: FolderOpen,
       permitted: blogsAllowed,
       error: summary?.errors.categories,
+    },
+    {
+      id: 'total-enquiries',
+      label: 'Total Contact Enquiries',
+      value: summary?.totalEnquiries ?? null,
+      emptySublabel: 'No enquiries submitted yet',
+      populatedSublabel: (count) =>
+        count === 1 ? '1 recorded contact enquiry' : `${count} recorded contact enquiries`,
+      to: '/adminoffice/enquiries',
+      icon: Inbox,
+      permitted: enquiriesAllowed,
+      error: summary?.errors.enquiries,
     },
     {
       id: 'recent-activity',
@@ -186,19 +218,19 @@ export function AdminOverview() {
     {
       id: 'create-blog',
       label: 'Create blog post',
-      description: 'Draft or publish a new StudPal article',
+      description: 'Draft, schedule, or publish an article',
       to: '/adminoffice/blog/new',
       icon: Plus,
       permitted: blogsAllowed,
       primary: true,
     },
     {
-      id: 'view-blogs',
-      label: 'View blog posts',
-      description: 'Review published articles and drafts',
-      to: '/adminoffice/blog',
-      icon: FileText,
-      permitted: blogsAllowed,
+      id: 'manage-leads',
+      label: 'Leads CRM pipeline',
+      description: 'Track partnerships & follow-up notes',
+      to: '/adminoffice/leads',
+      icon: Briefcase,
+      permitted: leadsAllowed,
       primary: false,
     },
     {
@@ -221,9 +253,12 @@ export function AdminOverview() {
     },
   ];
 
+  const snap = summary?.latestAnalytics ?? null;
+  const maxPageViews = Math.max(1, ...(snap?.topPages.map((p) => p.views) ?? [1]));
+
   return (
     <div className="space-y-6">
-      {/* Page Greeting & Refresh */}
+      {/* Page Greeting & Controls */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1 min-w-0">
           <h1 className="font-display text-2xl font-bold text-[#0B0B0F] tracking-tight">
@@ -235,18 +270,37 @@ export function AdminOverview() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => void loadSummary()}
-          disabled={loading}
-          className="min-h-[40px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl border border-[#E8ECF4] bg-white text-xs font-semibold text-[#0B0B0F] hover:border-[#2D62FF]/40 hover:bg-[#F5F8FF] hover:text-[#2D62FF] disabled:opacity-60 transition-colors duration-150 cursor-pointer self-start sm:self-auto whitespace-nowrap shrink-0"
-        >
-          <RefreshCw
-            className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`}
-            aria-hidden="true"
-          />
-          <span>Refresh Data</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <div className="inline-flex rounded-xl border border-[#E8ECF4] bg-white p-0.5" role="group" aria-label="Analytics timeframe">
+            {(['7d', '28d', '90d'] as const).map((r) => (
+              <button
+                key={r}
+                type="button"
+                onClick={() => setAnalyticsRange(r)}
+                className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                  analyticsRange === r
+                    ? 'bg-[#2D62FF] text-white'
+                    : 'text-[#525866] hover:text-[#0B0B0F]'
+                }`}
+              >
+                {r}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => void loadSummary()}
+            disabled={loading}
+            className="min-h-[40px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl border border-[#E8ECF4] bg-white text-xs font-semibold text-[#0B0B0F] hover:border-[#2D62FF]/40 hover:bg-[#F5F8FF] hover:text-[#2D62FF] disabled:opacity-60 transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <RefreshCw
+              className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`}
+              aria-hidden="true"
+            />
+            <span>Refresh Data</span>
+          </button>
+        </div>
       </div>
 
       {error && (
@@ -261,7 +315,7 @@ export function AdminOverview() {
 
       {/* A. Summary Cards */}
       <section aria-label="Dashboard summary metrics">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {summaryCards.map((card) => {
             const Icon = card.icon;
             const hasError = Boolean(card.error);
@@ -294,9 +348,9 @@ export function AdminOverview() {
                     </p>
                   </div>
                 ) : hasError ? (
-                  <div className="space-y-1">
+                  <div className="space-y-1" title={card.error}>
                     <p className="text-sm font-semibold text-[#DC2626]">Unavailable</p>
-                    <p className="text-xs text-[#DC2626] line-clamp-2">{card.error}</p>
+                    <p className="text-xs text-[#DC2626] line-clamp-3">{card.error}</p>
                   </div>
                 ) : (
                   <div className="space-y-1">
@@ -417,6 +471,104 @@ export function AdminOverview() {
             );
           })}
         </div>
+      </section>
+
+      {/* Connected Traffic & Analytics Snapshot Visualization (Real Data Only) */}
+      <section
+        aria-label="GA4 analytics overview"
+        className="rounded-xl bg-white border border-[#E8ECF4] p-5 space-y-4"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <BarChart3 className="w-4 h-4 text-[#2D62FF]" aria-hidden="true" />
+            <div>
+              <h2 className="font-display text-sm font-bold text-[#0B0B0F]">
+                GA4 Traffic &amp; Engagement ({analyticsRange})
+              </h2>
+              <p className="text-xs text-[#8F95A5]">
+                Verified Google Analytics 4 snapshots stored in Firestore
+              </p>
+            </div>
+          </div>
+          <Link
+            to="/adminoffice/analytics"
+            className="text-xs font-semibold text-[#2D62FF] hover:underline"
+          >
+            Open Analytics
+          </Link>
+        </div>
+
+        {loading ? (
+          <div className="h-24 rounded-xl bg-[#F5F7FB] animate-pulse" />
+        ) : snap ? (
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {[
+                { label: 'Active Users', value: snap.users.toLocaleString() },
+                { label: 'Sessions', value: snap.sessions.toLocaleString() },
+                { label: 'Page Views', value: snap.pageViews.toLocaleString() },
+                {
+                  label: 'Engagement Rate',
+                  value: `${(snap.engagementRate * 100).toFixed(1)}%`,
+                },
+              ].map((stat) => (
+                <div key={stat.label} className="rounded-xl border border-[#E8ECF4] bg-[#FAFBFE] p-3">
+                  <p className="text-[11px] text-[#8F95A5]">{stat.label}</p>
+                  <p className="font-display text-lg font-bold text-[#0B0B0F] tabular-nums mt-0.5">
+                    {stat.value}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            {snap.topPages.length > 0 && (
+              <div className="space-y-2 pt-1">
+                <p className="text-xs font-semibold text-[#525866]">
+                  Top Pages ({snap.date})
+                </p>
+                <div className="space-y-2">
+                  {snap.topPages.slice(0, 5).map((row) => (
+                    <div key={row.path} className="space-y-1">
+                      <div className="flex justify-between text-xs">
+                        <span className="font-mono text-[#0B0B0F] truncate">{row.path}</span>
+                        <span className="font-mono text-[#525866] tabular-nums shrink-0">
+                          {row.views.toLocaleString()} views
+                        </span>
+                      </div>
+                      <div className="h-1.5 rounded-full bg-[#EEF1F7] overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-[#2D62FF]"
+                          style={{
+                            width: `${Math.max(4, Math.round((row.views / maxPageViews) * 100))}%`,
+                          }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="rounded-xl border border-dashed border-[#D5DCE8] bg-[#FAFBFE] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-0.5">
+              <p className="text-xs font-semibold text-[#0B0B0F]">
+                No GA4 reporting snapshot synced for {analyticsRange}
+              </p>
+              <p className="text-xs text-[#8F95A5]">
+                Sync a server-side GA4 report from the Analytics workspace once{' '}
+                <code className="font-mono">GA4_PROPERTY_ID</code> is configured.
+              </p>
+            </div>
+            <Link
+              to="/adminoffice/analytics"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-[#E8ECF4] text-xs font-semibold text-[#2D62FF] hover:border-[#2D62FF]/40 whitespace-nowrap shrink-0"
+            >
+              <span>Sync GA4 Report</span>
+              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+            </Link>
+          </div>
+        )}
       </section>
 
       {/* B. Recent Blog Activity & C. Recent Contact Enquiries */}

@@ -1,6 +1,6 @@
 {
   "firestore": {
-    "database": "ai-studio-studpalofficialm-385431dd-0d92-49af-9ec6-7c67190b2a9c",
+    "database": "ai-studio-studpalmarketing-306f8339-ccff-46c2-8f24-6009449f6570",
     "rules": "firestore.rules",
     "indexes": "firestore.indexes.json"
   },

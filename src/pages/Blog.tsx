@@ -73,7 +73,7 @@ export function Blog(_props: BlogProps) {
         <section aria-labelledby="blog-topics-heading" className="pb-10 sm:pb-12">
           <h2
             id="blog-topics-heading"
-            className="text-xs font-semibold uppercase tracking-[0.14em] text-[#8F95A5] mb-3.5"
+            className="text-xs font-semibold uppercase tracking-[0.14em] text-[#525866] mb-3.5"
           >
             Browse by Topic
           </h2>
@@ -124,13 +124,13 @@ export function Blog(_props: BlogProps) {
                     <span className="block font-display text-base sm:text-[18px] font-medium text-[#0B0B0F] group-hover:text-[#2D62FF] group-hover:translate-x-0.5 transition-[color,transform] duration-150 leading-snug">
                       {article.title}
                     </span>
-                    <span className="block text-xs text-[#8F95A5]">
+                    <span className="block text-xs text-[#525866]">
                       {article.category} · {article.readingTime}
                     </span>
                   </div>
                   <time
                     dateTime={article.publishedAtIso}
-                    className="font-mono text-xs text-[#8F95A5] shrink-0 tabular-nums"
+                    className="font-mono text-xs text-[#525866] shrink-0 tabular-nums"
                   >
                     {article.publishedAt}
                   </time>

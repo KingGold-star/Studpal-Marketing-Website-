@@ -122,6 +122,7 @@ service cloud.firestore {
           'siteName', 'siteDescription', 'defaultTitle', 'defaultMetaDescription',
           'defaultOgImage', 'defaultCanonicalUrl', 'faviconUrl', 'logoUrl',
           'socialLinks', 'contactEmail', 'supportEmail', 'maintenanceMode',
+          'defaultBlogAuthor', 'enquiryNotificationsEnabled',
           'updatedAt', 'updatedBy'
         ]) &&
         data.siteName is string && data.siteName.size() >= 1 && data.siteName.size() <= 120 &&
@@ -136,6 +137,8 @@ service cloud.firestore {
         isValidOptionalEmail(data.contactEmail) &&
         isValidOptionalEmail(data.supportEmail) &&
         data.maintenanceMode is bool &&
+        (!('defaultBlogAuthor' in data) || (data.defaultBlogAuthor is string && data.defaultBlogAuthor.size() <= 120)) &&
+        (!('enquiryNotificationsEnabled' in data) || data.enquiryNotificationsEnabled is bool) &&
         data.updatedAt is timestamp &&
         data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128;
     }
@@ -186,7 +189,7 @@ service cloud.firestore {
         ]) &&
         data.keys().hasOnly([
           'title', 'slug', 'excerpt', 'content', 'featuredImage', 'featuredImageAlt',
-          'author', 'category', 'categorySlug', 'tags', 'status', 'publishedAt',
+          'author', 'category', 'categorySlug', 'tags', 'status', 'scheduledAt', 'publishedAt',
           'createdAt', 'updatedAt', 'createdBy', 'updatedBy',
           'seoTitle', 'seoDescription', 'canonicalUrl',
           'ogTitle', 'ogDescription', 'ogImage', 'structuredData', 'readingTime'
@@ -201,7 +204,9 @@ service cloud.firestore {
         data.category is string && data.category.size() >= 1 && data.category.size() <= 100 &&
         isValidSlug(data.categorySlug) &&
         isValidBlogTags(data.tags) &&
-        data.status in ['Draft', 'Published', 'Archived'] &&
+        data.status in ['Draft', 'Scheduled', 'Published', 'Archived'] &&
+        (!('scheduledAt' in data) || data.scheduledAt == null || data.scheduledAt is timestamp) &&
+        (data.status != 'Scheduled' || ('scheduledAt' in data && data.scheduledAt is timestamp)) &&
         (!('publishedAt' in data) || data.publishedAt == null || data.publishedAt is timestamp) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp &&
@@ -234,7 +239,7 @@ service cloud.firestore {
         ]) &&
         data.keys().hasOnly([
           'name', 'email', 'subject', 'helpTopic', 'message',
-          'enquiryType', 'status', 'assignedTo', 'createdAt', 'updatedAt'
+          'enquiryType', 'status', 'assignedTo', 'isRead', 'createdAt', 'updatedAt'
         ]) &&
         data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
         isValidEmail(data.email) &&
@@ -252,8 +257,65 @@ service cloud.firestore {
         data.enquiryType is string && data.enquiryType.size() >= 1 && data.enquiryType.size() <= 80 &&
         data.status in ['New', 'In Progress', 'Resolved', 'Archived'] &&
         data.assignedTo is string && data.assignedTo.size() <= 128 &&
+        (!('isRead' in data) || data.isRead is bool) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
+    }
+
+    function isValidLead(data) {
+      return data.keys().hasAll([
+          'name', 'email', 'organisation', 'leadSource', 'enquiryType', 'notes',
+          'status', 'sourceEnquiryId', 'assignedTo', 'createdBy', 'updatedBy',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'name', 'email', 'organisation', 'leadSource', 'enquiryType', 'notes',
+          'status', 'sourceEnquiryId', 'assignedTo', 'createdBy', 'updatedBy',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        isValidEmail(data.email) &&
+        data.organisation is string && data.organisation.size() <= 160 &&
+        data.leadSource in [
+          'Contact Form',
+          'Website CTA',
+          'Partnership',
+          'Organic Search',
+          'Referral',
+          'Manual',
+          'Other'
+        ] &&
+        data.enquiryType is string && data.enquiryType.size() <= 80 &&
+        data.notes is string && data.notes.size() <= 5000 &&
+        data.status in [
+          'New',
+          'Contacted',
+          'Qualified',
+          'In discussion',
+          'Converted',
+          'Closed'
+        ] &&
+        data.sourceEnquiryId is string && data.sourceEnquiryId.size() <= 128 &&
+        data.assignedTo is string && data.assignedTo.size() <= 128 &&
+        isValidId(data.createdBy) &&
+        isValidId(data.updatedBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidLeadNote(data) {
+      return data.keys().hasAll([
+          'leadId', 'note', 'authorUid', 'authorEmail', 'authorName', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'leadId', 'note', 'authorUid', 'authorEmail', 'authorName', 'createdAt'
+        ]) &&
+        isValidId(data.leadId) &&
+        data.note is string && data.note.size() >= 1 && data.note.size() <= 2000 &&
+        isValidId(data.authorUid) &&
+        isValidEmail(data.authorEmail) &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 120 &&
+        data.createdAt is timestamp;
     }
 
     function isValidMediaAsset(data) {
@@ -352,6 +414,7 @@ service cloud.firestore {
           'siteName', 'siteDescription', 'defaultTitle', 'defaultMetaDescription',
           'defaultOgImage', 'defaultCanonicalUrl', 'faviconUrl', 'logoUrl',
           'socialLinks', 'contactEmail', 'supportEmail', 'maintenanceMode',
+          'defaultBlogAuthor', 'enquiryNotificationsEnabled',
           'updatedAt', 'updatedBy'
         ]);
       allow delete: if false;
@@ -402,7 +465,7 @@ service cloud.firestore {
         incoming().updatedAt == request.time &&
         incoming().diff(existing()).affectedKeys().hasOnly([
           'title', 'slug', 'excerpt', 'content', 'featuredImage', 'featuredImageAlt',
-          'author', 'category', 'categorySlug', 'tags', 'status', 'publishedAt',
+          'author', 'category', 'categorySlug', 'tags', 'status', 'scheduledAt', 'publishedAt',
           'updatedAt', 'updatedBy', 'seoTitle', 'seoDescription', 'canonicalUrl',
           'ogTitle', 'ogDescription', 'ogImage', 'structuredData', 'readingTime'
         ]);
@@ -435,6 +498,7 @@ service cloud.firestore {
         isValidContactEnquiry(incoming()) &&
         incoming().status == 'New' &&
         incoming().assignedTo == '' &&
+        (!('isRead' in incoming()) || incoming().isRead == false) &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time;
       allow update: if isSupportManagerOrSuper() &&
@@ -449,7 +513,7 @@ service cloud.firestore {
         incoming().enquiryType == existing().enquiryType &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'assignedTo', 'updatedAt']);
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'assignedTo', 'isRead', 'updatedAt']);
       allow delete: if isSuperAdmin() && isValidId(enquiryId);
     }
 
@@ -496,6 +560,48 @@ service cloud.firestore {
       allow get: if isActiveAdmin() && isValidId(snapshotId);
       allow list: if isActiveAdmin();
       allow create, update, delete: if false;
+    }
+
+    // 10. Leads Collection (Private CRM pipeline: Support Manager & Super Admin only)
+    match /leads/{leadId} {
+      allow get: if isSupportManagerOrSuper() && isValidId(leadId);
+      allow list: if isSupportManagerOrSuper();
+      allow create: if isSupportManagerOrSuper() &&
+        isValidId(leadId) &&
+        isValidLead(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isSupportManagerOrSuper() &&
+        isValidId(leadId) &&
+        isValidLead(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().sourceEnquiryId == existing().sourceEnquiryId &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'email', 'organisation', 'leadSource', 'enquiryType',
+          'notes', 'status', 'assignedTo', 'updatedAt', 'updatedBy'
+        ]);
+      allow delete: if isSuperAdmin() && isValidId(leadId);
+
+      // 11. Lead Notes Subcollection (Private follow-up log)
+      match /notes/{noteId} {
+        allow get: if isSupportManagerOrSuper() && isValidId(leadId) && isValidId(noteId);
+        allow list: if isSupportManagerOrSuper() && isValidId(leadId);
+        allow create: if isSupportManagerOrSuper() &&
+          isValidId(leadId) &&
+          isValidId(noteId) &&
+          isValidLeadNote(incoming()) &&
+          incoming().leadId == leadId &&
+          incoming().authorUid == request.auth.uid &&
+          incoming().authorEmail == request.auth.token.email &&
+          incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isSuperAdmin() && isValidId(leadId) && isValidId(noteId);
+      }
     }
   }
 }

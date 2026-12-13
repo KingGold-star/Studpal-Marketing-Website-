@@ -31,6 +31,8 @@ export interface SiteSettingsRecord {
   contactEmail: string;
   supportEmail: string;
   maintenanceMode: boolean;
+  defaultBlogAuthor?: string;
+  enquiryNotificationsEnabled?: boolean;
   updatedAt: string | null;
   updatedBy: string;
 }
@@ -54,7 +56,7 @@ export interface PageSeoRecord {
   updatedBy: string;
 }
 
-export type BlogPostStatus = 'Draft' | 'Published' | 'Archived';
+export type BlogPostStatus = 'Draft' | 'Scheduled' | 'Published' | 'Archived';
 
 export interface FirestoreBlogPost {
   id: string;
@@ -69,6 +71,7 @@ export interface FirestoreBlogPost {
   categorySlug: string;
   tags: string[];
   status: BlogPostStatus;
+  scheduledAt: string | null;
   publishedAt: string | null;
   createdAt: string | null;
   updatedAt: string | null;
@@ -105,8 +108,53 @@ export interface ContactEnquiryRecord {
   enquiryType: string;
   status: EnquiryStatus;
   assignedTo: string;
+  isRead: boolean;
   createdAt: string | null;
   updatedAt: string | null;
+}
+
+export type LeadStatus =
+  | 'New'
+  | 'Contacted'
+  | 'Qualified'
+  | 'In discussion'
+  | 'Converted'
+  | 'Closed';
+
+export type LeadSource =
+  | 'Contact Form'
+  | 'Website CTA'
+  | 'Partnership'
+  | 'Organic Search'
+  | 'Referral'
+  | 'Manual'
+  | 'Other';
+
+export interface LeadRecord {
+  id: string;
+  name: string;
+  email: string;
+  organisation: string;
+  leadSource: LeadSource;
+  enquiryType: string;
+  notes: string;
+  status: LeadStatus;
+  sourceEnquiryId: string;
+  assignedTo: string;
+  createdBy: string;
+  updatedBy: string;
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+
+export interface LeadNoteRecord {
+  id: string;
+  leadId: string;
+  note: string;
+  authorUid: string;
+  authorEmail: string;
+  authorName: string;
+  createdAt: string | null;
 }
 
 export interface MediaAssetRecord {
@@ -168,6 +216,10 @@ export function canManageMedia(role: AdminRole | null): boolean {
 }
 
 export function canManageEnquiries(role: AdminRole | null): boolean {
+  return role === 'super_admin' || role === 'support_manager';
+}
+
+export function canManageLeads(role: AdminRole | null): boolean {
   return role === 'super_admin' || role === 'support_manager';
 }
 

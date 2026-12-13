@@ -1,5 +1,6 @@
 import {
   BarChart3,
+  Briefcase,
   Code2,
   FileText,
   FolderTree,
@@ -16,6 +17,7 @@ import {
   canManageAdmins,
   canManageBlogs,
   canManageEnquiries,
+  canManageLeads,
   canManageMedia,
   canManageSeo,
   canManageSettings,
@@ -97,6 +99,15 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     description: 'Inbound contact enquiries and triage workflow',
     icon: Inbox,
     allowed: canManageEnquiries,
+  },
+  {
+    id: 'leads',
+    to: `${ADMIN_BASE_PATH}/leads`,
+    label: 'Leads',
+    pageTitle: 'Leads Management',
+    description: 'Partnership & outreach CRM pipeline and follow-up notes',
+    icon: Briefcase,
+    allowed: canManageLeads,
   },
   {
     id: 'analytics',
@@ -243,6 +254,7 @@ export function resolveLegacyAdminRedirect(pathname: string, search = ''): strin
     seo: `${ADMIN_BASE_PATH}/seo`,
     'structured-data': `${ADMIN_BASE_PATH}/structured-data`,
     enquiries: `${ADMIN_BASE_PATH}/enquiries`,
+    leads: `${ADMIN_BASE_PATH}/leads`,
     analytics: `${ADMIN_BASE_PATH}/analytics`,
     media: `${ADMIN_BASE_PATH}/media`,
     settings: `${ADMIN_BASE_PATH}/settings`,

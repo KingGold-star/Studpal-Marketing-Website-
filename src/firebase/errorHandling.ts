@@ -52,7 +52,11 @@ export function handleFirestoreError(
   throw new Error(JSON.stringify(errInfo));
 }
 
-export function formatFirebaseError(error: unknown, fallback = 'An unexpected error occurred.'): string {
+export function formatFirebaseError(
+  error: unknown,
+  fallback = 'An unexpected error occurred.',
+  pathHint?: string | null
+): string {
   if (!error) return fallback;
 
   const rawMessage = error instanceof Error ? error.message : String(error);
@@ -61,13 +65,13 @@ export function formatFirebaseError(error: unknown, fallback = 'An unexpected er
   try {
     const parsed = JSON.parse(rawMessage) as Partial<FirestoreErrorInfo>;
     if (parsed && typeof parsed.error === 'string') {
-      return mapKnownErrorCode(parsed.error, parsed.operationType, parsed.path);
+      return mapKnownErrorCode(parsed.error, parsed.operationType, parsed.path ?? pathHint);
     }
   } catch {
     // Plain error message
   }
 
-  return mapKnownErrorCode(rawMessage);
+  return mapKnownErrorCode(rawMessage, undefined, pathHint);
 }
 
 function mapKnownErrorCode(
@@ -81,6 +85,9 @@ function mapKnownErrorCode(
     return 'Firestore daily free-tier quota was reached. Quota resets at midnight Pacific time.';
   }
   if (lower.includes('permission-denied') || lower.includes('missing or insufficient permissions')) {
+    if (path && (path === 'leads' || path.startsWith('leads/'))) {
+      return 'Leads CRM permissions are not active in live Firestore yet. Deploy the updated firestore.rules (firebase deploy --only firestore:rules,firestore:indexes) as a project owner.';
+    }
     return operationType && path
       ? `Permission denied while trying to ${operationType} ${path}. Verify your administrator role and session.`
       : 'You do not have permission to perform this action. Please verify your administrator role.';

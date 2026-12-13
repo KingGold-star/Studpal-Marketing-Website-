@@ -10,12 +10,15 @@ import {
   validateBlogPostInput,
   validateContactEnquiryInput,
   validateJsonLdInput,
+  validateLeadInput,
+  validateLeadNoteInput,
   validatePageSeoInput,
 } from './validators';
 import {
   canManageAdmins,
   canManageBlogs,
   canManageEnquiries,
+  canManageLeads,
   canManageMedia,
   canManageSeo,
   canManageSettings,
@@ -32,6 +35,7 @@ import {
   serializeStaticArticleToContent,
 } from './blogAdapter';
 import { getPublishedArticles } from '../config/blogData';
+import { getIndexableSitemapRoutes } from '../utils/blogFeeds';
 
 test('slugifyTitle and normalizeTags enforce clean SEO-safe formatting', () => {
   assert.equal(slugifyTitle("How to Ace A-Level Maths in 2026!"), 'how-to-ace-a-level-maths-in-2026');
@@ -206,8 +210,13 @@ test('RBAC role helpers strictly separate Super Admin, Content Manager, and Supp
   assert.equal(canManageSeo('content_manager'), true);
   assert.equal(canManageMedia('content_manager'), true);
   assert.equal(canManageEnquiries('content_manager'), false);
+  assert.equal(canManageLeads('content_manager'), false);
 
   assert.equal(canManageEnquiries('support_manager'), true);
+  assert.equal(canManageLeads('support_manager'), true);
+  assert.equal(canManageLeads('super_admin'), true);
+  assert.equal(canManageLeads(null), false);
+
   assert.equal(canManageSeo('support_manager'), false);
   assert.equal(canManageSettings('content_manager'), false);
   assert.equal(canManageSettings('super_admin'), true);
@@ -239,6 +248,7 @@ test('blogAdapter parses structured sections safely and merges only Published Fi
     categorySlug: 'study-planning-and-timetables',
     tags: [],
     status: 'Draft',
+    scheduledAt: null,
     publishedAt: null,
     createdAt: '2026-12-13T00:00:00.000Z',
     updatedAt: '2026-12-13T00:00:00.000Z',
@@ -263,13 +273,23 @@ test('blogAdapter parses structured sections safely and merges only Published Fi
     publishedAt: '2026-12-13T01:00:00.000Z',
   };
 
+  const scheduledPost: FirestoreBlogPost = {
+    ...draftPost,
+    id: 'post_sched',
+    title: 'Scheduled Future Post',
+    slug: 'scheduled-future-post',
+    status: 'Scheduled',
+    scheduledAt: '2027-01-01T10:00:00.000Z',
+  };
+
   const adapted = adaptFirestoreBlogPost(publishedPost);
   assert.equal(adapted.slug, 'published-dynamic-post');
   assert.equal(adapted.source, 'firestore');
 
-  const merged = mergePublishedArticles([draftPost, publishedPost], getPublishedArticles());
+  const merged = mergePublishedArticles([draftPost, scheduledPost, publishedPost], getPublishedArticles());
   assert.equal(merged.some((a) => a.slug === 'published-dynamic-post'), true);
   assert.equal(merged.some((a) => a.slug === 'unpublished-draft-post'), false);
+  assert.equal(merged.some((a) => a.slug === 'scheduled-future-post'), false);
 });
 
 test('storage.rules enforces 5MB image allowlist and default-deny fallback', () => {
@@ -345,5 +365,153 @@ test('mergeAdminBlogPosts unifies all /blog articles with Firestore posts withou
   assert.equal(mergedPublic[0].slug, 'brand-new-admin-article');
   assert.equal(mergedPublic[1].slug, firstStatic.slug);
   assert.equal(mergedPublic[1].title, 'Updated Feynman Guide');
+});
+
+test('Scheduled blog validation, rich markdown parsing, and sitemap exclusion behave cleanly', () => {
+  const missingSchedule = validateBlogPostInput({
+    title: 'Scheduled Revision Guide',
+    slug: 'scheduled-revision-guide',
+    excerpt: 'Summary excerpt for a scheduled post.',
+    content: 'Detailed revision content exceeding twenty characters easily.',
+    author: 'StudPal Editorial',
+    category: 'Exam Preparation',
+    categorySlug: 'exam-preparation',
+    status: 'Scheduled',
+    scheduledAt: '',
+    featuredImage: '',
+    featuredImageAlt: '',
+    canonicalUrl: '',
+    ogImage: '',
+    seoTitle: '',
+    seoDescription: '',
+    ogTitle: '',
+    ogDescription: '',
+    tags: [],
+  });
+  assert.equal(missingSchedule.valid, false);
+
+  const validSchedule = validateBlogPostInput({
+    title: 'Scheduled Revision Guide',
+    slug: 'scheduled-revision-guide',
+    excerpt: 'Summary excerpt for a scheduled post.',
+    content: 'Detailed revision content exceeding twenty characters easily.',
+    author: 'StudPal Editorial',
+    category: 'Exam Preparation',
+    categorySlug: 'exam-preparation',
+    status: 'Scheduled',
+    scheduledAt: '2027-01-15T09:00:00.000Z',
+    featuredImage: '',
+    featuredImageAlt: '',
+    canonicalUrl: '',
+    ogImage: '',
+    seoTitle: '',
+    seoDescription: '',
+    ogTitle: '',
+    ogDescription: '',
+    tags: [],
+  });
+  assert.equal(validSchedule.valid, true);
+
+  const richParsed = parseContentIntoSections(
+    [
+      'Overview intro paragraph.',
+      '',
+      '## Plan Steps',
+      '1. Pick three priority subjects',
+      '2. Schedule 45-minute recall blocks',
+      '> Spaced retrieval outperforms passive rereading.',
+      '| Method | Retention |',
+      '| --- | --- |',
+      '| Active Recall | High |',
+    ].join('\n'),
+    'Fallback excerpt'
+  );
+  assert.equal(richParsed.sections.length, 1);
+  assert.deepEqual(richParsed.sections[0].numberedSteps, [
+    { title: 'Step 1', detail: 'Pick three priority subjects' },
+    { title: 'Step 2', detail: 'Schedule 45-minute recall blocks' },
+  ]);
+  assert.deepEqual(richParsed.sections[0].evidenceNote, {
+    type: 'practical-opinion',
+    text: 'Spaced retrieval outperforms passive rereading.',
+  });
+  assert.ok(richParsed.sections[0].table);
+  assert.deepEqual(richParsed.sections[0].table?.headers, ['Method', 'Retention']);
+
+  const routes = getIndexableSitemapRoutes([
+    {
+      id: 'post_sched_only',
+      title: 'Scheduled Hidden Post',
+      slug: 'scheduled-hidden-post',
+      excerpt: 'Hidden until scheduledAt arrives.',
+      content: 'Hidden content text.',
+      featuredImage: '',
+      featuredImageAlt: '',
+      author: 'StudPal',
+      category: 'Study',
+      categorySlug: 'study-planning-and-timetables',
+      tags: [],
+      status: 'Scheduled',
+      scheduledAt: '2027-01-01T10:00:00.000Z',
+      publishedAt: null,
+      createdAt: null,
+      updatedAt: null,
+      createdBy: 'uid1',
+      updatedBy: 'uid1',
+      seoTitle: '',
+      seoDescription: '',
+      canonicalUrl: '',
+      ogTitle: '',
+      ogDescription: '',
+      ogImage: '',
+      structuredData: null,
+      readingTime: '1 min read',
+    },
+  ]);
+  assert.equal(routes.some((r) => r.path.includes('scheduled-hidden-post')), false);
+  assert.equal(routes.some((r) => r.path.startsWith('/admin')), false);
+});
+
+test('validateLeadInput and validateLeadNoteInput enforce Leads CRM schema invariants', () => {
+  assert.equal(
+    validateLeadInput({
+      name: 'Jordan Patel',
+      email: 'jordan@school.edu',
+      organisation: 'Kings Academy',
+      leadSource: 'Partnership',
+      enquiryType: 'Partnership Enquiry',
+      notes: 'Interested in pilot licenses for Year 12 students.',
+      status: 'New',
+      assignedTo: '',
+    }).valid,
+    true
+  );
+
+  assert.equal(
+    validateLeadInput({
+      name: 'Jordan',
+      email: 'invalid-email',
+      leadSource: 'Manual',
+      status: 'New',
+    }).valid,
+    false
+  );
+
+  assert.equal(
+    validateLeadInput({
+      name: 'Jordan',
+      email: 'jordan@school.edu',
+      leadSource: 'UnknownSource',
+      status: 'New',
+    }).valid,
+    false
+  );
+
+  assert.equal(validateLeadNoteInput({ leadId: 'lead_1', note: '' }).valid, false);
+  assert.equal(
+    validateLeadNoteInput({ leadId: 'lead_1', note: 'Called school coordinator; follow up Friday.' })
+      .valid,
+    true
+  );
 });
 

@@ -63,6 +63,8 @@
         "contactEmail": { "type": "string", "maxLength": 254 },
         "supportEmail": { "type": "string", "maxLength": 254 },
         "maintenanceMode": { "type": "boolean" },
+        "defaultBlogAuthor": { "type": "string", "maxLength": 120 },
+        "enquiryNotificationsEnabled": { "type": "boolean" },
         "updatedAt": { "type": "string", "format": "date-time" },
         "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 }
       },
@@ -138,7 +140,8 @@
         "category": { "type": "string", "minLength": 1, "maxLength": 100 },
         "categorySlug": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
         "tags": { "type": "array" },
-        "status": { "type": "string", "enum": ["Draft", "Published", "Archived"] },
+        "status": { "type": "string", "enum": ["Draft", "Scheduled", "Published", "Archived"] },
+        "scheduledAt": { "type": "string", "format": "date-time" },
         "publishedAt": { "type": "string", "format": "date-time" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" },
@@ -215,10 +218,66 @@
         "enquiryType": { "type": "string", "minLength": 1, "maxLength": 80 },
         "status": { "type": "string", "enum": ["New", "In Progress", "Resolved", "Archived"] },
         "assignedTo": { "type": "string", "maxLength": 128 },
+        "isRead": { "type": "boolean" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["name", "email", "subject", "helpTopic", "message", "enquiryType", "status", "assignedTo", "createdAt", "updatedAt"]
+    },
+    "Lead": {
+      "title": "Lead",
+      "description": "Private partnership, outreach, or sales lead tracked in the StudPal CRM pipeline.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "minLength": 5, "maxLength": 254, "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$" },
+        "organisation": { "type": "string", "maxLength": 160 },
+        "leadSource": {
+          "type": "string",
+          "enum": ["Contact Form", "Website CTA", "Partnership", "Organic Search", "Referral", "Manual", "Other"]
+        },
+        "enquiryType": { "type": "string", "maxLength": 80 },
+        "notes": { "type": "string", "maxLength": 5000 },
+        "status": {
+          "type": "string",
+          "enum": ["New", "Contacted", "Qualified", "In discussion", "Converted", "Closed"]
+        },
+        "sourceEnquiryId": { "type": "string", "maxLength": 128 },
+        "assignedTo": { "type": "string", "maxLength": 128 },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "name",
+        "email",
+        "organisation",
+        "leadSource",
+        "enquiryType",
+        "notes",
+        "status",
+        "sourceEnquiryId",
+        "assignedTo",
+        "createdBy",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeadNote": {
+      "title": "LeadNote",
+      "description": "Private chronological follow-up note attached to a StudPal lead.",
+      "type": "object",
+      "properties": {
+        "leadId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "note": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "authorEmail": { "type": "string", "format": "email", "minLength": 5, "maxLength": 254 },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["leadId", "note", "authorUid", "authorEmail", "authorName", "createdAt"]
     },
     "MediaAsset": {
       "title": "MediaAsset",
@@ -331,6 +390,14 @@
     "/analyticsSnapshots/{snapshotId}": {
       "schema": { "$ref": "#/entities/AnalyticsSnapshot" },
       "description": "Cached GA4 Data API reporting snapshots. Admin read-only from client SDK."
+    },
+    "/leads/{leadId}": {
+      "schema": { "$ref": "#/entities/Lead" },
+      "description": "Private leads CRM pipeline restricted strictly to Support Manager and Super Admin."
+    },
+    "/leads/{leadId}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/LeadNote" },
+      "description": "Private follow-up notes on leads restricted strictly to Support Manager and Super Admin."
     }
   }
 }

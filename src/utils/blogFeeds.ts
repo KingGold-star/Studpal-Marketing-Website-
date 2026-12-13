@@ -3,6 +3,8 @@ import {
   TOPIC_CLUSTERS,
   getPublishedArticles,
 } from '../config/blogData';
+import type { FirestoreBlogPost } from '../firebase/types';
+import { mergePublishedArticles } from '../firebase/blogAdapter';
 import {
   SiteDomainConfig,
   buildCanonicalUrl,
@@ -69,8 +71,17 @@ function resolveFeedBaseUrl(
  * - Strictly excludes unpublished blog drafts (210+), legacy redirects (/features, /about),
  *   error routes (/404), and query-parameter URLs.
  */
-export function getIndexableSitemapRoutes(): SitemapRouteDescriptor[] {
-  const publishedArticles = getPublishedArticles();
+export function getIndexableSitemapRoutes(
+  dynamicPosts: readonly FirestoreBlogPost[] = []
+): SitemapRouteDescriptor[] {
+  const staticPublished = getPublishedArticles();
+  const publishedArticles =
+    dynamicPosts.length > 0
+      ? mergePublishedArticles(
+          dynamicPosts.filter((p) => p.status === 'Published'),
+          staticPublished
+        )
+      : staticPublished.map((a) => ({ ...a, source: 'static' as const }));
   const latestArticleMod =
     publishedArticles
       .map((article) => article.updatedAtIso || article.publishedAtIso)
@@ -158,10 +169,11 @@ export function getIndexableSitemapRoutes(): SitemapRouteDescriptor[] {
  * comment instead of publishing fabricated or placeholder URLs.
  */
 export function generateSitemapXml(
-  baseUrlOrConfig?: string | SiteDomainConfig | null
+  baseUrlOrConfig?: string | SiteDomainConfig | null,
+  dynamicPosts: readonly FirestoreBlogPost[] = []
 ): string {
   const resolvedBase = resolveFeedBaseUrl(baseUrlOrConfig);
-  const routes = getIndexableSitemapRoutes();
+  const routes = getIndexableSitemapRoutes(dynamicPosts);
 
   if (!resolvedBase) {
     return `<?xml version="1.0" encoding="UTF-8"?>
@@ -214,10 +226,18 @@ ${urlNodes}
  * Omits fabricated domain URLs until the real production domain is configured.
  */
 export function generateRssFeedXml(
-  baseUrlOrConfig?: string | SiteDomainConfig | null
+  baseUrlOrConfig?: string | SiteDomainConfig | null,
+  dynamicPosts: readonly FirestoreBlogPost[] = []
 ): string {
   const resolvedBase = resolveFeedBaseUrl(baseUrlOrConfig);
-  const publishedArticles = getPublishedArticles();
+  const staticPublished = getPublishedArticles();
+  const publishedArticles =
+    dynamicPosts.length > 0
+      ? mergePublishedArticles(
+          dynamicPosts.filter((p) => p.status === 'Published'),
+          staticPublished
+        )
+      : staticPublished;
   const latestDate =
     publishedArticles
       .map((article) => article.updatedAtIso || article.publishedAtIso)

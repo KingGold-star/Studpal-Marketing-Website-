@@ -196,7 +196,49 @@ export async function POST(request: Request): Promise<Response> {
       return jsonResponse({ error: upstreamError }, 502);
     }
 
-    return jsonResponse({ success: true, subject }, 200);
+    const resendApiKey =
+      typeof process !== 'undefined' ? process.env?.RESEND_API_KEY?.trim() : '';
+    const notifyTo =
+      typeof process !== 'undefined' ? process.env?.CONTACT_NOTIFICATION_EMAIL?.trim() : '';
+    const notifyFrom =
+      (typeof process !== 'undefined' ? process.env?.RESEND_FROM_EMAIL?.trim() : '') ||
+      'onboarding@resend.dev';
+
+    let emailNotificationSent = false;
+    if (resendApiKey && notifyTo && EMAIL_PATTERN.test(notifyTo)) {
+      try {
+        const resendRes = await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${resendApiKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            from: notifyFrom,
+            to: [notifyTo],
+            reply_to: email,
+            subject: `[StudPal Enquiry] ${subject}: ${helpTopic}`,
+            text: [
+              `New StudPal Contact Enquiry`,
+              `From: ${fullName} <${email}>`,
+              `Subject: ${subject}`,
+              `Topic: ${helpTopic}`,
+              `Submitted At: ${new Date().toISOString()}`,
+              ``,
+              message,
+            ].join('\n'),
+          }),
+        });
+        emailNotificationSent = resendRes.ok;
+        if (!resendRes.ok) {
+          console.warn('[api/contact] Resend notification failed with status:', resendRes.status);
+        }
+      } catch (notifyErr) {
+        console.warn('[api/contact] Resend notification request error:', notifyErr);
+      }
+    }
+
+    return jsonResponse({ success: true, subject, emailNotificationSent }, 200);
   } catch (err) {
     console.error('[api/contact] Upstream submission failed:', err);
     return jsonResponse(

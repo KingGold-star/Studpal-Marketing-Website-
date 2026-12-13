@@ -126,7 +126,7 @@ export function BlogPost(_props: BlogPostProps) {
           <h1 className="text-2xl sm:text-3xl font-bold text-[#0B0B0F]">
             Article not found
           </h1>
-          <p className="text-sm sm:text-base text-[#8F95A5]">
+          <p className="text-sm sm:text-base text-[#525866]">
             This article is not available or is currently an unpublished editorial draft.
           </p>
           <div className="pt-2">
@@ -168,7 +168,7 @@ export function BlogPost(_props: BlogPostProps) {
                 destinationType: 'blog_index',
               })
             }
-            className="group inline-flex items-center gap-1.5 text-sm font-medium text-[#8F95A5] hover:text-[#2D62FF] transition-colors"
+            className="group inline-flex items-center gap-1.5 text-sm font-medium text-[#525866] hover:text-[#2D62FF] transition-colors"
           >
             <ArrowLeft className="w-4 h-4 transition-transform duration-150 group-hover:-translate-x-0.5" />
             <span>Back to Blog</span>
@@ -176,7 +176,7 @@ export function BlogPost(_props: BlogPostProps) {
 
           <nav
             aria-label="Breadcrumb"
-            className="flex flex-wrap items-center gap-2 text-xs text-[#8F95A5]"
+            className="flex flex-wrap items-center gap-2 text-xs text-[#525866]"
           >
             <Link
               to="/"
@@ -243,13 +243,13 @@ export function BlogPost(_props: BlogPostProps) {
             <span aria-hidden="true" className="text-[#E8ECF4]">
               ·
             </span>
-            <span className="text-[#8F95A5]">
+            <span className="text-[#525866]">
               {CONTENT_FORMAT_LABELS[article.format]}
             </span>
             <span aria-hidden="true" className="text-[#E8ECF4]">
               ·
             </span>
-            <span className="font-mono text-[11px] text-[#8F95A5] tabular-nums">{article.readingTime}</span>
+            <span className="font-mono text-[11px] text-[#525866] tabular-nums">{article.readingTime}</span>
           </div>
 
           <h1 className="font-display text-3xl sm:text-4xl lg:text-[42px] font-bold text-[#0B0B0F] leading-[1.1]">
@@ -260,7 +260,7 @@ export function BlogPost(_props: BlogPostProps) {
             {article.excerpt}
           </p>
 
-          <div className="pt-2 flex flex-wrap items-center justify-between gap-3 text-xs text-[#8F95A5]">
+          <div className="pt-2 flex flex-wrap items-center justify-between gap-3 text-xs text-[#525866]">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span className="font-medium text-[#0B0B0F]">
                 By {article.author.name}
@@ -323,7 +323,7 @@ export function BlogPost(_props: BlogPostProps) {
               />
             </div>
             {article.featuredImage.caption && (
-              <figcaption className="mt-2.5 text-xs text-[#8F95A5]">
+              <figcaption className="mt-2.5 text-xs text-[#525866]">
                 {article.featuredImage.caption}
               </figcaption>
             )}
@@ -364,7 +364,7 @@ export function BlogPost(_props: BlogPostProps) {
               aria-label="Table of contents"
               className="rounded-xl border border-[#E8ECF4] px-5 py-5 sm:px-6 space-y-3"
             >
-              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#8F95A5]">
+              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#525866]">
                 In this guide
               </p>
               <ol className="space-y-1.5 text-sm text-[#0B0B0F]/85 list-decimal pl-4">
@@ -478,7 +478,7 @@ export function BlogPost(_props: BlogPostProps) {
                 <div className="pt-2 overflow-x-auto">
                   <table className="w-full border-collapse text-left text-sm border border-[#E8ECF4] rounded-xl overflow-hidden">
                     {section.table.caption && (
-                      <caption className="caption-bottom pt-2.5 text-left text-xs text-[#8F95A5]">
+                      <caption className="caption-bottom pt-2.5 text-left text-xs text-[#525866]">
                         {section.table.caption}
                       </caption>
                     )}
@@ -722,7 +722,7 @@ export function BlogPost(_props: BlogPostProps) {
             >
               <h2
                 id="sources-heading"
-                className="text-xs font-semibold uppercase tracking-[0.14em] text-[#8F95A5]"
+                className="text-xs font-semibold uppercase tracking-[0.14em] text-[#525866]"
               >
                 Sources & References
               </h2>
@@ -758,7 +758,7 @@ export function BlogPost(_props: BlogPostProps) {
             <div className="space-y-1">
               <p className="text-sm font-semibold text-[#0B0B0F]">
                 {article.author.name}{' '}
-                <span className="font-normal text-[#8F95A5]">
+                <span className="font-normal text-[#525866]">
                   · {article.author.role}
                 </span>
               </p>
@@ -768,7 +768,7 @@ export function BlogPost(_props: BlogPostProps) {
             </div>
 
             {article.tags.length > 0 && (
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#8F95A5]">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#525866]">
                 <span className="font-medium text-[#0B0B0F]">Topics:</span>
                 {article.tags.map((tag) => (
                   <span key={tag}>#{tag.replace(/\s+/g, '-')}</span>
@@ -789,7 +789,7 @@ export function BlogPost(_props: BlogPostProps) {
             <div className="flex items-baseline justify-between gap-4">
               <h2
                 id="related-articles-heading"
-                className="text-xs font-semibold uppercase tracking-[0.14em] text-[#8F95A5]"
+                className="text-xs font-semibold uppercase tracking-[0.14em] text-[#525866]"
               >
                 Related Reading
               </h2>
@@ -833,7 +833,7 @@ export function BlogPost(_props: BlogPostProps) {
                     </span>
                     <time
                       dateTime={related.publishedAtIso}
-                      className="text-xs sm:text-sm text-[#8F95A5] shrink-0 tabular-nums"
+                      className="text-xs sm:text-sm text-[#525866] shrink-0 tabular-nums"
                     >
                       {related.publishedAt}
                     </time>
@@ -855,7 +855,7 @@ export function BlogPost(_props: BlogPostProps) {
                     destinationType: 'blog_index',
                   })
                 }
-                className="group inline-flex items-center gap-1.5 text-sm font-medium text-[#8F95A5] hover:text-[#2D62FF] transition-colors"
+                className="group inline-flex items-center gap-1.5 text-sm font-medium text-[#525866] hover:text-[#2D62FF] transition-colors"
               >
                 <ArrowLeft className="w-4 h-4 transition-transform duration-150 group-hover:-translate-x-0.5" />
                 <span>Back to all blog articles</span>

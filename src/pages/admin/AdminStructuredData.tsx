@@ -6,6 +6,7 @@ import type { PageSeoRecord } from '../../firebase/types';
 import { validateJsonLdInput } from '../../firebase/validators';
 import { formatFirebaseError } from '../../firebase/errorHandling';
 import { useAdminNoIndexMeta } from '../../components/admin/AdminGuard';
+import { getProductionBaseUrl, siteConfig } from '../../config/seo';
 import { MANAGED_SEO_PAGES } from './AdminSeo';
 
 const JSONLD_TEMPLATES: Record<string, Record<string, unknown>> = {
@@ -54,7 +55,14 @@ const JSONLD_TEMPLATES: Record<string, Record<string, unknown>> = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://studpal.app/' },
+      {
+        '@type': 'ListItem',
+        position: 1,
+        name: 'Home',
+        item: getProductionBaseUrl(siteConfig)
+          ? `${getProductionBaseUrl(siteConfig)}/`
+          : 'https://yourdomain.com/',
+      },
     ],
   },
   BlogPosting: {
@@ -266,7 +274,12 @@ export function AdminStructuredData() {
                 </div>
               </div>
 
+              <label htmlFor="structured-data-json" className="sr-only">
+                JSON-LD Structured Data Payload
+              </label>
               <textarea
+                id="structured-data-json"
+                aria-label="JSON-LD structured data JSON editor"
                 rows={14}
                 value={jsonText}
                 onChange={(e) => setJsonText(e.target.value)}

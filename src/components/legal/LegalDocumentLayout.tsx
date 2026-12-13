@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertCircle,
@@ -122,13 +122,54 @@ export function LegalDocumentLayout({
   children,
 }: LegalDocumentLayoutProps) {
   const [mobileTocOpen, setMobileTocOpen] = useState(false);
+  const [activeSectionId, setActiveSectionId] = useState<string | null>(
+    tableOfContents[0]?.id ?? null
+  );
   const { openPreferences } = useCookieConsent();
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof IntersectionObserver === 'undefined') {
+      return;
+    }
+
+    const targets = tableOfContents
+      .map((item) => document.getElementById(item.id))
+      .filter((el): el is HTMLElement => Boolean(el));
+
+    if (targets.length === 0) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+
+        if (visible.length > 0 && visible[0]?.target?.id) {
+          setActiveSectionId(visible[0].target.id);
+        }
+      },
+      {
+        rootMargin: '-20% 0px -65% 0px',
+        threshold: 0,
+      }
+    );
+
+    for (const el of targets) {
+      observer.observe(el);
+    }
+
+    return () => observer.disconnect();
+  }, [tableOfContents]);
 
   const handleTocJump = (sectionId: string) => {
     setMobileTocOpen(false);
+    setActiveSectionId(sectionId);
     const target = document.getElementById(sectionId);
     if (target) {
-      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const prefersReduced =
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      target.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth', block: 'start' });
     }
   };
 
@@ -240,22 +281,36 @@ export function LegalDocumentLayout({
                   aria-label="Document sections"
                   className="px-4 pb-4 pt-2 border-t border-[#E8ECF4] space-y-1"
                 >
-                  {tableOfContents.map((section) => (
-                    <a
-                      key={section.id}
-                      href={`#${section.id}`}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        handleTocJump(section.id);
-                      }}
-                      className="flex items-baseline gap-2.5 py-2 text-xs text-[#6B7280] hover:text-[#2D62FF] transition-colors"
-                    >
-                      <span className="font-semibold text-[#8F95A5] tabular-nums shrink-0">
-                        {section.number}
-                      </span>
-                      <span>{section.title}</span>
-                    </a>
-                  ))}
+                  {tableOfContents.map((section) => {
+                    const isActive = activeSectionId === section.id;
+                    return (
+                      <a
+                        key={section.id}
+                        href={`#${section.id}`}
+                        aria-current={isActive ? 'location' : undefined}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          handleTocJump(section.id);
+                        }}
+                        className={[
+                          'flex items-baseline gap-2.5 py-2 text-xs transition-colors',
+                          isActive
+                            ? 'font-semibold text-[#2D62FF]'
+                            : 'text-[#525866] hover:text-[#2D62FF]',
+                        ].join(' ')}
+                      >
+                        <span
+                          className={[
+                            'font-semibold tabular-nums shrink-0',
+                            isActive ? 'text-[#2D62FF]' : 'text-[#525866]',
+                          ].join(' ')}
+                        >
+                          {section.number}
+                        </span>
+                        <span>{section.title}</span>
+                      </a>
+                    );
+                  })}
                 </nav>
               )}
             </div>
@@ -266,22 +321,36 @@ export function LegalDocumentLayout({
                 On This Page
               </p>
               <nav aria-label="Document table of contents" className="space-y-1.5">
-                {tableOfContents.map((section) => (
-                  <a
-                    key={section.id}
-                    href={`#${section.id}`}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      handleTocJump(section.id);
-                    }}
-                    className="group flex items-baseline gap-2.5 py-1 text-[13px] text-[#6B7280] hover:text-[#2D62FF] transition-colors leading-snug"
-                  >
-                    <span className="font-mono text-[11px] font-medium text-[#8F95A5] group-hover:text-[#2D62FF] tabular-nums shrink-0">
-                      {section.number}
-                    </span>
-                    <span>{section.title}</span>
-                  </a>
-                ))}
+                {tableOfContents.map((section) => {
+                  const isActive = activeSectionId === section.id;
+                  return (
+                    <a
+                      key={section.id}
+                      href={`#${section.id}`}
+                      aria-current={isActive ? 'location' : undefined}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        handleTocJump(section.id);
+                      }}
+                      className={[
+                        'group flex items-baseline gap-2.5 py-1 text-[13px] transition-colors leading-snug',
+                        isActive
+                          ? 'font-semibold text-[#2D62FF]'
+                          : 'text-[#525866] hover:text-[#2D62FF]',
+                      ].join(' ')}
+                    >
+                      <span
+                        className={[
+                          'font-mono text-[11px] font-medium tabular-nums shrink-0',
+                          isActive ? 'text-[#2D62FF]' : 'text-[#525866] group-hover:text-[#2D62FF]',
+                        ].join(' ')}
+                      >
+                        {section.number}
+                      </span>
+                      <span>{section.title}</span>
+                    </a>
+                  );
+                })}
               </nav>
 
               <div className="pt-4 border-t border-[#E8ECF4]">

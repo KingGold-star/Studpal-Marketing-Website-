@@ -110,9 +110,13 @@ export const AppStoreButton = React.forwardRef<
         ? 'bg-[#000000] hover:bg-[#18181B] active:bg-[#27272A] text-[#FFFFFF] border border-white/20 hover:border-white/40 focus-visible:ring-white focus-visible:ring-offset-[#2D62FF]'
         : 'bg-[#000000] hover:bg-[#18181B] active:bg-[#27272A] text-[#FFFFFF] border border-[#0B0B0F] hover:border-[#2D62FF]/45 focus-visible:ring-[#2D62FF] focus-visible:ring-offset-2';
 
+    const isLiveDownload = resolved.state === 'app_store';
+
     const sharedClasses = [
       'inline-flex items-center justify-center whitespace-nowrap shrink-0',
-      'shadow-sm studpal-btn-hover studpal-btn-hover-dark cursor-pointer',
+      isLiveDownload
+        ? 'shadow-sm studpal-btn-interactive cursor-pointer'
+        : 'transition-colors duration-150 cursor-pointer opacity-90',
       'focus-visible:outline-none focus-visible:ring-2',
       toneClasses,
       styles.wrapper,
@@ -227,7 +231,7 @@ export const AppStoreButton = React.forwardRef<
             role="status"
             aria-live="polite"
             className={[
-              'rounded-2xl bg-[#FFFFFF] border border-[#E8ECF4] p-4 text-left shadow-[0_18px_40px_-14px_rgba(11,11,15,0.16)]',
+              'studpal-panel-enter rounded-2xl bg-[#FFFFFF] border border-[#E8ECF4] p-4 text-left shadow-[0_18px_40px_-14px_rgba(11,11,15,0.16)]',
               disclosurePlacement === 'popover'
                 ? 'absolute right-0 top-full mt-2.5 z-50 w-80 max-w-[calc(100vw-2rem)]'
                 : 'mt-3 w-full max-w-md',

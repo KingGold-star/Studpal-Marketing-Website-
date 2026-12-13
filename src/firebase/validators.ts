@@ -1,4 +1,4 @@
-import type { BlogPostStatus, EnquiryStatus } from './types';
+import type { BlogPostStatus, EnquiryStatus, LeadSource, LeadStatus } from './types';
 
 export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 export const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -13,6 +13,25 @@ export const ALLOWED_ENQUIRY_SUBJECTS = [
   'Partnership Enquiry',
   'Other',
 ] as const;
+
+export const ALLOWED_LEAD_STATUSES: readonly LeadStatus[] = [
+  'New',
+  'Contacted',
+  'Qualified',
+  'In discussion',
+  'Converted',
+  'Closed',
+];
+
+export const ALLOWED_LEAD_SOURCES: readonly LeadSource[] = [
+  'Contact Form',
+  'Website CTA',
+  'Partnership',
+  'Organic Search',
+  'Referral',
+  'Manual',
+  'Other',
+];
 
 export const ALLOWED_MEDIA_TYPES = [
   'image/jpeg',
@@ -105,6 +124,7 @@ export function validateBlogPostInput(input: {
   category: string;
   categorySlug: string;
   status: BlogPostStatus;
+  scheduledAt?: string | null;
   featuredImage: string;
   featuredImageAlt: string;
   canonicalUrl: string;
@@ -115,6 +135,19 @@ export function validateBlogPostInput(input: {
   ogDescription: string;
   tags: string[];
 }): { valid: true } | { valid: false; error: string } {
+  if (!isValidBlogStatus(input.status)) {
+    return { valid: false, error: 'Invalid blog publication status.' };
+  }
+  if (input.status === 'Scheduled') {
+    const rawSchedule = (input.scheduledAt || '').trim();
+    const parsedTime = rawSchedule ? Date.parse(rawSchedule) : Number.NaN;
+    if (!rawSchedule || !Number.isFinite(parsedTime)) {
+      return {
+        valid: false,
+        error: 'Scheduled posts require a valid publication date and time.',
+      };
+    }
+  }
   if (input.title.trim().length < 3 || input.title.trim().length > 180) {
     return { valid: false, error: 'Title must be between 3 and 180 characters.' };
   }
@@ -131,8 +164,8 @@ export function validateBlogPostInput(input: {
     return {
       valid: false,
       error:
-        input.status === 'Published'
-          ? 'Cannot publish an empty or minimal article. Content must be at least 20 characters.'
+        input.status === 'Published' || input.status === 'Scheduled'
+          ? 'Cannot publish or schedule an empty or minimal article. Content must be at least 20 characters.'
           : 'Article content must be between 20 and 100,000 characters.',
     };
   }
@@ -222,6 +255,7 @@ export function validateSiteSettingsInput(input: {
   logoUrl: string;
   contactEmail: string;
   supportEmail: string;
+  defaultBlogAuthor?: string;
 }): { valid: true } | { valid: false; error: string } {
   if (input.siteName.trim().length < 1 || input.siteName.trim().length > 120) {
     return { valid: false, error: 'Site name is required (max 120 characters).' };
@@ -251,6 +285,9 @@ export function validateSiteSettingsInput(input: {
   }
   if (input.supportEmail.trim() && !isValidEmail(input.supportEmail)) {
     return { valid: false, error: 'Support email must be a valid email address.' };
+  }
+  if (input.defaultBlogAuthor && input.defaultBlogAuthor.trim().length > 120) {
+    return { valid: false, error: 'Default blog author must be 120 characters or fewer.' };
   }
   return { valid: true };
 }
@@ -286,6 +323,77 @@ export function validateContactEnquiryInput(input: {
 
 export function isValidEnquiryStatus(value: string): value is EnquiryStatus {
   return value === 'New' || value === 'In Progress' || value === 'Resolved' || value === 'Archived';
+}
+
+export function isValidBlogStatus(value: string): value is BlogPostStatus {
+  return (
+    value === 'Draft' ||
+    value === 'Scheduled' ||
+    value === 'Published' ||
+    value === 'Archived'
+  );
+}
+
+export function isValidLeadStatus(value: string): value is LeadStatus {
+  return ALLOWED_LEAD_STATUSES.includes(value as LeadStatus);
+}
+
+export function isValidLeadSource(value: string): value is LeadSource {
+  return ALLOWED_LEAD_SOURCES.includes(value as LeadSource);
+}
+
+export function validateLeadInput(input: {
+  name: string;
+  email: string;
+  organisation?: string;
+  leadSource: string;
+  enquiryType?: string;
+  notes?: string;
+  status: string;
+  sourceEnquiryId?: string;
+  assignedTo?: string;
+}): { valid: true } | { valid: false; error: string } {
+  if (input.name.trim().length < 1 || input.name.trim().length > 120) {
+    return { valid: false, error: 'Lead name must be between 1 and 120 characters.' };
+  }
+  if (!isValidEmail(input.email)) {
+    return { valid: false, error: 'Please enter a valid lead email address.' };
+  }
+  if ((input.organisation || '').trim().length > 160) {
+    return { valid: false, error: 'Organisation name must be 160 characters or fewer.' };
+  }
+  if (!isValidLeadSource(input.leadSource)) {
+    return { valid: false, error: 'Please select a valid lead source.' };
+  }
+  if ((input.enquiryType || '').trim().length > 80) {
+    return { valid: false, error: 'Enquiry type must be 80 characters or fewer.' };
+  }
+  if ((input.notes || '').trim().length > 5000) {
+    return { valid: false, error: 'Lead notes must be 5,000 characters or fewer.' };
+  }
+  if (!isValidLeadStatus(input.status)) {
+    return { valid: false, error: 'Please select a valid lead status.' };
+  }
+  if ((input.sourceEnquiryId || '').trim().length > 128) {
+    return { valid: false, error: 'Source enquiry reference is invalid.' };
+  }
+  if ((input.assignedTo || '').trim().length > 128) {
+    return { valid: false, error: 'Assignee identifier must be 128 characters or fewer.' };
+  }
+  return { valid: true };
+}
+
+export function validateLeadNoteInput(input: {
+  leadId: string;
+  note: string;
+}): { valid: true } | { valid: false; error: string } {
+  if (!DOC_ID_REGEX.test(input.leadId.trim())) {
+    return { valid: false, error: 'Valid lead identifier is required.' };
+  }
+  if (input.note.trim().length < 1 || input.note.trim().length > 2000) {
+    return { valid: false, error: 'Follow-up note must be between 1 and 2,000 characters.' };
+  }
+  return { valid: true };
 }
 
 const UNSAFE_JSONLD_PATTERNS = [

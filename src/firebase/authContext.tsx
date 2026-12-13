@@ -4,18 +4,17 @@ import {
   User,
   applyActionCode,
   browserPopupRedirectResolver,
-  getRedirectResult,
   onAuthStateChanged,
   sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
-  signInWithRedirect,
   signOut,
 } from 'firebase/auth';
 import { doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import { auth, db, firebaseProjectMeta } from './config';
 import { formatFirebaseError } from './errorHandling';
+import { createSafeDocId } from './publicServices';
 import type { AdminRole, AdminUserRecord } from './types';
 import {
   evaluateAdminAccess,
@@ -25,6 +24,34 @@ import {
 
 const REDIRECT_PENDING_KEY = 'studpal_admin_auth_redirect_pending';
 const REDIRECT_PENDING_TTL_MS = 2 * 60 * 1000;
+const LOGIN_LOGGED_SESSION_PREFIX = 'studpal_admin_login_logged_';
+
+function recordAdminLoginAuditOnce(profile: AdminUserRecord): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const key = `${LOGIN_LOGGED_SESSION_PREFIX}${profile.uid}`;
+    if (window.sessionStorage.getItem(key) === '1') return;
+    window.sessionStorage.setItem(key, '1');
+    const logId = createSafeDocId('log');
+    void setDoc(doc(db, 'activityLogs', logId), {
+      adminUid: profile.uid,
+      adminEmail: profile.email,
+      action: 'admin_login',
+      resourceType: 'session',
+      resourceId: profile.uid,
+      description: `Administrator signed in (${profile.role})`,
+      timestamp: serverTimestamp(),
+    }).catch(() => {
+      try {
+        window.sessionStorage.removeItem(key);
+      } catch {
+        // Ignore storage errors
+      }
+    });
+  } catch {
+    // Ignore restricted sessionStorage environments
+  }
+}
 
 function getAdminActionCodeSettings() {
   if (typeof window === 'undefined') return undefined;
@@ -32,14 +59,6 @@ function getAdminActionCodeSettings() {
     url: `${window.location.origin}/adminoffice/login`,
     handleCodeInApp: false,
   };
-}
-
-function markRedirectPending(): void {
-  try {
-    window.sessionStorage.setItem(REDIRECT_PENDING_KEY, String(Date.now()));
-  } catch {
-    // Ignore storage restrictions
-  }
 }
 
 function consumeRedirectPending(): boolean {
@@ -65,7 +84,6 @@ interface FirebaseAuthContextValue {
   authError: string | null;
   clearAuthError: () => void;
   signInWithGoogle: () => Promise<boolean>;
-  signInWithGoogleRedirect: () => Promise<void>;
   signInWithEmailPassword: (email: string, password: string) => Promise<boolean>;
   sendAdminPasswordReset: (email: string) => Promise<void>;
   resendVerificationEmail: () => Promise<void>;
@@ -156,6 +174,50 @@ export function FirebaseAuthProvider({ children }: { children: React.ReactNode }
               snap.data() as Record<string, unknown>
             );
 
+            if (isBootstrapOwner && (!mapped || mapped.role !== 'super_admin' || mapped.status !== 'active')) {
+              const displayName = (
+                mapped?.displayName ||
+                firebaseUser.displayName ||
+                'StudPal Super Admin'
+              )
+                .trim()
+                .slice(0, 120);
+              await setDoc(
+                adminRef,
+                {
+                  uid: firebaseUser.uid,
+                  email: firebaseUser.email,
+                  displayName,
+                  role: 'super_admin',
+                  status: 'active',
+                  createdAt: snap.data()?.createdAt || serverTimestamp(),
+                  updatedAt: serverTimestamp(),
+                  lastLoginAt: serverTimestamp(),
+                },
+                { merge: true }
+              );
+
+              if (requestId !== requestSeqRef.current) {
+                return null;
+              }
+
+              const restoredProfile: AdminUserRecord = {
+                uid: firebaseUser.uid,
+                email: firebaseUser.email,
+                displayName,
+                role: 'super_admin',
+                status: 'active',
+                createdAt: mapped?.createdAt || new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+                lastLoginAt: new Date().toISOString(),
+              };
+              recordAdminLoginAuditOnce(restoredProfile);
+              setAdminProfile(restoredProfile);
+              setAuthError(null);
+              setVerifyingAccess(false);
+              return restoredProfile;
+            }
+
             if (!mapped) {
               setAdminProfile(null);
               setAuthError(
@@ -181,6 +243,7 @@ export function FirebaseAuthProvider({ children }: { children: React.ReactNode }
             }).catch(() => {
               // Non-fatal if offline/rate-limited
             });
+            recordAdminLoginAuditOnce(mapped);
 
             setAdminProfile(mapped);
             setAuthError(null);
@@ -218,6 +281,7 @@ export function FirebaseAuthProvider({ children }: { children: React.ReactNode }
               updatedAt: nowIso,
               lastLoginAt: nowIso,
             };
+            recordAdminLoginAuditOnce(createdProfile);
             setAdminProfile(createdProfile);
             setAuthError(null);
             setVerifyingAccess(false);
@@ -255,37 +319,7 @@ export function FirebaseAuthProvider({ children }: { children: React.ReactNode }
 
   useEffect(() => {
     let active = true;
-    let redirectDone = false;
-    let initialAuthSeen = false;
-
-    const finishReadyIfDone = () => {
-      if (active && redirectDone && initialAuthSeen) {
-        setAuthReady(true);
-      }
-    };
-
-    const wasRedirectPending = consumeRedirectPending();
-
-    void getRedirectResult(auth, browserPopupRedirectResolver)
-      .then(async (result) => {
-        if (!active) return;
-        if (result?.user) {
-          setUser(result.user);
-          await resolveAdminAccess(result.user);
-        } else if (wasRedirectPending && !auth.currentUser) {
-          setAuthError(
-            'Your browser blocked cross-site redirect storage. Please allow popups/cookies for this site, or sign in with Email & Password below.'
-          );
-        }
-      })
-      .catch((error) => {
-        if (!active) return;
-        setAuthError(formatFirebaseError(error, 'Google sign-in redirect failed.'));
-      })
-      .finally(() => {
-        redirectDone = true;
-        finishReadyIfDone();
-      });
+    consumeRedirectPending();
 
     const unsubscribe = onAuthStateChanged(auth, async (nextUser) => {
       if (!active) return;
@@ -299,8 +333,7 @@ export function FirebaseAuthProvider({ children }: { children: React.ReactNode }
         setAdminProfile(null);
         setVerifyingAccess(false);
       }
-      initialAuthSeen = true;
-      finishReadyIfDone();
+      setAuthReady(true);
     });
 
     return () => {
@@ -308,21 +341,6 @@ export function FirebaseAuthProvider({ children }: { children: React.ReactNode }
       unsubscribe();
     };
   }, [resolveAdminAccess]);
-
-  const signInWithGoogleRedirect = useCallback(async (): Promise<void> => {
-    setAuthBusy(true);
-    setAuthError(null);
-    try {
-      const provider = new GoogleAuthProvider();
-      provider.setCustomParameters({ prompt: 'select_account' });
-      markRedirectPending();
-      await signInWithRedirect(auth, provider, browserPopupRedirectResolver);
-    } catch (error) {
-      consumeRedirectPending();
-      setAuthError(formatFirebaseError(error, 'Google redirect sign-in failed.'));
-      setAuthBusy(false);
-    }
-  }, []);
 
   const signInWithGoogle = useCallback(async (): Promise<boolean> => {
     setAuthBusy(true);
@@ -335,20 +353,12 @@ export function FirebaseAuthProvider({ children }: { children: React.ReactNode }
       const resolved = await resolveAdminAccess(credential.user);
       return Boolean(resolved && resolved.status === 'active');
     } catch (error) {
-      const code = (error as { code?: string } | null)?.code || '';
-      if (
-        code === 'auth/popup-blocked' ||
-        code === 'auth/operation-not-supported-in-this-environment'
-      ) {
-        await signInWithGoogleRedirect();
-        return false;
-      }
       setAuthError(formatFirebaseError(error, 'Google sign-in failed.'));
       return false;
     } finally {
       setAuthBusy(false);
     }
-  }, [resolveAdminAccess, signInWithGoogleRedirect]);
+  }, [resolveAdminAccess]);
 
   const signInWithEmailPassword = useCallback(
     async (email: string, password: string): Promise<boolean> => {
@@ -461,6 +471,14 @@ export function FirebaseAuthProvider({ children }: { children: React.ReactNode }
   const logout = useCallback(async (): Promise<void> => {
     setAuthBusy(true);
     try {
+      const uid = activeUidRef.current;
+      if (uid && typeof window !== 'undefined') {
+        try {
+          window.sessionStorage.removeItem(`${LOGIN_LOGGED_SESSION_PREFIX}${uid}`);
+        } catch {
+          // Ignore storage restrictions
+        }
+      }
       requestSeqRef.current += 1;
       activeUidRef.current = null;
       inFlightRef.current = null;
@@ -517,7 +535,6 @@ export function FirebaseAuthProvider({ children }: { children: React.ReactNode }
         authError,
         clearAuthError: () => setAuthError(null),
         signInWithGoogle,
-        signInWithGoogleRedirect,
         signInWithEmailPassword,
         sendAdminPasswordReset,
         resendVerificationEmail,

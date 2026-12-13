@@ -79,7 +79,11 @@ export function createSafeDocId(prefix: string): string {
 
 export function mapBlogDoc(id: string, data: DocumentData): FirestoreBlogPost {
   const status: BlogPostStatus =
-    data.status === 'Published' || data.status === 'Archived' ? data.status : 'Draft';
+    data.status === 'Published' ||
+    data.status === 'Scheduled' ||
+    data.status === 'Archived'
+      ? data.status
+      : 'Draft';
   return {
     id,
     title: String(data.title || ''),
@@ -93,6 +97,7 @@ export function mapBlogDoc(id: string, data: DocumentData): FirestoreBlogPost {
     categorySlug: String(data.categorySlug || ''),
     tags: Array.isArray(data.tags) ? data.tags.map(String) : [],
     status,
+    scheduledAt: toIso(data.scheduledAt),
     publishedAt: toIso(data.publishedAt),
     createdAt: toIso(data.createdAt),
     updatedAt: toIso(data.updatedAt),
@@ -165,6 +170,14 @@ export function mapSiteSettingsDoc(data: DocumentData): SiteSettingsRecord {
     contactEmail: String(data.contactEmail || ''),
     supportEmail: String(data.supportEmail || ''),
     maintenanceMode: Boolean(data.maintenanceMode),
+    defaultBlogAuthor:
+      typeof data.defaultBlogAuthor === 'string' && data.defaultBlogAuthor.trim()
+        ? data.defaultBlogAuthor.trim()
+        : 'StudPal Editorial Team',
+    enquiryNotificationsEnabled:
+      typeof data.enquiryNotificationsEnabled === 'boolean'
+        ? data.enquiryNotificationsEnabled
+        : false,
     updatedAt: toIso(data.updatedAt),
     updatedBy: String(data.updatedBy || ''),
   };
@@ -291,6 +304,7 @@ export async function submitPublicContactEnquiry(input: {
     enquiryType: (input.enquiryType || input.subject).trim().slice(0, 80),
     status: 'New' as const,
     assignedTo: '',
+    isRead: false,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   };

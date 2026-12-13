@@ -58,6 +58,7 @@ interface EditorFormState {
   categorySlug: string;
   tagsText: string;
   status: BlogPostStatus;
+  scheduledAtLocal: string;
   seoTitle: string;
   seoDescription: string;
   canonicalUrl: string;
@@ -68,6 +69,21 @@ interface EditorFormState {
 }
 
 const DEFAULT_CATEGORY = TOPIC_CLUSTERS[0];
+
+function isoToLocalDatetimeInput(iso: string | null): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function localDatetimeInputToIso(localVal: string): string | null {
+  const trimmed = localVal.trim();
+  if (!trimmed) return null;
+  const d = new Date(trimmed);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+}
 
 function buildInitialForm(authorName: string): EditorFormState {
   return {
@@ -82,6 +98,7 @@ function buildInitialForm(authorName: string): EditorFormState {
     categorySlug: DEFAULT_CATEGORY?.slug || 'study-guides',
     tagsText: '',
     status: 'Published',
+    scheduledAtLocal: '',
     seoTitle: '',
     seoDescription: '',
     canonicalUrl: '',
@@ -105,6 +122,7 @@ function mapPostToForm(post: FirestoreBlogPost): EditorFormState {
     categorySlug: post.categorySlug,
     tagsText: post.tags.join(', '),
     status: post.status,
+    scheduledAtLocal: isoToLocalDatetimeInput(post.scheduledAt),
     seoTitle: post.seoTitle,
     seoDescription: post.seoDescription,
     canonicalUrl: post.canonicalUrl,
@@ -154,6 +172,15 @@ export function AdminBlogEditor() {
   );
   const [activeTab, setActiveTab] = useState<'content' | 'seo' | 'schema'>('content');
   const [previewOpen, setPreviewOpen] = useState(false);
+
+  useEffect(() => {
+    if (!previewOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPreviewOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [previewOpen]);
 
   useEffect(() => {
     let active = true;
@@ -263,6 +290,9 @@ export function AdminBlogEditor() {
     [form.content, form.excerpt]
   );
 
+  const normalizedSlug = (form.slug || slugifyTitle(form.title)).trim().toLowerCase();
+  const matchesStaticArticle = Boolean(normalizedSlug && getArticleBySlug(normalizedSlug));
+
   const handleTitleChange = (value: string) => {
     setForm((prev) => ({
       ...prev,
@@ -292,6 +322,13 @@ export function AdminBlogEditor() {
     }
 
     const finalStatus = overrideStatus || form.status;
+    const scheduledIso =
+      finalStatus === 'Scheduled' ? localDatetimeInputToIso(form.scheduledAtLocal) : null;
+    if (finalStatus === 'Scheduled' && !scheduledIso) {
+      setError('Select a scheduled publication date and time before scheduling this post.');
+      return;
+    }
+
     const payload: SaveBlogPostInput = {
       title: form.title,
       slug: form.slug || slugifyTitle(form.title),
@@ -307,6 +344,7 @@ export function AdminBlogEditor() {
         .map((t) => t.trim())
         .filter(Boolean),
       status: finalStatus,
+      scheduledAt: scheduledIso,
       seoTitle: form.seoTitle,
       seoDescription: form.seoDescription,
       canonicalUrl: form.canonicalUrl,
@@ -485,7 +523,7 @@ export function AdminBlogEditor() {
       )}
 
       {/* Section Tabs */}
-      <div className="flex items-center gap-2 border-b border-[#E8ECF4]">
+      <div className="flex items-center gap-2 border-b border-[#E8ECF4] overflow-x-auto whitespace-nowrap">
         {(
           [
             { id: 'content', label: 'Article Content', icon: Save },
@@ -590,7 +628,7 @@ export function AdminBlogEditor() {
               </div>
 
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <label
                     htmlFor="blog-content"
                     className="block text-xs font-semibold text-[#0B0B0F]"
@@ -599,8 +637,11 @@ export function AdminBlogEditor() {
                   </label>
                   <span className="text-[11px] text-[#8F95A5]">
                     Supports <code className="font-mono">## Heading</code>,{' '}
-                    <code className="font-mono">### Subheading</code>, and{' '}
-                    <code className="font-mono">- Bullet</code>
+                    <code className="font-mono">### Sub</code>,{' '}
+                    <code className="font-mono">- Bullet</code>,{' '}
+                    <code className="font-mono">1. Step</code>,{' '}
+                    <code className="font-mono">&gt; Quote</code>, and{' '}
+                    <code className="font-mono">| Tables |</code>
                   </span>
                 </div>
                 <textarea
@@ -611,7 +652,7 @@ export function AdminBlogEditor() {
                   value={form.content}
                   onChange={(e) => setForm((prev) => ({ ...prev, content: e.target.value }))}
                   placeholder={
-                    'Start with a clear introductory paragraph.\n\n## Why Spaced Practice Works\nExplain the concept clearly with practical student steps.\n\n- Break topics into 25-minute blocks\n- Review active recall prompts after 24 hours'
+                    'Start with a clear introductory paragraph.\n\n## Why Spaced Practice Works\nExplain the concept clearly with practical student steps.\n\n1. **Block 25 minutes**: Focus on one active recall set\n2. **Review at 24h**: Revisit weak prompts first\n\n> Research: Active recall paired with spaced intervals improves long-term retention.'
                   }
                   className="w-full px-3.5 py-3 rounded-xl border border-[#E8ECF4] text-sm font-mono leading-relaxed text-[#0B0B0F] focus:outline-none focus:border-[#2D62FF] focus:ring-2 focus:ring-[#2D62FF]/15"
                 />
@@ -744,7 +785,12 @@ export function AdminBlogEditor() {
                 </p>
               </div>
 
+              <label htmlFor="blog-structured-data" className="sr-only">
+                Custom Article JSON-LD Payload
+              </label>
               <textarea
+                id="blog-structured-data"
+                aria-label="Custom Article JSON-LD Editor"
                 rows={12}
                 value={form.structuredDataText}
                 onChange={(e) =>
@@ -790,9 +836,42 @@ export function AdminBlogEditor() {
                 className="w-full px-3 py-2 rounded-xl border border-[#E8ECF4] bg-white text-sm text-[#0B0B0F]"
               >
                 <option value="Draft">Draft (Admin only)</option>
+                <option value="Scheduled">Scheduled (Auto-publish later)</option>
                 <option value="Published">Published (Live on website)</option>
                 <option value="Archived">Archived (Hidden from public)</option>
               </select>
+
+              {form.status === 'Scheduled' && (
+                <div className="space-y-1.5 pt-1">
+                  <label
+                    htmlFor="blog-scheduled-at"
+                    className="block text-xs font-semibold text-[#0B0B0F]"
+                  >
+                    Scheduled Publish Date &amp; Time *
+                  </label>
+                  <input
+                    id="blog-scheduled-at"
+                    type="datetime-local"
+                    required
+                    value={form.scheduledAtLocal}
+                    onChange={(e) =>
+                      setForm((prev) => ({ ...prev, scheduledAtLocal: e.target.value }))
+                    }
+                    className="w-full px-3 py-2 rounded-xl border border-[#E8ECF4] text-xs font-mono text-[#0B0B0F]"
+                  />
+                  <p className="text-[11px] text-[#525866] leading-relaxed">
+                    Remains private until published automatically by the scheduled Firebase Function (or manual publish).
+                  </p>
+                </div>
+              )}
+
+              {matchesStaticArticle && form.status !== 'Published' && (
+                <p className="rounded-lg bg-amber-50 border border-amber-200 p-2.5 text-[11px] text-amber-900 leading-relaxed">
+                  Note: <code className="font-mono">/blog/{normalizedSlug}</code> matches a built-in
+                  article. Setting Firestore to <strong>{form.status}</strong> keeps your override
+                  private, while the built-in article remains live publicly.
+                </p>
+              )}
             </div>
 
             <div className="space-y-1.5">
@@ -867,11 +946,13 @@ export function AdminBlogEditor() {
                   ? isEditMode
                     ? 'Save & Update Live'
                     : 'Publish to Blog'
-                  : form.status === 'Archived'
-                    ? 'Save as Archived'
-                    : isEditMode
-                      ? 'Save Draft'
-                      : 'Create Draft'}
+                  : form.status === 'Scheduled'
+                    ? 'Schedule Article'
+                    : form.status === 'Archived'
+                      ? 'Save as Archived'
+                      : isEditMode
+                        ? 'Save Draft'
+                        : 'Create Draft'}
               </span>
             </button>
           </div>
@@ -978,6 +1059,9 @@ export function AdminBlogEditor() {
           role="dialog"
           aria-modal="true"
           aria-label="Article preview"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setPreviewOpen(false);
+          }}
         >
           <div className="bg-white rounded-2xl border border-[#E8ECF4] max-w-3xl w-full max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
             <div className="px-6 py-4 border-b border-[#E8ECF4] flex items-center justify-between gap-3">
@@ -1032,12 +1116,53 @@ export function AdminBlogEditor() {
                       {p}
                     </p>
                   ))}
+                  {section.numberedSteps && section.numberedSteps.length > 0 && (
+                    <ol className="list-decimal pl-5 space-y-1.5 text-sm text-[#0B0B0F]/85">
+                      {section.numberedSteps.map((step, idx) => (
+                        <li key={idx}>
+                          <strong className="text-[#0B0B0F]">{step.title}</strong>
+                          {step.detail ? `: ${step.detail}` : ''}
+                        </li>
+                      ))}
+                    </ol>
+                  )}
                   {section.bulletList && section.bulletList.length > 0 && (
                     <ul className="list-disc pl-5 space-y-1.5 text-sm text-[#0B0B0F]/85">
                       {section.bulletList.map((b, idx) => (
                         <li key={idx}>{b}</li>
                       ))}
                     </ul>
+                  )}
+                  {section.table && (
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-xs border border-[#E8ECF4]">
+                        <thead className="bg-[#F5F8FF]">
+                          <tr>
+                            {section.table.headers.map((h) => (
+                              <th key={h} className="px-3 py-2 text-left font-semibold text-[#0B0B0F] border-b border-[#E8ECF4]">
+                                {h}
+                              </th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#E8ECF4]">
+                          {section.table.rows.map((r, rIdx) => (
+                            <tr key={rIdx}>
+                              {r.map((cell, cIdx) => (
+                                <td key={cIdx} className="px-3 py-2 text-[#525866]">
+                                  {cell}
+                                </td>
+                              ))}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                  {section.evidenceNote && (
+                    <p className="text-xs text-[#525866] border-l-2 border-[#2D62FF] pl-3 py-1">
+                      {section.evidenceNote.text}
+                    </p>
                   )}
                 </div>
               ))}

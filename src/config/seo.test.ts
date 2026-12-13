@@ -25,7 +25,13 @@ import {
   getIndexableSitemapRoutes,
 } from '../utils/blogFeeds';
 import { getDraftBriefs, getPublishedArticles, TOPIC_CLUSTERS } from './blogData';
-import { buildOrganizationSchema, buildRobotsDirective, buildWebSiteSchema } from '../utils/seo';
+import {
+  buildOrganizationSchema,
+  buildRobotsDirective,
+  buildWebSiteSchema,
+  resolveEffectiveCanonicalUrl,
+  resolveEffectiveRobotsDirective,
+} from '../utils/seo';
 
 // RFC 2606 documentation domain used strictly inside unit tests to simulate
 // post-purchase production behaviour without hardcoding any real or unpurchased StudPal domain.
@@ -251,4 +257,38 @@ test('on-disk public/robots.txt, public/sitemap.xml, vercel.json, and docs/googl
   assert.ok(gscDoc.includes('DNS TXT'));
   assert.ok(gscDoc.includes('HTML Meta Tag'));
   assert.ok(gscDoc.includes('does not guarantee'));
+});
+
+test('Firestore SEO overrides cannot bypass pre-domain or staging noindex or emit relative canonicals pre-purchase', () => {
+  // Pre-domain: even an explicit Firestore index,follow + relative canonical must fail closed
+  assert.equal(resolveEffectiveRobotsDirective('index,follow', true, siteConfig), 'noindex, nofollow');
+  assert.equal(resolveEffectiveCanonicalUrl('/pricing', null, siteConfig), null);
+  assert.equal(resolveEffectiveCanonicalUrl(`${SIMULATED_TEST_ORIGIN}/pricing`, null, siteConfig), null);
+
+  // Staging with domain: Firestore index,follow still forced to noindex, nofollow
+  const stagingWithDomain = resolveSiteConfig({
+    VITE_PRODUCTION_DOMAIN: SIMULATED_TEST_DOMAIN,
+    VITE_PRODUCTION_BASE_URL: SIMULATED_TEST_ORIGIN,
+    VITE_SITE_ENV: 'staging',
+    VITE_ENABLE_INDEXING: 'true',
+  });
+  assert.equal(
+    resolveEffectiveRobotsDirective('index,follow', true, stagingWithDomain),
+    'noindex, nofollow'
+  );
+
+  // Production with indexing enabled: respects explicit page robots & resolves relative canonicals
+  const prodEnabled = resolveSiteConfig({
+    VITE_PRODUCTION_DOMAIN: SIMULATED_TEST_DOMAIN,
+    VITE_PRODUCTION_BASE_URL: SIMULATED_TEST_ORIGIN,
+    VITE_SITE_ENV: 'production',
+    VITE_ENABLE_INDEXING: 'true',
+  });
+  assert.equal(resolveEffectiveRobotsDirective('index,follow', true, prodEnabled), 'index,follow');
+  assert.equal(resolveEffectiveRobotsDirective('noindex,follow', true, prodEnabled), 'noindex,follow');
+  assert.equal(resolveEffectiveRobotsDirective('index,follow', false, prodEnabled), 'noindex, nofollow');
+  assert.equal(
+    resolveEffectiveCanonicalUrl('/pricing', `${SIMULATED_TEST_ORIGIN}/`, prodEnabled),
+    `${SIMULATED_TEST_ORIGIN}/pricing`
+  );
 });

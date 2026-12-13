@@ -1,10 +1,13 @@
 import { useEffect } from 'react';
 import {
+  SEO_ROBOTS_DIRECTIVES,
   SiteDomainConfig,
   buildCanonicalUrl,
   getGscVerificationMetaToken,
   getProductionBaseUrl,
   getRobotsMetaContent,
+  hasConfiguredProductionDomain,
+  isProductionIndexingEnabled,
   resolveAbsoluteAssetUrl,
   siteConfig,
 } from '../config/seo';
@@ -112,6 +115,47 @@ export function buildRobotsDirective(
   config: SiteDomainConfig = siteConfig
 ): string {
   return getRobotsMetaContent(isIndexable, config);
+}
+
+export function resolveEffectiveRobotsDirective(
+  overrideRobots: string | null | undefined,
+  isIndexable: boolean,
+  config: SiteDomainConfig = siteConfig
+): string {
+  if (!isIndexable || !isProductionIndexingEnabled(config)) {
+    return SEO_ROBOTS_DIRECTIVES.noindexStagingOrPreview;
+  }
+  const normalized = (overrideRobots || '').trim();
+  if (
+    normalized === 'index,follow' ||
+    normalized === 'noindex,follow' ||
+    normalized === 'noindex,nofollow'
+  ) {
+    return normalized;
+  }
+  return SEO_ROBOTS_DIRECTIVES.indexableProduction;
+}
+
+export function resolveEffectiveCanonicalUrl(
+  overrideCanonicalUrl: string | null | undefined,
+  fallbackCanonicalUrl: string | null,
+  config: SiteDomainConfig = siteConfig
+): string | null {
+  if (!hasConfiguredProductionDomain(config)) {
+    return null;
+  }
+  const origin = getProductionBaseUrl(config);
+  const raw = (overrideCanonicalUrl || '').trim();
+  if (!raw) {
+    return fallbackCanonicalUrl;
+  }
+  if (raw.startsWith('/') && origin) {
+    return buildCanonicalUrl(raw, origin);
+  }
+  if (/^https?:\/\//i.test(raw)) {
+    return raw;
+  }
+  return fallbackCanonicalUrl;
 }
 
 export function buildOrganizationSchema(
@@ -565,11 +609,11 @@ export function usePageSeo(pageId: PageRouteId | 'not-found'): void {
           ]);
           if (cancelled || (!pageOverride && !globalSettings)) return;
 
-          const resolvedCanonical = pageOverride?.canonicalUrl
-            ? pageOverride.canonicalUrl.startsWith('/') && origin
-              ? buildCanonicalUrl(pageOverride.canonicalUrl, origin)
-              : pageOverride.canonicalUrl
-            : canonicalUrl;
+          const resolvedCanonical = resolveEffectiveCanonicalUrl(
+            pageOverride?.canonicalUrl,
+            canonicalUrl,
+            siteConfig
+          );
 
           const rawOgImage =
             pageOverride?.ogImage || globalSettings?.defaultOgImage || defaultImageUrl;
@@ -585,14 +629,15 @@ export function usePageSeo(pageId: PageRouteId | 'not-found'): void {
               : rawTwitterImage || null;
 
           applyCoreDocumentHead({
-            title: pageOverride?.title || globalSettings?.defaultTitle || metadata.documentTitle,
+            title: pageOverride?.title || metadata.documentTitle || globalSettings?.defaultTitle || '',
             description:
               pageOverride?.metaDescription ||
+              metadata.metaDescription ||
               globalSettings?.defaultMetaDescription ||
-              metadata.metaDescription,
+              '',
             canonicalUrl: resolvedCanonical,
             type: 'website',
-            robots: pageOverride?.robots || buildRobotsDirective(true, siteConfig),
+            robots: resolveEffectiveRobotsDirective(pageOverride?.robots, true, siteConfig),
             includeCanonical: Boolean(resolvedCanonical),
             imageUrl: resolvedOgImage,
             imageAlt: SITE_SEO_CONFIG.defaultOgImage.alt,
@@ -650,7 +695,10 @@ export function usePageSeo(pageId: PageRouteId | 'not-found'): void {
   }, [pageId]);
 }
 
-export function useBlogCategorySeo(cluster: TopicClusterDefinition | null): void {
+export function useBlogCategorySeo(
+  cluster: TopicClusterDefinition | null,
+  extraArticles?: readonly PublicBlogArticleRecord[]
+): void {
   useEffect(() => {
     const origin = getProductionBaseUrl(siteConfig);
     const homeUrl = origin ? buildCanonicalUrl('/', origin) : null;
@@ -720,7 +768,17 @@ export function useBlogCategorySeo(cluster: TopicClusterDefinition | null): void
 
     void import('../config/blogData').then(({ getArticlesByTopicCluster }) => {
       if (cancelled) return;
-      const clusterArticles = getArticlesByTopicCluster(cluster.id);
+      const staticArticles = getArticlesByTopicCluster(cluster.id);
+      const mergedBySlug = new Map<string, { title: string; slug: string; featuredImage?: { src?: string; alt?: string } }>();
+      for (const item of extraArticles ?? []) {
+        mergedBySlug.set(item.slug, item);
+      }
+      for (const item of staticArticles) {
+        if (!mergedBySlug.has(item.slug)) {
+          mergedBySlug.set(item.slug, item);
+        }
+      }
+      const clusterArticles = Array.from(mergedBySlug.values());
       const leadImage = clusterArticles[0]?.featuredImage;
       const ogImageUrl =
         origin && leadImage?.src
@@ -775,7 +833,7 @@ export function useBlogCategorySeo(cluster: TopicClusterDefinition | null): void
       cancelled = true;
       clearManagedJsonLdScripts([]);
     };
-  }, [cluster]);
+  }, [cluster, extraArticles]);
 }
 
 export function useBlogArticleSeo(
@@ -812,13 +870,12 @@ export function useBlogArticleSeo(
 
     const dynamicArticle = article as PublicBlogArticleRecord;
     let cancelled = false;
-    const canonicalUrl = dynamicArticle.customCanonicalUrl
-      ? dynamicArticle.customCanonicalUrl.startsWith('/') && origin
-        ? buildCanonicalUrl(dynamicArticle.customCanonicalUrl, origin)
-        : dynamicArticle.customCanonicalUrl
-      : origin
-        ? buildCanonicalUrl(`/blog/${article.slug}`, origin)
-        : null;
+    const fallbackArticleCanonical = origin ? buildCanonicalUrl(`/blog/${article.slug}`, origin) : null;
+    const canonicalUrl = resolveEffectiveCanonicalUrl(
+      dynamicArticle.customCanonicalUrl,
+      fallbackArticleCanonical,
+      siteConfig
+    );
 
     const rawArticleImage = dynamicArticle.customOgImage || article.featuredImage?.src || null;
     const imageUrl = rawArticleImage
