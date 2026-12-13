@@ -336,3 +336,24 @@ test('sanitizeAdminRedirect confines post-login redirects strictly to /adminoffi
   assert.equal(sanitizeAdminRedirect(undefined), '/adminoffice');
 });
 
+test('resolveFirebaseAuthDomain uses same-origin Vercel auth proxy on studpalapp.vercel.app', async () => {
+  const { resolveFirebaseAuthDomain } = await import('../../firebase/firestoreClient');
+  assert.equal(
+    resolveFirebaseAuthDomain('', 'studpalapp.vercel.app', 'prefab-kit-r8p5g.firebaseapp.com'),
+    'studpalapp.vercel.app'
+  );
+  assert.equal(
+    resolveFirebaseAuthDomain('', 'localhost:3000', 'prefab-kit-r8p5g.firebaseapp.com'),
+    'prefab-kit-r8p5g.firebaseapp.com'
+  );
+  assert.equal(
+    resolveFirebaseAuthDomain(
+      'custom.example.com',
+      'studpalapp.vercel.app',
+      'prefab-kit-r8p5g.firebaseapp.com'
+    ),
+    'custom.example.com'
+  );
+});
+
+

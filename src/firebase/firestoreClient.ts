@@ -15,15 +15,38 @@ function readEnv(key: string): string {
   return (env?.[key] || '').trim();
 }
 
+const SAME_ORIGIN_AUTH_PROXY_HOSTS = new Set(['studpalapp.vercel.app']);
+
+export function resolveFirebaseAuthDomain(
+  configuredAuthDomain: string,
+  currentHost: string | undefined,
+  fallbackAuthDomain: string
+): string {
+  const trimmedConfigured = configuredAuthDomain.trim();
+  if (trimmedConfigured) return trimmedConfigured;
+
+  const normalizedHost = (currentHost || '').trim().toLowerCase();
+  if (normalizedHost && SAME_ORIGIN_AUTH_PROXY_HOSTS.has(normalizedHost)) {
+    return normalizedHost;
+  }
+
+  return fallbackAuthDomain;
+}
+
 const resolvedProjectId = readEnv('VITE_FIREBASE_PROJECT_ID') || appletFirebaseConfig.projectId;
 const resolvedDatabaseId =
   readEnv('VITE_FIREBASE_FIRESTORE_DATABASE_ID') ||
   readEnv('VITE_FIREBASE_DATABASE_ID') ||
   appletFirebaseConfig.firestoreDatabaseId;
+const resolvedAuthDomain = resolveFirebaseAuthDomain(
+  readEnv('VITE_FIREBASE_AUTH_DOMAIN'),
+  typeof window !== 'undefined' ? window.location.host : undefined,
+  appletFirebaseConfig.authDomain
+);
 
 const firebaseOptions: FirebaseOptions = {
   apiKey: readEnv('VITE_FIREBASE_API_KEY') || appletFirebaseConfig.apiKey,
-  authDomain: readEnv('VITE_FIREBASE_AUTH_DOMAIN') || appletFirebaseConfig.authDomain,
+  authDomain: resolvedAuthDomain,
   projectId: resolvedProjectId,
   storageBucket: readEnv('VITE_FIREBASE_STORAGE_BUCKET') || appletFirebaseConfig.storageBucket,
   messagingSenderId:

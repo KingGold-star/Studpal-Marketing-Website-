@@ -101,8 +101,8 @@
       "destination": "https://prefab-kit-r8p5g.firebaseapp.com/__/auth/:path*"
     },
     {
-      "source": "/__/firebase/init.json",
-      "destination": "https://prefab-kit-r8p5g.firebaseapp.com/__/firebase/init.json"
+      "source": "/__/firebase/:path*",
+      "destination": "https://prefab-kit-r8p5g.firebaseapp.com/__/firebase/:path*"
     },
     {
       "source": "/((?!api/|__/auth/|__/firebase/|assets/|src/assets/|favicon\\.ico|robots\\.txt|sitemap\\.xml|rss\\.xml|google[a-zA-Z0-9]+\\.html).*)",
