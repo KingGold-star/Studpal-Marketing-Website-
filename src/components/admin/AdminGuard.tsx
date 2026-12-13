@@ -1,6 +1,6 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-import { ShieldAlert, Loader2, LogOut } from 'lucide-react';
+import { ShieldAlert, Loader2, LogOut, MailCheck, RefreshCw } from 'lucide-react';
 import { useFirebaseAuth } from '../../firebase/authContext';
 import type { AdminRole } from '../../firebase/types';
 import { ROLE_LABELS } from '../../firebase/types';
@@ -26,8 +26,19 @@ export function useAdminNoIndexMeta(title: string) {
 }
 
 export function AdminGuard({ children, allowedRoles }: AdminGuardProps) {
-  const { user, adminProfile, role, authReady, verifyingAccess, authError, logout } =
-    useFirebaseAuth();
+  const {
+    user,
+    adminProfile,
+    role,
+    authReady,
+    verifyingAccess,
+    authBusy,
+    authError,
+    resendVerificationEmail,
+    refreshAdminProfile,
+    logout,
+  } = useFirebaseAuth();
+  const [verificationSent, setVerificationSent] = useState(false);
   const location = useLocation();
 
   useAdminNoIndexMeta('Admin Office');
@@ -86,12 +97,47 @@ export function AdminGuard({ children, allowedRoles }: AdminGuardProps) {
             <p className="text-xs font-mono text-[#8F95A5] pt-1 break-all">
               Signed in as: {user?.email || 'Unverified account'}
             </p>
+            {verificationSent && (
+              <p className="text-xs font-medium text-[#2D62FF] pt-1">
+                Verification email sent. Check your inbox, then click Re-check Access.
+              </p>
+            )}
           </div>
+          {user && !user.emailVerified && (
+            <div className="flex flex-col sm:flex-row gap-2.5 justify-center">
+              <button
+                type="button"
+                disabled={authBusy}
+                onClick={async () => {
+                  try {
+                    await resendVerificationEmail();
+                    setVerificationSent(true);
+                  } catch {
+                    // Handled by authError
+                  }
+                }}
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#2D62FF] text-white text-sm font-semibold hover:bg-[#1E50E8] disabled:opacity-60 transition-colors cursor-pointer"
+              >
+                <MailCheck className="w-4 h-4" aria-hidden="true" />
+                <span>Send Verification Email</span>
+              </button>
+              <button
+                type="button"
+                disabled={authBusy}
+                onClick={() => void refreshAdminProfile()}
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[#E8ECF4] bg-white text-sm font-semibold text-[#0B0B0F] hover:bg-[#F5F8FF] disabled:opacity-60 transition-colors cursor-pointer"
+              >
+                <RefreshCw className="w-4 h-4" aria-hidden="true" />
+                <span>Re-check Access</span>
+              </button>
+            </div>
+          )}
           <div className="pt-2 flex flex-col sm:flex-row gap-3 justify-center">
             <button
               type="button"
+              disabled={authBusy}
               onClick={() => void logout()}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#0B0B0F] text-white text-sm font-semibold hover:bg-[#1E2028] transition-colors cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#0B0B0F] text-white text-sm font-semibold hover:bg-[#1E2028] disabled:opacity-60 transition-colors cursor-pointer"
             >
               <LogOut className="w-4 h-4" aria-hidden="true" />
               <span>Sign Out</span>

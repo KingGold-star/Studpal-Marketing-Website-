@@ -28,6 +28,8 @@ export function AdminLogin() {
     signInWithGoogle,
     signInWithEmailPassword,
     sendAdminPasswordReset,
+    resendVerificationEmail,
+    refreshAdminProfile,
     logout,
   } = useFirebaseAuth();
 
@@ -40,7 +42,7 @@ export function AdminLogin() {
   const [showResetMode, setShowResetMode] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [resetSuccess, setResetSuccess] = useState<string | null>(null);
+  const [statusNotice, setStatusNotice] = useState<string | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
 
   if (authReady && !verifyingAccess && isAuthorizedAdmin) {
@@ -49,14 +51,33 @@ export function AdminLogin() {
 
   const handleGoogleSignIn = async () => {
     setLocalError(null);
-    setResetSuccess(null);
+    setStatusNotice(null);
     await signInWithGoogle();
+  };
+
+  const handleResendVerification = async () => {
+    setLocalError(null);
+    setStatusNotice(null);
+    try {
+      await resendVerificationEmail();
+      setStatusNotice(
+        `Verification email sent to ${user?.email || 'your account'}. Open the link in your inbox, then click "I've verified — continue".`
+      );
+    } catch {
+      // Error surfaced in authError
+    }
+  };
+
+  const handleRecheckVerification = async () => {
+    setLocalError(null);
+    setStatusNotice(null);
+    await refreshAdminProfile();
   };
 
   const handleEmailSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLocalError(null);
-    setResetSuccess(null);
+    setStatusNotice(null);
     clearAuthError();
 
     if (!email.trim()) {
@@ -67,7 +88,7 @@ export function AdminLogin() {
     if (showResetMode) {
       try {
         await sendAdminPasswordReset(email.trim());
-        setResetSuccess(
+        setStatusNotice(
           'If an Email/Password administrator account exists for that address, a password reset link has been sent.'
         );
       } catch {
@@ -126,28 +147,51 @@ export function AdminLogin() {
               className="rounded-xl bg-red-50 border border-red-200 p-3.5 flex items-start gap-2.5 text-xs text-red-800 leading-relaxed"
             >
               <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" aria-hidden="true" />
-              <div className="space-y-1.5 flex-1">
+              <div className="space-y-2 flex-1">
                 <p>{displayError}</p>
                 {user && !isAuthorizedAdmin && (
-                  <button
-                    type="button"
-                    onClick={() => void logout()}
-                    className="font-semibold underline text-red-900 hover:text-red-700 cursor-pointer"
-                  >
-                    Sign out ({user.email})
-                  </button>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-0.5">
+                    {!user.emailVerified && (
+                      <>
+                        <button
+                          type="button"
+                          disabled={authBusy}
+                          onClick={() => void handleResendVerification()}
+                          className="font-semibold underline text-red-900 hover:text-red-700 disabled:opacity-50 cursor-pointer"
+                        >
+                          Send verification email
+                        </button>
+                        <button
+                          type="button"
+                          disabled={authBusy}
+                          onClick={() => void handleRecheckVerification()}
+                          className="font-semibold underline text-[#2D62FF] hover:text-[#1E50E8] disabled:opacity-50 cursor-pointer"
+                        >
+                          I&apos;ve verified — continue
+                        </button>
+                      </>
+                    )}
+                    <button
+                      type="button"
+                      disabled={authBusy}
+                      onClick={() => void logout()}
+                      className="font-semibold underline text-red-900 hover:text-red-700 disabled:opacity-50 cursor-pointer"
+                    >
+                      Sign out ({user.email})
+                    </button>
+                  </div>
                 )}
               </div>
             </div>
           )}
 
-          {resetSuccess && (
+          {statusNotice && (
             <div
               role="status"
               className="rounded-xl bg-[#F5F8FF] border border-[#2D62FF]/25 p-3.5 flex items-start gap-2.5 text-xs text-[#0B0B0F] leading-relaxed"
             >
               <CheckCircle2 className="w-4 h-4 text-[#2D62FF] shrink-0 mt-0.5" aria-hidden="true" />
-              <p>{resetSuccess}</p>
+              <p>{statusNotice}</p>
             </div>
           )}
 
@@ -172,7 +216,7 @@ export function AdminLogin() {
                 setShowEmailForm((prev) => !prev);
                 setShowResetMode(false);
                 setLocalError(null);
-                setResetSuccess(null);
+                setStatusNotice(null);
               }}
               className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[#E8ECF4] bg-white text-xs font-semibold text-[#525866] hover:text-[#0B0B0F] hover:bg-[#F5F8FF] transition-colors cursor-pointer"
             >
@@ -244,7 +288,7 @@ export function AdminLogin() {
                   onClick={() => {
                     setShowResetMode((prev) => !prev);
                     setLocalError(null);
-                    setResetSuccess(null);
+                    setStatusNotice(null);
                   }}
                   className="font-medium text-[#2D62FF] hover:underline cursor-pointer"
                 >

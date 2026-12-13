@@ -2,7 +2,8 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import {
   GoogleAuthProvider,
   User,
-  onIdTokenChanged,
+  onAuthStateChanged,
+  sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
@@ -27,6 +28,7 @@ interface FirebaseAuthContextValue {
   signInWithGoogle: () => Promise<boolean>;
   signInWithEmailPassword: (email: string, password: string) => Promise<boolean>;
   sendAdminPasswordReset: (email: string) => Promise<void>;
+  resendVerificationEmail: () => Promise<void>;
   logout: () => Promise<void>;
   refreshAdminProfile: () => Promise<void>;
 }
@@ -40,150 +42,187 @@ export function FirebaseAuthProvider({ children }: { children: React.ReactNode }
   const [verifyingAccess, setVerifyingAccess] = useState(true);
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [, setUserRevision] = useState(0);
 
-  // Monotonic sequence prevents stale async Firestore lookups from overwriting a newer auth event.
+  // Deduplicates concurrent verification calls (e.g. signInWithPopup + onAuthStateChanged firing together)
+  // and prevents stale lookups from overwriting a newer account state.
   const requestSeqRef = useRef(0);
+  const activeUidRef = useRef<string | null>(null);
+  const inFlightRef = useRef<{
+    uid: string;
+    requestId: number;
+    promise: Promise<AdminUserRecord | null>;
+  } | null>(null);
 
   const resolveAdminAccess = useCallback(
-    async (firebaseUser: User | null): Promise<AdminUserRecord | null> => {
-      const requestId = ++requestSeqRef.current;
-
+    async (
+      firebaseUser: User | null,
+      options?: { force?: boolean }
+    ): Promise<AdminUserRecord | null> => {
       if (!firebaseUser) {
+        requestSeqRef.current += 1;
+        activeUidRef.current = null;
+        inFlightRef.current = null;
         setAdminProfile(null);
         setVerifyingAccess(false);
         return null;
       }
 
-      setVerifyingAccess(true);
-      // Clear any previous administrator profile immediately before verifying the active session.
-      setAdminProfile(null);
-
-      if (!firebaseUser.email || !firebaseUser.emailVerified) {
-        if (requestId === requestSeqRef.current) {
-          setAdminProfile(null);
-          setAuthError(
-            'Your email address must be verified before accessing the StudPal Admin Dashboard.'
-          );
-          setVerifyingAccess(false);
-        }
-        return null;
+      // If verification for this exact UID is already running, share it instead of racing or cancelling.
+      if (!options?.force && inFlightRef.current && inFlightRef.current.uid === firebaseUser.uid) {
+        return inFlightRef.current.promise;
       }
 
-      const adminRef = doc(db, 'admins', firebaseUser.uid);
-      const isBootstrapOwner =
-        firebaseUser.email.toLowerCase() ===
-        firebaseProjectMeta.bootstrapSuperAdminEmail.toLowerCase();
+      const requestId = ++requestSeqRef.current;
+      const switchingAccount = activeUidRef.current !== firebaseUser.uid;
+      activeUidRef.current = firebaseUser.uid;
 
-      try {
-        const snap = await getDoc(adminRef);
-        if (requestId !== requestSeqRef.current) {
+      if (switchingAccount) {
+        setAdminProfile(null);
+        setVerifyingAccess(true);
+      }
+
+      const task = (async (): Promise<AdminUserRecord | null> => {
+        if (!firebaseUser.email || !firebaseUser.emailVerified) {
+          if (requestId === requestSeqRef.current) {
+            setAdminProfile(null);
+            setAuthError(
+              'Your email address must be verified before accessing the StudPal Admin Dashboard.'
+            );
+            setVerifyingAccess(false);
+          }
           return null;
         }
 
-        if (snap.exists()) {
-          const mapped = parseAdminDocStrict(
-            firebaseUser.uid,
-            firebaseUser.email,
-            snap.data() as Record<string, unknown>
-          );
+        const adminRef = doc(db, 'admins', firebaseUser.uid);
+        const isBootstrapOwner =
+          firebaseUser.email.trim().toLowerCase() ===
+          firebaseProjectMeta.bootstrapSuperAdminEmail.trim().toLowerCase();
 
-          if (!mapped) {
-            setAdminProfile(null);
-            setAuthError(
-              'Administrator record is invalid or does not match your verified account.'
-            );
-            setVerifyingAccess(false);
-            return null;
-          }
+        try {
+          // Ensure the Firebase Auth ID token is fresh before Firestore evaluates security rules.
+          await firebaseUser.getIdToken(Boolean(options?.force));
 
-          if (mapped.status !== 'active') {
-            setAdminProfile(mapped);
-            setAuthError(
-              'This administrator account is currently suspended. Contact a Super Admin.'
-            );
-            setVerifyingAccess(false);
-            return mapped;
-          }
-
-          // Refresh lastLoginAt cleanly without altering privileged fields
-          void updateDoc(adminRef, {
-            lastLoginAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-          }).catch(() => {
-            // Non-fatal if offline/rate-limited
-          });
-
-          setAdminProfile(mapped);
-          setAuthError(null);
-          setVerifyingAccess(false);
-          return mapped;
-        }
-
-        if (isBootstrapOwner) {
-          const displayName = (firebaseUser.displayName || 'StudPal Super Admin')
-            .trim()
-            .slice(0, 120);
-          await setDoc(adminRef, {
-            uid: firebaseUser.uid,
-            email: firebaseUser.email,
-            displayName,
-            role: 'super_admin',
-            status: 'active',
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-            lastLoginAt: serverTimestamp(),
-          });
-
+          const snap = await getDoc(adminRef);
           if (requestId !== requestSeqRef.current) {
             return null;
           }
 
-          const nowIso = new Date().toISOString();
-          const createdProfile: AdminUserRecord = {
-            uid: firebaseUser.uid,
-            email: firebaseUser.email,
-            displayName,
-            role: 'super_admin',
-            status: 'active',
-            createdAt: nowIso,
-            updatedAt: nowIso,
-            lastLoginAt: nowIso,
-          };
-          setAdminProfile(createdProfile);
-          setAuthError(null);
-          setVerifyingAccess(false);
-          return createdProfile;
-        }
+          if (snap.exists()) {
+            const mapped = parseAdminDocStrict(
+              firebaseUser.uid,
+              firebaseUser.email,
+              snap.data() as Record<string, unknown>
+            );
 
-        // Authenticated Firebase user without an authorized /admins/{uid} record
-        setAdminProfile(null);
-        setAuthError(
-          'This account is not authorized as a StudPal administrator. Administrator access must be assigned by a Super Admin.'
-        );
-        setVerifyingAccess(false);
-        return null;
-      } catch (error) {
-        if (requestId === requestSeqRef.current) {
+            if (!mapped) {
+              setAdminProfile(null);
+              setAuthError(
+                'Administrator record is invalid or does not match your verified account.'
+              );
+              setVerifyingAccess(false);
+              return null;
+            }
+
+            if (mapped.status !== 'active') {
+              setAdminProfile(mapped);
+              setAuthError(
+                'This administrator account is currently suspended. Contact a Super Admin.'
+              );
+              setVerifyingAccess(false);
+              return mapped;
+            }
+
+            // Refresh lastLoginAt cleanly without altering privileged fields
+            void updateDoc(adminRef, {
+              lastLoginAt: serverTimestamp(),
+              updatedAt: serverTimestamp(),
+            }).catch(() => {
+              // Non-fatal if offline/rate-limited
+            });
+
+            setAdminProfile(mapped);
+            setAuthError(null);
+            setVerifyingAccess(false);
+            return mapped;
+          }
+
+          if (isBootstrapOwner) {
+            const displayName = (firebaseUser.displayName || 'StudPal Super Admin')
+              .trim()
+              .slice(0, 120);
+            await setDoc(adminRef, {
+              uid: firebaseUser.uid,
+              email: firebaseUser.email,
+              displayName,
+              role: 'super_admin',
+              status: 'active',
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp(),
+              lastLoginAt: serverTimestamp(),
+            });
+
+            if (requestId !== requestSeqRef.current) {
+              return null;
+            }
+
+            const nowIso = new Date().toISOString();
+            const createdProfile: AdminUserRecord = {
+              uid: firebaseUser.uid,
+              email: firebaseUser.email,
+              displayName,
+              role: 'super_admin',
+              status: 'active',
+              createdAt: nowIso,
+              updatedAt: nowIso,
+              lastLoginAt: nowIso,
+            };
+            setAdminProfile(createdProfile);
+            setAuthError(null);
+            setVerifyingAccess(false);
+            return createdProfile;
+          }
+
+          // Authenticated Firebase user without an authorized /admins/{uid} record
           setAdminProfile(null);
-          setAuthError(formatFirebaseError(error, 'Unable to verify administrator authorization.'));
+          setAuthError(
+            'This account is not authorized as a StudPal administrator. Administrator access must be assigned by a Super Admin.'
+          );
           setVerifyingAccess(false);
+          return null;
+        } catch (error) {
+          if (requestId === requestSeqRef.current) {
+            setAdminProfile(null);
+            setAuthError(
+              formatFirebaseError(error, 'Unable to verify administrator authorization.')
+            );
+            setVerifyingAccess(false);
+          }
+          return null;
+        } finally {
+          if (inFlightRef.current?.requestId === requestId) {
+            inFlightRef.current = null;
+          }
         }
-        return null;
-      }
+      })();
+
+      inFlightRef.current = { uid: firebaseUser.uid, requestId, promise: task };
+      return task;
     },
     []
   );
 
   useEffect(() => {
     let active = true;
-    // onIdTokenChanged also reacts to token revocation/expiration, not only sign-in/out.
-    const unsubscribe = onIdTokenChanged(auth, async (nextUser) => {
+    const unsubscribe = onAuthStateChanged(auth, async (nextUser) => {
       if (!active) return;
       setUser(nextUser);
       if (nextUser) {
         await resolveAdminAccess(nextUser);
       } else {
         requestSeqRef.current += 1;
+        activeUidRef.current = null;
+        inFlightRef.current = null;
         setAdminProfile(null);
         setVerifyingAccess(false);
       }
@@ -205,6 +244,7 @@ export function FirebaseAuthProvider({ children }: { children: React.ReactNode }
       const provider = new GoogleAuthProvider();
       provider.setCustomParameters({ prompt: 'select_account' });
       const credential = await signInWithPopup(auth, provider);
+      setUser(credential.user);
       const resolved = await resolveAdminAccess(credential.user);
       return Boolean(resolved && resolved.status === 'active');
     } catch (error) {
@@ -221,6 +261,7 @@ export function FirebaseAuthProvider({ children }: { children: React.ReactNode }
       setAuthError(null);
       try {
         const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
+        setUser(credential.user);
         const resolved = await resolveAdminAccess(credential.user);
         return Boolean(resolved && resolved.status === 'active');
       } catch (error) {
@@ -247,10 +288,29 @@ export function FirebaseAuthProvider({ children }: { children: React.ReactNode }
     }
   }, []);
 
+  const resendVerificationEmail = useCallback(async (): Promise<void> => {
+    if (!auth.currentUser) {
+      throw new Error('No signed-in account found.');
+    }
+    setAuthBusy(true);
+    setAuthError(null);
+    try {
+      await sendEmailVerification(auth.currentUser);
+    } catch (error) {
+      const message = formatFirebaseError(error, 'Unable to send verification email.');
+      setAuthError(message);
+      throw new Error(message);
+    } finally {
+      setAuthBusy(false);
+    }
+  }, []);
+
   const logout = useCallback(async (): Promise<void> => {
     setAuthBusy(true);
     try {
       requestSeqRef.current += 1;
+      activeUidRef.current = null;
+      inFlightRef.current = null;
       await signOut(auth);
       setUser(null);
       setAdminProfile(null);
@@ -262,8 +322,18 @@ export function FirebaseAuthProvider({ children }: { children: React.ReactNode }
   }, []);
 
   const refreshAdminProfile = useCallback(async (): Promise<void> => {
-    if (auth.currentUser) {
-      await resolveAdminAccess(auth.currentUser);
+    if (!auth.currentUser) return;
+    setAuthBusy(true);
+    setAuthError(null);
+    try {
+      await auth.currentUser.reload();
+      setUser(auth.currentUser);
+      setUserRevision((rev) => rev + 1);
+      await resolveAdminAccess(auth.currentUser, { force: true });
+    } catch (error) {
+      setAuthError(formatFirebaseError(error, 'Unable to refresh administrator session.'));
+    } finally {
+      setAuthBusy(false);
     }
   }, [resolveAdminAccess]);
 
@@ -293,6 +363,7 @@ export function FirebaseAuthProvider({ children }: { children: React.ReactNode }
         signInWithGoogle,
         signInWithEmailPassword,
         sendAdminPasswordReset,
+        resendVerificationEmail,
         logout,
         refreshAdminProfile,
       }}

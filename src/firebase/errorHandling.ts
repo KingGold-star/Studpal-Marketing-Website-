@@ -88,20 +88,38 @@ function mapKnownErrorCode(
   if (lower.includes('unauthenticated') || lower.includes('token-expired') || lower.includes('user-token-expired')) {
     return 'Your administrator session has expired. Please sign in again.';
   }
+  if (lower.includes('auth/unauthorized-domain')) {
+    const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+    return `Sign-in is blocked because "${host}" is not in Firebase Authorized Domains. Add it under Firebase Console → Authentication → Settings → Authorized domains.`;
+  }
   if (lower.includes('auth/popup-closed-by-user')) {
     return 'Sign-in popup was closed before completing authentication.';
   }
-  if (lower.includes('auth/popup-blocked')) {
-    return 'Browser blocked the sign-in popup. Please allow popups for this site and try again.';
+  if (lower.includes('auth/cancelled-popup-request')) {
+    return 'A previous sign-in popup was still open. Please click Sign in with Google again.';
   }
-  if (lower.includes('auth/invalid-credential') || lower.includes('auth/wrong-password') || lower.includes('auth/user-not-found')) {
-    return 'Invalid email or password. Please check your credentials and try again.';
+  if (lower.includes('auth/popup-blocked')) {
+    return 'Your browser blocked the sign-in popup. Allow popups for this site or open the app in a standalone tab and try again.';
+  }
+  if (lower.includes('auth/user-disabled')) {
+    return 'This Firebase Auth account has been disabled.';
+  }
+  if (
+    lower.includes('auth/invalid-credential') ||
+    lower.includes('auth/wrong-password') ||
+    lower.includes('auth/user-not-found') ||
+    lower.includes('invalid_login_credentials')
+  ) {
+    return 'Invalid email or password. If you signed up with Google, click "Sign in with Google" above.';
   }
   if (lower.includes('auth/operation-not-allowed')) {
     return 'Email/Password sign-in is not enabled in Firebase Console yet. Use Sign in with Google or enable Email/Password under Authentication → Sign-in method.';
   }
   if (lower.includes('auth/too-many-requests')) {
     return 'Too many login attempts. Please wait a moment and try again.';
+  }
+  if (lower.includes('auth/internal-error')) {
+    return 'Firebase Authentication encountered a browser error. Ensure third-party cookies/popups are allowed or open the app in a new tab and try again.';
   }
   if (lower.includes('storage/unauthorized')) {
     return 'Storage upload was denied by Firebase Storage Rules. Ensure Firebase Storage is enabled and storage.rules are deployed.';
