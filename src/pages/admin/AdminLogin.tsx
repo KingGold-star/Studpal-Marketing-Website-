@@ -26,6 +26,7 @@ export function AdminLogin() {
     authError,
     clearAuthError,
     signInWithGoogle,
+    signInWithGoogleRedirect,
     signInWithEmailPassword,
     sendAdminPasswordReset,
     resendVerificationEmail,
@@ -53,6 +54,12 @@ export function AdminLogin() {
     setLocalError(null);
     setStatusNotice(null);
     await signInWithGoogle();
+  };
+
+  const handleGoogleRedirectSignIn = async () => {
+    setLocalError(null);
+    setStatusNotice(null);
+    await signInWithGoogleRedirect();
   };
 
   const handleResendVerification = async () => {
@@ -208,6 +215,14 @@ export function AdminLogin() {
                 <ShieldCheck className="w-4 h-4" aria-hidden="true" />
               )}
               <span>Sign in with Google</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void handleGoogleRedirectSignIn()}
+              className="w-full text-center text-xs font-medium text-[#525866] hover:text-[#2D62FF] transition-colors cursor-pointer py-1"
+            >
+              Popup blank or blocked? Continue with full-page Google sign-in
             </button>
 
             <button

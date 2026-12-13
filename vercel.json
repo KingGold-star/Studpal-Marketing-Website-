@@ -68,6 +68,19 @@
           "value": "public, max-age=0, must-revalidate"
         }
       ]
+    },
+    {
+      "source": "/adminoffice(.*)",
+      "headers": [
+        {
+          "key": "Cross-Origin-Opener-Policy",
+          "value": "same-origin-allow-popups"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
     }
   ],
   "redirects": [
@@ -84,7 +97,15 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!api/|assets/|src/assets/|favicon\\.ico|robots\\.txt|sitemap\\.xml|rss\\.xml|google[a-zA-Z0-9]+\\.html).*)",
+      "source": "/__/auth/:path*",
+      "destination": "https://prefab-kit-r8p5g.firebaseapp.com/__/auth/:path*"
+    },
+    {
+      "source": "/__/firebase/init.json",
+      "destination": "https://prefab-kit-r8p5g.firebaseapp.com/__/firebase/init.json"
+    },
+    {
+      "source": "/((?!api/|__/auth/|__/firebase/|assets/|src/assets/|favicon\\.ico|robots\\.txt|sitemap\\.xml|rss\\.xml|google[a-zA-Z0-9]+\\.html).*)",
       "destination": "/index.html"
     }
   ]
