@@ -107,11 +107,12 @@ export function DownloadCtaGroup({
 
       {activeDetails && (
         <div
+          key={activeNotice ?? 'notice'}
           id={noticeId}
           role="status"
           aria-live="polite"
           className={[
-            'w-full max-w-lg rounded-2xl p-4 text-left transition-all duration-150',
+            'studpal-panel-enter w-full max-w-lg rounded-2xl p-4 text-left',
             tone === 'on-blue'
               ? 'bg-[#FFFFFF] text-[#0B0B0F] border border-white/40 shadow-lg'
               : 'bg-[#F5F8FF] text-[#0B0B0F] border border-[#E8ECF4]',

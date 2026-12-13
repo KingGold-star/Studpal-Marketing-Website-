@@ -167,7 +167,7 @@ export function CookieConsentManager() {
               <button
                 type="button"
                 onClick={acceptAll}
-                className="flex-1 sm:flex-none min-h-[40px] px-4 py-2 rounded-xl bg-[#2D62FF] text-white hover:bg-[#1E50E8] border border-[#2D62FF] text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF] focus-visible:ring-offset-1"
+                className="flex-1 sm:flex-none min-h-[40px] px-4 py-2 rounded-xl bg-[#2D62FF] text-white hover:bg-[#1E50E8] border border-[#2D62FF] text-xs font-semibold whitespace-nowrap shrink-0 studpal-btn-hover studpal-btn-hover-primary cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF] focus-visible:ring-offset-1"
               >
                 Accept All
               </button>
@@ -175,7 +175,7 @@ export function CookieConsentManager() {
               <button
                 type="button"
                 onClick={rejectNonEssential}
-                className="flex-1 sm:flex-none min-h-[40px] px-4 py-2 rounded-xl bg-[#EBF0FF] text-[#2D62FF] hover:bg-[#DCE5FF] border border-[#2D62FF]/35 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF] focus-visible:ring-offset-1"
+                className="flex-1 sm:flex-none min-h-[40px] px-4 py-2 rounded-xl bg-[#EBF0FF] text-[#2D62FF] hover:bg-[#DCE5FF] border border-[#2D62FF]/35 hover:border-[#2D62FF]/55 text-xs font-semibold whitespace-nowrap shrink-0 studpal-btn-hover studpal-btn-hover-soft cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF] focus-visible:ring-offset-1"
               >
                 Reject Non-Essential
               </button>
@@ -183,7 +183,7 @@ export function CookieConsentManager() {
               <button
                 type="button"
                 onClick={openPreferences}
-                className="w-full sm:w-auto min-h-[40px] px-3.5 py-2 rounded-xl bg-[#FFFFFF] text-[#0B0B0F] hover:bg-[#F5F8FF] border border-[#E8ECF4] text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF]"
+                className="w-full sm:w-auto min-h-[40px] px-3.5 py-2 rounded-xl bg-[#FFFFFF] text-[#0B0B0F] hover:text-[#2D62FF] hover:bg-[#F5F8FF] border border-[#E8ECF4] hover:border-[#2D62FF]/40 text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 studpal-btn-hover studpal-btn-hover-soft cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF]"
               >
                 <SlidersHorizontal className="w-3.5 h-3.5 text-[#6B7280]" aria-hidden="true" />
                 <span>Manage Preferences</span>
@@ -227,7 +227,7 @@ export function CookieConsentManager() {
                 type="button"
                 onClick={closePreferences}
                 aria-label="Close cookie settings"
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#6B7280] hover:text-[#0B0B0F] hover:bg-[#F5F8FF] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF]"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#6B7280] hover:text-[#0B0B0F] hover:bg-[#F5F8FF] studpal-btn-hover cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF]"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -316,14 +316,14 @@ export function CookieConsentManager() {
                 <button
                   type="button"
                   onClick={acceptAll}
-                  className="flex-1 sm:flex-none min-h-[42px] px-4 py-2 rounded-xl bg-[#2D62FF] text-white hover:bg-[#1E50E8] border border-[#2D62FF] text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF]"
+                  className="flex-1 sm:flex-none min-h-[42px] px-4 py-2 rounded-xl bg-[#2D62FF] text-white hover:bg-[#1E50E8] border border-[#2D62FF] text-xs font-semibold whitespace-nowrap shrink-0 studpal-btn-hover studpal-btn-hover-primary cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF]"
                 >
                   Accept All
                 </button>
                 <button
                   type="button"
                   onClick={rejectNonEssential}
-                  className="flex-1 sm:flex-none min-h-[42px] px-4 py-2 rounded-xl bg-[#EBF0FF] text-[#2D62FF] hover:bg-[#DCE5FF] border border-[#2D62FF]/35 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF]"
+                  className="flex-1 sm:flex-none min-h-[42px] px-4 py-2 rounded-xl bg-[#EBF0FF] text-[#2D62FF] hover:bg-[#DCE5FF] border border-[#2D62FF]/35 hover:border-[#2D62FF]/55 text-xs font-semibold whitespace-nowrap shrink-0 studpal-btn-hover studpal-btn-hover-soft cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF]"
                 >
                   Reject Non-Essential
                 </button>
@@ -332,7 +332,7 @@ export function CookieConsentManager() {
               <button
                 type="button"
                 onClick={() => savePreferences(draft)}
-                className="min-h-[42px] px-5 py-2 rounded-xl bg-[#0B0B0F] text-white hover:bg-[#0B0B0F]/90 text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF]"
+                className="min-h-[42px] px-5 py-2 rounded-xl bg-[#0B0B0F] text-white hover:bg-[#18181B] text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 studpal-btn-hover studpal-btn-hover-dark cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF]"
               >
                 <Check className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Save Preferences</span>

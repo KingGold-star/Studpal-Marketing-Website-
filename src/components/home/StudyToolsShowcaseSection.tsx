@@ -65,11 +65,11 @@ export function StudyToolsShowcaseSection() {
                   aria-controls={`home-tool-panel-${tool.id}`}
                   onClick={() => handleSelectTool(tool.id)}
                   className={[
-                    'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-all duration-150 cursor-pointer',
+                    'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 studpal-btn-hover cursor-pointer',
                     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF]',
                     isSelected
-                      ? 'bg-[#2D62FF] text-white studpal-primary-shadow'
-                      : 'text-[#525866] hover:text-[#0B0B0F] hover:bg-[#F5F8FF]',
+                      ? 'bg-[#2D62FF] text-white studpal-primary-shadow studpal-btn-hover-primary'
+                      : 'text-[#525866] hover:text-[#2D62FF] hover:bg-[#F5F8FF]',
                   ].join(' ')}
                 >
                   {tool.tabLabel}

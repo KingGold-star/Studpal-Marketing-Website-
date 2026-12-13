@@ -192,11 +192,11 @@ export function LegalDocumentLayout({
                   to={item.path}
                   aria-current={isCurrent ? 'page' : undefined}
                   className={[
-                    'min-h-[38px] px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors duration-150',
+                    'min-h-[38px] px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 studpal-btn-hover',
                     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF]',
                     isCurrent
-                      ? 'bg-[#2D62FF] text-white studpal-primary-shadow'
-                      : 'bg-[#F5F8FF] text-[#0B0B0F] border border-[#E8ECF4] hover:border-[#2D62FF]/45 hover:text-[#2D62FF]',
+                      ? 'bg-[#2D62FF] text-white studpal-primary-shadow studpal-btn-hover-primary'
+                      : 'bg-[#F5F8FF] text-[#0B0B0F] border border-[#E8ECF4] hover:border-[#2D62FF]/45 hover:bg-[#EBF0FF]/70 hover:text-[#2D62FF] studpal-btn-hover-soft',
                   ].join(' ')}
                 >
                   {item.label}

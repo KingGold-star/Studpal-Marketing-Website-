@@ -19,6 +19,7 @@ import {
   Clock,
 } from 'lucide-react';
 import { OFFICIAL_ASSETS } from '../config/site';
+import { OptimizedPicture } from '../components/ui/OptimizedPicture';
 import {
   BillingCycle,
   ComparisonAvailability,
@@ -195,11 +196,11 @@ export function Pricing(_props: PricingProps) {
                   aria-pressed={billingCycle === 'monthly'}
                   onClick={() => handleBillingSwitch('monthly')}
                   className={[
-                    'min-h-[42px] px-6 py-2 rounded-full text-sm font-semibold tracking-[-0.01em] whitespace-nowrap shrink-0 transition-all duration-150 ease-out cursor-pointer',
+                    'min-h-[42px] px-6 py-2 rounded-full text-sm font-semibold tracking-[-0.01em] whitespace-nowrap shrink-0 studpal-btn-hover cursor-pointer',
                     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF] focus-visible:ring-offset-2',
                     billingCycle === 'monthly'
-                      ? 'bg-gradient-to-b from-[#3B6DFF] to-[#2D62FF] text-white shadow-[0_6px_16px_-3px_rgba(45,98,255,0.38),inset_0_1px_0_rgba(255,255,255,0.22)]'
-                      : 'text-[#6B7280] hover:text-[#0B0B0F] hover:bg-[#F5F8FF]/80',
+                      ? 'bg-gradient-to-b from-[#3B6DFF] to-[#2D62FF] text-white shadow-[0_6px_16px_-3px_rgba(45,98,255,0.38),inset_0_1px_0_rgba(255,255,255,0.22)] studpal-btn-hover-primary'
+                      : 'text-[#6B7280] hover:text-[#2D62FF] hover:bg-[#F5F8FF]',
                   ].join(' ')}
                 >
                   {PRICING_HERO_CONTENT.monthlyLabel}
@@ -210,11 +211,11 @@ export function Pricing(_props: PricingProps) {
                   aria-pressed={billingCycle === 'yearly'}
                   onClick={() => handleBillingSwitch('yearly')}
                   className={[
-                    'min-h-[42px] pl-6 pr-4 py-2 rounded-full text-sm font-semibold tracking-[-0.01em] whitespace-nowrap shrink-0 transition-all duration-150 ease-out cursor-pointer inline-flex items-center gap-2.5',
+                    'min-h-[42px] pl-6 pr-4 py-2 rounded-full text-sm font-semibold tracking-[-0.01em] whitespace-nowrap shrink-0 studpal-btn-hover cursor-pointer inline-flex items-center gap-2.5',
                     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF] focus-visible:ring-offset-2',
                     billingCycle === 'yearly'
-                      ? 'bg-gradient-to-b from-[#3B6DFF] to-[#2D62FF] text-white shadow-[0_6px_16px_-3px_rgba(45,98,255,0.38),inset_0_1px_0_rgba(255,255,255,0.22)]'
-                      : 'text-[#6B7280] hover:text-[#0B0B0F] hover:bg-[#F5F8FF]/80',
+                      ? 'bg-gradient-to-b from-[#3B6DFF] to-[#2D62FF] text-white shadow-[0_6px_16px_-3px_rgba(45,98,255,0.38),inset_0_1px_0_rgba(255,255,255,0.22)] studpal-btn-hover-primary'
+                      : 'text-[#6B7280] hover:text-[#2D62FF] hover:bg-[#F5F8FF]',
                   ].join(' ')}
                 >
                   <span>{PRICING_HERO_CONTENT.yearlyLabel}</span>
@@ -613,28 +614,27 @@ export function Pricing(_props: PricingProps) {
               <div className="lg:col-span-6 flex flex-col sm:flex-row items-center justify-center gap-6 lg:gap-8">
                 {/* Official Mylo Mascot */}
                 <div className="w-40 sm:w-44 shrink-0 animate-studpal-mylo-float">
-                  <img
+                  <OptimizedPicture
                     src={MEET_MYLO_SECTION.mascot.src}
                     alt={MEET_MYLO_SECTION.mascot.alt}
                     width={OFFICIAL_ASSETS.myloMascot.width}
                     height={OFFICIAL_ASSETS.myloMascot.height}
+                    sizes="(max-width: 640px) 160px, 176px"
                     loading="lazy"
                     decoding="async"
-                    referrerPolicy="no-referrer"
                     className="w-full h-auto object-contain drop-shadow-[0_18px_32px_rgba(45,98,255,0.2)]"
                   />
                 </div>
 
                 {/* Authentic Mylo Mobile Interface Preview */}
                 <div className="w-[190px] sm:w-[205px] overflow-hidden rounded-2xl border border-[#E8ECF4] bg-[#FFFFFF] studpal-soft-shadow shrink-0">
-                  <img
+                  <OptimizedPicture
                     src={MEET_MYLO_SECTION.previewScreenshot.src}
                     alt={MEET_MYLO_SECTION.previewScreenshot.alt}
                     width={OFFICIAL_ASSETS.screenshots[1].width}
                     height={OFFICIAL_ASSETS.screenshots[1].height}
                     loading="lazy"
                     decoding="async"
-                    referrerPolicy="no-referrer"
                     className="w-full h-auto block select-none"
                   />
                 </div>
@@ -799,7 +799,7 @@ export function Pricing(_props: PricingProps) {
                             billingPeriod: billingCycle,
                           })
                         }
-                        className="inline-flex items-center justify-center px-6 py-3.5 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/30 text-base font-semibold whitespace-nowrap shrink-0 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#2D62FF]"
+                        className="inline-flex items-center justify-center px-6 py-3.5 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/30 hover:border-white/55 hover:shadow-[0_12px_24px_-8px_rgba(11,11,15,0.28)] text-base font-semibold whitespace-nowrap shrink-0 studpal-btn-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#2D62FF]"
                       >
                         {PRICING_FINAL_CTA.secondaryCtaLabel}
                       </Link>
@@ -810,14 +810,14 @@ export function Pricing(_props: PricingProps) {
 
               <div className="lg:col-span-4 flex justify-center lg:justify-end">
                 <div className="w-40 sm:w-48 lg:w-52 animate-studpal-mylo-float">
-                  <img
+                  <OptimizedPicture
                     src={OFFICIAL_ASSETS.myloMascot.src}
                     alt={OFFICIAL_ASSETS.myloMascot.alt}
                     width={OFFICIAL_ASSETS.myloMascot.width}
                     height={OFFICIAL_ASSETS.myloMascot.height}
+                    sizes="(max-width: 640px) 160px, 208px"
                     loading="lazy"
                     decoding="async"
-                    referrerPolicy="no-referrer"
                     className="w-full h-auto object-contain drop-shadow-[0_18px_32px_rgba(11,11,15,0.22)]"
                   />
                 </div>

@@ -15,15 +15,9 @@ import {
   PageRouteId,
   SITE_SEO_CONFIG,
 } from '../config/site';
-import {
-  BlogArticleRecord,
-  TOPIC_CLUSTERS,
-  TopicClusterDefinition,
-  getArticlesByTopicCluster,
-  getPublishedArticles,
-} from '../config/blogData';
-import { FAQ_ENTRIES } from '../config/faqData';
-import { PRICING_BILLING_CONFIG, PRICING_FAQ_ITEMS } from '../config/pricingData';
+import type { BlogArticleRecord, TopicClusterDefinition } from '../config/blogTypes';
+import type { PublicBlogArticleRecord } from '../firebase/blogAdapter';
+import { safeSerializeJsonLd, validateJsonLdInput } from '../firebase/validators';
 
 const MANAGED_JSONLD_IDS = [
   'studpal-initial-jsonld',
@@ -36,6 +30,7 @@ const MANAGED_JSONLD_IDS = [
   'studpal-faq-jsonld',
   'studpal-contact-jsonld',
   'studpal-breadcrumb-jsonld',
+  'studpal-custom-jsonld',
 ] as const;
 
 type ManagedJsonLdId = (typeof MANAGED_JSONLD_IDS)[number];
@@ -82,7 +77,7 @@ function upsertJsonLdScript(id: ManagedJsonLdId, schemaObject: Record<string, un
     script.type = 'application/ld+json';
     document.head.appendChild(script);
   }
-  script.textContent = JSON.stringify(schemaObject);
+  script.textContent = safeSerializeJsonLd(schemaObject);
 }
 
 function clearManagedJsonLdScripts(keepIds: readonly ManagedJsonLdId[] = []): void {
@@ -183,11 +178,23 @@ interface SocialMetaInput {
   imageAlt: string;
   imageWidth: number;
   imageHeight: number;
+  ogTitle?: string;
+  ogDescription?: string;
+  twitterTitle?: string;
+  twitterDescription?: string;
+  twitterImageUrl?: string | null;
 }
 
 function applyCoreDocumentHead(
   meta: SocialMetaInput & { robots: string; includeCanonical: boolean }
 ): void {
+  const ogTitle = meta.ogTitle || meta.title;
+  const ogDescription = meta.ogDescription || meta.description;
+  const twitterTitle = meta.twitterTitle || ogTitle;
+  const twitterDescription = meta.twitterDescription || ogDescription;
+  const twitterImageUrl =
+    meta.twitterImageUrl !== undefined ? meta.twitterImageUrl : meta.imageUrl;
+
   document.title = meta.title;
   upsertMetaTag('name', 'description', meta.description);
   upsertMetaTag('name', 'robots', meta.robots);
@@ -202,8 +209,8 @@ function applyCoreDocumentHead(
   upsertMetaTag('property', 'og:locale', SITE_SEO_CONFIG.ogLocale);
   upsertMetaTag('property', 'og:site_name', SITE_SEO_CONFIG.siteName);
   upsertMetaTag('property', 'og:type', meta.type);
-  upsertMetaTag('property', 'og:title', meta.title);
-  upsertMetaTag('property', 'og:description', meta.description);
+  upsertMetaTag('property', 'og:title', ogTitle);
+  upsertMetaTag('property', 'og:description', ogDescription);
 
   if (meta.canonicalUrl) {
     upsertMetaTag('property', 'og:url', meta.canonicalUrl);
@@ -224,11 +231,11 @@ function applyCoreDocumentHead(
   }
 
   upsertMetaTag('name', 'twitter:card', SITE_SEO_CONFIG.twitterCard);
-  upsertMetaTag('name', 'twitter:title', meta.title);
-  upsertMetaTag('name', 'twitter:description', meta.description);
+  upsertMetaTag('name', 'twitter:title', twitterTitle);
+  upsertMetaTag('name', 'twitter:description', twitterDescription);
 
-  if (meta.imageUrl) {
-    upsertMetaTag('name', 'twitter:image', meta.imageUrl);
+  if (twitterImageUrl) {
+    upsertMetaTag('name', 'twitter:image', twitterImageUrl);
     upsertMetaTag('name', 'twitter:image:alt', meta.imageAlt);
   } else {
     removeMetaTag('name', 'twitter:image');
@@ -265,6 +272,8 @@ export function usePageSeo(pageId: PageRouteId | 'not-found'): void {
     removeMetaTag('property', 'article:modified_time');
     removeMetaTag('property', 'article:section');
 
+    let cancelled = false;
+
     if (pageId === 'home') {
       clearManagedJsonLdScripts(['studpal-home-jsonld']);
       upsertJsonLdScript('studpal-home-jsonld', {
@@ -283,7 +292,7 @@ export function usePageSeo(pageId: PageRouteId | 'not-found'): void {
               '@type': 'Offer',
               name: 'StudPal Free',
               price: '0',
-              priceCurrency: PRICING_BILLING_CONFIG.currencyCode,
+              priceCurrency: 'USD',
             },
           },
         ],
@@ -322,33 +331,6 @@ export function usePageSeo(pageId: PageRouteId | 'not-found'): void {
       if (homeUrl && canonicalUrl) keepIds.push('studpal-breadcrumb-jsonld');
       clearManagedJsonLdScripts(keepIds);
 
-      const articles = getPublishedArticles();
-      upsertJsonLdScript('studpal-blog-jsonld', {
-        '@context': 'https://schema.org',
-        '@type': 'Blog',
-        name: 'Our Blog — StudPal',
-        description: metadata.metaDescription,
-        ...(canonicalUrl ? { url: canonicalUrl } : {}),
-        inLanguage: SITE_SEO_CONFIG.language,
-        publisher: buildOrganizationSchema(origin),
-        blogPost: articles.slice(0, 30).map((article) => {
-          const postUrl = origin ? buildCanonicalUrl(`/blog/${article.slug}`, origin) : null;
-          return {
-            '@type': 'BlogPosting',
-            headline: article.title,
-            description: article.seo.metaDescription,
-            datePublished: article.publishedAtIso,
-            dateModified: article.updatedAtIso || article.publishedAtIso,
-            articleSection: article.category,
-            author: {
-              '@type': 'Organization',
-              name: article.author.name,
-            },
-            ...(postUrl ? { url: postUrl } : {}),
-          };
-        }),
-      });
-
       if (homeUrl && canonicalUrl) {
         upsertJsonLdScript(
           'studpal-breadcrumb-jsonld',
@@ -358,119 +340,155 @@ export function usePageSeo(pageId: PageRouteId | 'not-found'): void {
           ])
         );
       }
+
+      void import('../config/blogData').then(({ getPublishedArticles }) => {
+        if (cancelled) return;
+        const articles = getPublishedArticles();
+        upsertJsonLdScript('studpal-blog-jsonld', {
+          '@context': 'https://schema.org',
+          '@type': 'Blog',
+          name: 'Our Blog — StudPal',
+          description: metadata.metaDescription,
+          ...(canonicalUrl ? { url: canonicalUrl } : {}),
+          inLanguage: SITE_SEO_CONFIG.language,
+          publisher: buildOrganizationSchema(origin),
+          blogPost: articles.slice(0, 30).map((article) => {
+            const postUrl = origin ? buildCanonicalUrl(`/blog/${article.slug}`, origin) : null;
+            return {
+              '@type': 'BlogPosting',
+              headline: article.title,
+              description: article.seo.metaDescription,
+              datePublished: article.publishedAtIso,
+              dateModified: article.updatedAtIso || article.publishedAtIso,
+              articleSection: article.category,
+              author: {
+                '@type': 'Organization',
+                name: article.author.name,
+              },
+              ...(postUrl ? { url: postUrl } : {}),
+            };
+          }),
+        });
+      });
     } else if (pageId === 'pricing') {
-      const verifiedPricingFaqs = PRICING_FAQ_ITEMS.filter((faq) => !faq.needsConfiguration);
-      const keepIds: ManagedJsonLdId[] = ['studpal-pricing-jsonld'];
-      if (verifiedPricingFaqs.length > 0) keepIds.push('studpal-faq-jsonld');
-      if (homeUrl && canonicalUrl) keepIds.push('studpal-breadcrumb-jsonld');
-      clearManagedJsonLdScripts(keepIds);
+      void import('../config/pricingData').then(({ PRICING_BILLING_CONFIG, PRICING_FAQ_ITEMS }) => {
+        if (cancelled) return;
+        const verifiedPricingFaqs = PRICING_FAQ_ITEMS.filter((faq) => !faq.needsConfiguration);
+        const keepIds: ManagedJsonLdId[] = ['studpal-pricing-jsonld'];
+        if (verifiedPricingFaqs.length > 0) keepIds.push('studpal-faq-jsonld');
+        if (homeUrl && canonicalUrl) keepIds.push('studpal-breadcrumb-jsonld');
+        clearManagedJsonLdScripts(keepIds);
 
-      const offers: Record<string, unknown>[] = [
-        {
-          '@type': 'Offer',
-          name: 'StudPal Free',
-          price: '0',
-          priceCurrency: PRICING_BILLING_CONFIG.currencyCode,
-          ...(canonicalUrl ? { url: canonicalUrl } : {}),
-        },
-      ];
+        const offers: Record<string, unknown>[] = [
+          {
+            '@type': 'Offer',
+            name: 'StudPal Free',
+            price: '0',
+            priceCurrency: PRICING_BILLING_CONFIG.currencyCode,
+            ...(canonicalUrl ? { url: canonicalUrl } : {}),
+          },
+        ];
 
-      if (PRICING_BILLING_CONFIG.premiumMonthlyPrice !== null) {
-        offers.push({
-          '@type': 'Offer',
-          name: 'StudPal Premium (Monthly)',
-          price: String(PRICING_BILLING_CONFIG.premiumMonthlyPrice),
-          priceCurrency: PRICING_BILLING_CONFIG.currencyCode,
-          ...(canonicalUrl ? { url: canonicalUrl } : {}),
-        });
-      }
+        if (PRICING_BILLING_CONFIG.premiumMonthlyPrice !== null) {
+          offers.push({
+            '@type': 'Offer',
+            name: 'StudPal Premium (Monthly)',
+            price: String(PRICING_BILLING_CONFIG.premiumMonthlyPrice),
+            priceCurrency: PRICING_BILLING_CONFIG.currencyCode,
+            ...(canonicalUrl ? { url: canonicalUrl } : {}),
+          });
+        }
 
-      if (PRICING_BILLING_CONFIG.premiumYearlyPrice !== null) {
-        offers.push({
-          '@type': 'Offer',
-          name: 'StudPal Premium (Yearly)',
-          price: String(PRICING_BILLING_CONFIG.premiumYearlyPrice),
-          priceCurrency: PRICING_BILLING_CONFIG.currencyCode,
-          ...(canonicalUrl ? { url: canonicalUrl } : {}),
-        });
-      }
+        if (PRICING_BILLING_CONFIG.premiumYearlyPrice !== null) {
+          offers.push({
+            '@type': 'Offer',
+            name: 'StudPal Premium (Yearly)',
+            price: String(PRICING_BILLING_CONFIG.premiumYearlyPrice),
+            priceCurrency: PRICING_BILLING_CONFIG.currencyCode,
+            ...(canonicalUrl ? { url: canonicalUrl } : {}),
+          });
+        }
 
-      upsertJsonLdScript('studpal-pricing-jsonld', {
-        '@context': 'https://schema.org',
-        '@type': 'SoftwareApplication',
-        name: BRAND_IDENTITY.name,
-        applicationCategory: 'EducationalApplication',
-        operatingSystem: 'Android, iOS',
-        ...(canonicalUrl ? { url: canonicalUrl } : {}),
-        description: metadata.metaDescription,
-        publisher: buildOrganizationSchema(origin),
-        offers,
-      });
-
-      if (verifiedPricingFaqs.length > 0) {
-        upsertJsonLdScript('studpal-faq-jsonld', {
+        upsertJsonLdScript('studpal-pricing-jsonld', {
           '@context': 'https://schema.org',
-          '@type': 'FAQPage',
-          mainEntity: verifiedPricingFaqs.map((faq) => ({
-            '@type': 'Question',
-            name: faq.question,
-            acceptedAnswer: {
-              '@type': 'Answer',
-              text: faq.answer,
-            },
-          })),
+          '@type': 'SoftwareApplication',
+          name: BRAND_IDENTITY.name,
+          applicationCategory: 'EducationalApplication',
+          operatingSystem: 'Android, iOS',
+          ...(canonicalUrl ? { url: canonicalUrl } : {}),
+          description: metadata.metaDescription,
+          publisher: buildOrganizationSchema(origin),
+          offers,
         });
-      }
 
-      if (homeUrl && canonicalUrl) {
-        upsertJsonLdScript(
-          'studpal-breadcrumb-jsonld',
-          buildBreadcrumbSchema([
-            { name: 'Home', item: homeUrl },
-            { name: 'Pricing', item: canonicalUrl },
-          ])
-        );
-      }
+        if (verifiedPricingFaqs.length > 0) {
+          upsertJsonLdScript('studpal-faq-jsonld', {
+            '@context': 'https://schema.org',
+            '@type': 'FAQPage',
+            mainEntity: verifiedPricingFaqs.map((faq) => ({
+              '@type': 'Question',
+              name: faq.question,
+              acceptedAnswer: {
+                '@type': 'Answer',
+                text: faq.answer,
+              },
+            })),
+          });
+        }
+
+        if (homeUrl && canonicalUrl) {
+          upsertJsonLdScript(
+            'studpal-breadcrumb-jsonld',
+            buildBreadcrumbSchema([
+              { name: 'Home', item: homeUrl },
+              { name: 'Pricing', item: canonicalUrl },
+            ])
+          );
+        }
+      });
     } else if (pageId === 'faq') {
-      const verifiedFaqs = FAQ_ENTRIES.filter((entry) => !entry.needsReview);
-      const keepIds: ManagedJsonLdId[] = ['studpal-webpage-jsonld'];
-      if (verifiedFaqs.length > 0) keepIds.push('studpal-faq-jsonld');
-      if (homeUrl && canonicalUrl) keepIds.push('studpal-breadcrumb-jsonld');
-      clearManagedJsonLdScripts(keepIds);
+      void import('../config/faqData').then(({ FAQ_ENTRIES }) => {
+        if (cancelled) return;
+        const verifiedFaqs = FAQ_ENTRIES.filter((entry) => !entry.needsReview);
+        const keepIds: ManagedJsonLdId[] = ['studpal-webpage-jsonld'];
+        if (verifiedFaqs.length > 0) keepIds.push('studpal-faq-jsonld');
+        if (homeUrl && canonicalUrl) keepIds.push('studpal-breadcrumb-jsonld');
+        clearManagedJsonLdScripts(keepIds);
 
-      upsertJsonLdScript('studpal-webpage-jsonld', {
-        '@context': 'https://schema.org',
-        '@type': 'WebPage',
-        name: metadata.documentTitle,
-        description: metadata.metaDescription,
-        ...(canonicalUrl ? { url: canonicalUrl } : {}),
-        inLanguage: SITE_SEO_CONFIG.language,
-      });
-
-      if (verifiedFaqs.length > 0) {
-        upsertJsonLdScript('studpal-faq-jsonld', {
+        upsertJsonLdScript('studpal-webpage-jsonld', {
           '@context': 'https://schema.org',
-          '@type': 'FAQPage',
-          mainEntity: verifiedFaqs.map((faq) => ({
-            '@type': 'Question',
-            name: faq.question,
-            acceptedAnswer: {
-              '@type': 'Answer',
-              text: faq.answer,
-            },
-          })),
+          '@type': 'WebPage',
+          name: metadata.documentTitle,
+          description: metadata.metaDescription,
+          ...(canonicalUrl ? { url: canonicalUrl } : {}),
+          inLanguage: SITE_SEO_CONFIG.language,
         });
-      }
 
-      if (homeUrl && canonicalUrl) {
-        upsertJsonLdScript(
-          'studpal-breadcrumb-jsonld',
-          buildBreadcrumbSchema([
-            { name: 'Home', item: homeUrl },
-            { name: 'FAQ', item: canonicalUrl },
-          ])
-        );
-      }
+        if (verifiedFaqs.length > 0) {
+          upsertJsonLdScript('studpal-faq-jsonld', {
+            '@context': 'https://schema.org',
+            '@type': 'FAQPage',
+            mainEntity: verifiedFaqs.map((faq) => ({
+              '@type': 'Question',
+              name: faq.question,
+              acceptedAnswer: {
+                '@type': 'Answer',
+                text: faq.answer,
+              },
+            })),
+          });
+        }
+
+        if (homeUrl && canonicalUrl) {
+          upsertJsonLdScript(
+            'studpal-breadcrumb-jsonld',
+            buildBreadcrumbSchema([
+              { name: 'Home', item: homeUrl },
+              { name: 'FAQ', item: canonicalUrl },
+            ])
+          );
+        }
+      });
     } else if (pageId === 'contact') {
       const keepIds: ManagedJsonLdId[] = ['studpal-contact-jsonld'];
       if (homeUrl && canonicalUrl) keepIds.push('studpal-breadcrumb-jsonld');
@@ -534,9 +552,99 @@ export function usePageSeo(pageId: PageRouteId | 'not-found'): void {
       clearManagedJsonLdScripts([]);
     }
 
+    let idleHandle: number | null = null;
+    let timeoutHandle: ReturnType<typeof setTimeout> | null = null;
+
+    const loadFirestoreSeoOverrides = () => {
+      if (cancelled) return;
+      void import('../firebase/publicServices')
+        .then(async ({ fetchPublicPageSeo, fetchPublicSiteSettings }) => {
+          const [pageOverride, globalSettings] = await Promise.all([
+            fetchPublicPageSeo(pageId),
+            fetchPublicSiteSettings(),
+          ]);
+          if (cancelled || (!pageOverride && !globalSettings)) return;
+
+          const resolvedCanonical = pageOverride?.canonicalUrl
+            ? pageOverride.canonicalUrl.startsWith('/') && origin
+              ? buildCanonicalUrl(pageOverride.canonicalUrl, origin)
+              : pageOverride.canonicalUrl
+            : canonicalUrl;
+
+          const rawOgImage =
+            pageOverride?.ogImage || globalSettings?.defaultOgImage || defaultImageUrl;
+          const resolvedOgImage =
+            rawOgImage && rawOgImage.startsWith('/') && origin
+              ? resolveAbsoluteAssetUrl(rawOgImage, origin)
+              : rawOgImage || null;
+
+          const rawTwitterImage = pageOverride?.twitterImage || rawOgImage;
+          const resolvedTwitterImage =
+            rawTwitterImage && rawTwitterImage.startsWith('/') && origin
+              ? resolveAbsoluteAssetUrl(rawTwitterImage, origin)
+              : rawTwitterImage || null;
+
+          applyCoreDocumentHead({
+            title: pageOverride?.title || globalSettings?.defaultTitle || metadata.documentTitle,
+            description:
+              pageOverride?.metaDescription ||
+              globalSettings?.defaultMetaDescription ||
+              metadata.metaDescription,
+            canonicalUrl: resolvedCanonical,
+            type: 'website',
+            robots: pageOverride?.robots || buildRobotsDirective(true, siteConfig),
+            includeCanonical: Boolean(resolvedCanonical),
+            imageUrl: resolvedOgImage,
+            imageAlt: SITE_SEO_CONFIG.defaultOgImage.alt,
+            imageWidth: SITE_SEO_CONFIG.defaultOgImage.width,
+            imageHeight: SITE_SEO_CONFIG.defaultOgImage.height,
+            ogTitle: pageOverride?.ogTitle || undefined,
+            ogDescription: pageOverride?.ogDescription || undefined,
+            twitterTitle: pageOverride?.twitterTitle || undefined,
+            twitterDescription: pageOverride?.twitterDescription || undefined,
+            twitterImageUrl: resolvedTwitterImage,
+          });
+
+          if (pageOverride?.structuredData) {
+            const check = validateJsonLdInput(JSON.stringify(pageOverride.structuredData));
+            if (check.valid && check.data) {
+              // Replace default page JSON-LD to avoid duplicate structured data blocks
+              const keepBreadcrumb = document.head.querySelector('script#studpal-breadcrumb-jsonld')
+                ? (['studpal-breadcrumb-jsonld', 'studpal-custom-jsonld'] as const)
+                : (['studpal-custom-jsonld'] as const);
+              clearManagedJsonLdScripts(keepBreadcrumb);
+              upsertJsonLdScript('studpal-custom-jsonld', check.data);
+            }
+          }
+        })
+        .catch(() => {
+          // Graceful fallback: static SEO metadata already applied synchronously
+        });
+    };
+
+    if (!isNotFound) {
+      const win = window as Window & {
+        requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+        cancelIdleCallback?: (id: number) => void;
+      };
+      if (typeof win.requestIdleCallback === 'function') {
+        idleHandle = win.requestIdleCallback(loadFirestoreSeoOverrides, { timeout: 2500 });
+      } else {
+        timeoutHandle = setTimeout(loadFirestoreSeoOverrides, 1200);
+      }
+    }
+
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
 
     return () => {
+      cancelled = true;
+      const win = window as Window & { cancelIdleCallback?: (id: number) => void };
+      if (idleHandle !== null && typeof win.cancelIdleCallback === 'function') {
+        win.cancelIdleCallback(idleHandle);
+      }
+      if (timeoutHandle !== null) {
+        clearTimeout(timeoutHandle);
+      }
       clearManagedJsonLdScripts([]);
     };
   }, [pageId]);
@@ -575,12 +683,8 @@ export function useBlogCategorySeo(cluster: TopicClusterDefinition | null): void
     const canonicalUrl = origin
       ? buildCanonicalUrl(`/blog/category/${cluster.slug}`, origin)
       : null;
-    const clusterArticles = getArticlesByTopicCluster(cluster.id);
-    const leadImage = clusterArticles[0]?.featuredImage;
-    const ogImageUrl =
-      origin && leadImage?.src
-        ? resolveAbsoluteAssetUrl(leadImage.src, origin)
-        : defaultImageUrl;
+
+    let cancelled = false;
 
     applyCoreDocumentHead({
       title: cluster.seoTitle,
@@ -589,10 +693,10 @@ export function useBlogCategorySeo(cluster: TopicClusterDefinition | null): void
       type: 'website',
       robots: buildRobotsDirective(true, siteConfig),
       includeCanonical: Boolean(canonicalUrl),
-      imageUrl: ogImageUrl,
-      imageAlt: leadImage?.alt || `${cluster.name} — StudPal Blog`,
-      imageWidth: leadImage?.src ? 1376 : SITE_SEO_CONFIG.defaultOgImage.width,
-      imageHeight: leadImage?.src ? 768 : SITE_SEO_CONFIG.defaultOgImage.height,
+      imageUrl: defaultImageUrl,
+      imageAlt: `${cluster.name} — StudPal Blog`,
+      imageWidth: SITE_SEO_CONFIG.defaultOgImage.width,
+      imageHeight: SITE_SEO_CONFIG.defaultOgImage.height,
     });
 
     removeMetaTag('property', 'article:published_time');
@@ -602,32 +706,6 @@ export function useBlogCategorySeo(cluster: TopicClusterDefinition | null): void
     const keepIds: ManagedJsonLdId[] = ['studpal-category-jsonld'];
     if (homeUrl && blogUrl && canonicalUrl) keepIds.push('studpal-breadcrumb-jsonld');
     clearManagedJsonLdScripts(keepIds);
-
-    upsertJsonLdScript('studpal-category-jsonld', {
-      '@context': 'https://schema.org',
-      '@type': 'CollectionPage',
-      name: `${cluster.name} — StudPal Blog`,
-      description: cluster.metaDescription,
-      ...(canonicalUrl ? { url: canonicalUrl } : {}),
-      inLanguage: SITE_SEO_CONFIG.language,
-      isPartOf: {
-        '@type': 'Blog',
-        name: 'Our Blog — StudPal',
-        ...(blogUrl ? { url: blogUrl } : {}),
-      },
-      mainEntity: {
-        '@type': 'ItemList',
-        itemListElement: clusterArticles.map((article, index) => {
-          const itemUrl = origin ? buildCanonicalUrl(`/blog/${article.slug}`, origin) : null;
-          return {
-            '@type': 'ListItem',
-            position: index + 1,
-            name: article.title,
-            ...(itemUrl ? { url: itemUrl } : {}),
-          };
-        }),
-      },
-    });
 
     if (homeUrl && blogUrl && canonicalUrl) {
       upsertJsonLdScript(
@@ -640,15 +718,69 @@ export function useBlogCategorySeo(cluster: TopicClusterDefinition | null): void
       );
     }
 
+    void import('../config/blogData').then(({ getArticlesByTopicCluster }) => {
+      if (cancelled) return;
+      const clusterArticles = getArticlesByTopicCluster(cluster.id);
+      const leadImage = clusterArticles[0]?.featuredImage;
+      const ogImageUrl =
+        origin && leadImage?.src
+          ? resolveAbsoluteAssetUrl(leadImage.src, origin)
+          : defaultImageUrl;
+
+      if (leadImage?.src) {
+        applyCoreDocumentHead({
+          title: cluster.seoTitle,
+          description: cluster.metaDescription,
+          canonicalUrl,
+          type: 'website',
+          robots: buildRobotsDirective(true, siteConfig),
+          includeCanonical: Boolean(canonicalUrl),
+          imageUrl: ogImageUrl,
+          imageAlt: leadImage.alt || `${cluster.name} — StudPal Blog`,
+          imageWidth: 1376,
+          imageHeight: 768,
+        });
+      }
+
+      upsertJsonLdScript('studpal-category-jsonld', {
+        '@context': 'https://schema.org',
+        '@type': 'CollectionPage',
+        name: `${cluster.name} — StudPal Blog`,
+        description: cluster.metaDescription,
+        ...(canonicalUrl ? { url: canonicalUrl } : {}),
+        inLanguage: SITE_SEO_CONFIG.language,
+        isPartOf: {
+          '@type': 'Blog',
+          name: 'Our Blog — StudPal',
+          ...(blogUrl ? { url: blogUrl } : {}),
+        },
+        mainEntity: {
+          '@type': 'ItemList',
+          itemListElement: clusterArticles.map((article, index) => {
+            const itemUrl = origin ? buildCanonicalUrl(`/blog/${article.slug}`, origin) : null;
+            return {
+              '@type': 'ListItem',
+              position: index + 1,
+              name: article.title,
+              ...(itemUrl ? { url: itemUrl } : {}),
+            };
+          }),
+        },
+      });
+    });
+
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
 
     return () => {
+      cancelled = true;
       clearManagedJsonLdScripts([]);
     };
   }, [cluster]);
 }
 
-export function useBlogArticleSeo(article: BlogArticleRecord | null): void {
+export function useBlogArticleSeo(
+  article: BlogArticleRecord | PublicBlogArticleRecord | null
+): void {
   useEffect(() => {
     const origin = getProductionBaseUrl(siteConfig);
     const homeUrl = origin ? buildCanonicalUrl('/', origin) : null;
@@ -678,17 +810,22 @@ export function useBlogArticleSeo(article: BlogArticleRecord | null): void {
       return;
     }
 
-    const canonicalUrl = origin ? buildCanonicalUrl(`/blog/${article.slug}`, origin) : null;
-    const cluster = TOPIC_CLUSTERS.find((item) => item.id === article.categoryId);
-    const categorySlug = cluster ? cluster.slug : article.categoryId;
-    const categoryUrl = origin
-      ? buildCanonicalUrl(`/blog/category/${categorySlug}`, origin)
-      : null;
+    const dynamicArticle = article as PublicBlogArticleRecord;
+    let cancelled = false;
+    const canonicalUrl = dynamicArticle.customCanonicalUrl
+      ? dynamicArticle.customCanonicalUrl.startsWith('/') && origin
+        ? buildCanonicalUrl(dynamicArticle.customCanonicalUrl, origin)
+        : dynamicArticle.customCanonicalUrl
+      : origin
+        ? buildCanonicalUrl(`/blog/${article.slug}`, origin)
+        : null;
 
-    const imageUrl =
-      origin && article.featuredImage?.src
-        ? resolveAbsoluteAssetUrl(article.featuredImage.src, origin)
-        : defaultImageUrl;
+    const rawArticleImage = dynamicArticle.customOgImage || article.featuredImage?.src || null;
+    const imageUrl = rawArticleImage
+      ? rawArticleImage.startsWith('/') && origin
+        ? resolveAbsoluteAssetUrl(rawArticleImage, origin)
+        : rawArticleImage
+      : defaultImageUrl;
     const imageAlt = article.featuredImage?.alt || article.title;
     const imageWidth = article.featuredImage?.src ? 1376 : SITE_SEO_CONFIG.defaultOgImage.width;
     const imageHeight = article.featuredImage?.src ? 768 : SITE_SEO_CONFIG.defaultOgImage.height;
@@ -704,6 +841,11 @@ export function useBlogArticleSeo(article: BlogArticleRecord | null): void {
       imageAlt,
       imageWidth,
       imageHeight,
+      ogTitle: dynamicArticle.customOgTitle,
+      ogDescription: dynamicArticle.customOgDescription,
+      twitterTitle: dynamicArticle.customOgTitle,
+      twitterDescription: dynamicArticle.customOgDescription,
+      twitterImageUrl: imageUrl,
     });
 
     if (article.publishedAtIso) {
@@ -725,7 +867,7 @@ export function useBlogArticleSeo(article: BlogArticleRecord | null): void {
     upsertMetaTag('property', 'article:section', article.category);
 
     const keepIds: ManagedJsonLdId[] = ['studpal-article-jsonld'];
-    if (homeUrl && blogUrl && categoryUrl && canonicalUrl) {
+    if (homeUrl && blogUrl && canonicalUrl) {
       keepIds.push('studpal-breadcrumb-jsonld');
     }
     if (article.faqs && article.faqs.length > 0) {
@@ -733,7 +875,15 @@ export function useBlogArticleSeo(article: BlogArticleRecord | null): void {
     }
     clearManagedJsonLdScripts(keepIds);
 
-    const articleSchema: Record<string, unknown> = {
+    let customArticleSchema: Record<string, unknown> | null = null;
+    if (dynamicArticle.customStructuredData) {
+      const validated = validateJsonLdInput(JSON.stringify(dynamicArticle.customStructuredData));
+      if (validated.valid && validated.data) {
+        customArticleSchema = validated.data;
+      }
+    }
+
+    const articleSchema: Record<string, unknown> = customArticleSchema || {
       '@context': 'https://schema.org',
       '@type': 'BlogPosting',
       headline: article.title,
@@ -770,16 +920,27 @@ export function useBlogArticleSeo(article: BlogArticleRecord | null): void {
 
     upsertJsonLdScript('studpal-article-jsonld', articleSchema);
 
-    if (homeUrl && blogUrl && categoryUrl && canonicalUrl) {
-      upsertJsonLdScript(
-        'studpal-breadcrumb-jsonld',
-        buildBreadcrumbSchema([
-          { name: 'Home', item: homeUrl },
-          { name: 'Blog', item: blogUrl },
-          { name: article.category, item: categoryUrl },
-          { name: article.title, item: canonicalUrl },
-        ])
-      );
+    if (homeUrl && blogUrl && canonicalUrl) {
+      void import('../config/blogClusters').then(({ TOPIC_CLUSTERS }) => {
+        if (cancelled) return;
+        const cluster = TOPIC_CLUSTERS.find((item) => item.id === article.categoryId);
+        const categorySlug =
+          dynamicArticle.customCategorySlug || (cluster ? cluster.slug : article.categoryId);
+        const categoryUrl = origin
+          ? buildCanonicalUrl(`/blog/category/${categorySlug}`, origin)
+          : null;
+        if (categoryUrl) {
+          upsertJsonLdScript(
+            'studpal-breadcrumb-jsonld',
+            buildBreadcrumbSchema([
+              { name: 'Home', item: homeUrl },
+              { name: 'Blog', item: blogUrl },
+              { name: article.category, item: categoryUrl },
+              { name: article.title, item: canonicalUrl },
+            ])
+          );
+        }
+      });
     }
 
     if (article.faqs && article.faqs.length > 0) {
@@ -800,6 +961,7 @@ export function useBlogArticleSeo(article: BlogArticleRecord | null): void {
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
 
     return () => {
+      cancelled = true;
       clearManagedJsonLdScripts([]);
     };
   }, [article]);

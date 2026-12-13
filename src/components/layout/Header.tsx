@@ -118,7 +118,7 @@ export function Header(_props: HeaderProps) {
               aria-expanded={mobileMenuOpen}
               aria-controls="mobile-navigation-drawer"
               aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-              className="inline-flex md:hidden items-center justify-center w-10 h-10 rounded-xl text-[#0B0B0F] hover:bg-[#F5F8FF] border border-[#E8ECF4] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF] cursor-pointer"
+              className="inline-flex md:hidden items-center justify-center w-10 h-10 rounded-xl text-[#0B0B0F] hover:text-[#2D62FF] hover:bg-[#F5F8FF] hover:border-[#2D62FF]/35 border border-[#E8ECF4] studpal-btn-hover studpal-btn-hover-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF] cursor-pointer"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>

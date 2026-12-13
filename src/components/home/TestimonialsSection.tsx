@@ -145,17 +145,17 @@ export function TestimonialsSection() {
                         type="button"
                         onClick={() => handleStep(-1)}
                         aria-label="Previous story"
-                        className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#FFFFFF]/15 text-[#FFFFFF]/80 hover:text-[#FFFFFF] hover:border-[#FFFFFF]/40 hover:bg-[#FFFFFF]/[0.06] transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF]"
+                        className="group inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#FFFFFF]/20 text-[#FFFFFF]/80 hover:text-[#FFFFFF] hover:border-[#FFFFFF]/50 hover:bg-[#FFFFFF]/[0.12] studpal-btn-hover cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF]"
                       >
-                        <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+                        <ArrowLeft className="w-4 h-4 transition-transform duration-150 group-hover:-translate-x-0.5" aria-hidden="true" />
                       </button>
                       <button
                         type="button"
                         onClick={() => handleStep(1)}
                         aria-label="Next story"
-                        className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#FFFFFF]/15 text-[#FFFFFF]/80 hover:text-[#FFFFFF] hover:border-[#FFFFFF]/40 hover:bg-[#FFFFFF]/[0.06] transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF]"
+                        className="group inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#FFFFFF]/20 text-[#FFFFFF]/80 hover:text-[#FFFFFF] hover:border-[#FFFFFF]/50 hover:bg-[#FFFFFF]/[0.12] studpal-btn-hover cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF]"
                       >
-                        <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                        <ArrowRight className="w-4 h-4 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true" />
                       </button>
                     </div>
                   </div>

@@ -22,11 +22,11 @@ export interface ButtonLinkProps extends LinkProps {
 
 const VARIANT_STYLES: Record<ButtonVariant, string> = {
   primary:
-    'bg-[#2D62FF] text-white hover:bg-[#1E50E8] active:bg-[#1945CC] studpal-primary-shadow border border-transparent',
+    'bg-[#2D62FF] text-white hover:bg-[#1E50E8] active:bg-[#1945CC] studpal-primary-shadow studpal-btn-hover-primary border border-transparent',
   secondary:
-    'bg-[#F5F8FF] text-[#0B0B0F] hover:bg-[#EBF0FF] active:bg-[#DCE5FF] border border-[#E8ECF4]',
+    'bg-[#F5F8FF] text-[#0B0B0F] hover:bg-[#EBF0FF] active:bg-[#DCE5FF] border border-[#E8ECF4] hover:border-[#2D62FF]/35 studpal-btn-hover-soft',
   outline:
-    'bg-white text-[#0B0B0F] border border-[#E8ECF4] hover:border-[#2D62FF]/40 hover:bg-[#F5F8FF]',
+    'bg-white text-[#0B0B0F] border border-[#E8ECF4] hover:border-[#2D62FF]/50 hover:bg-[#F5F8FF] hover:text-[#2D62FF] studpal-btn-hover-soft',
   ghost:
     'bg-transparent text-[#6B7280] hover:text-[#0B0B0F] hover:bg-[#F5F8FF] border border-transparent',
 };
@@ -49,9 +49,9 @@ export function getButtonClassName({
   className?: string;
 }): string {
   return [
-    'inline-flex items-center justify-center whitespace-nowrap shrink-0 transition-all duration-150 ease-out cursor-pointer',
+    'group inline-flex items-center justify-center whitespace-nowrap shrink-0 studpal-btn-hover cursor-pointer',
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF] focus-visible:ring-offset-2',
-    'disabled:opacity-50 disabled:pointer-events-none',
+    'disabled:opacity-50 disabled:pointer-events-none disabled:transform-none',
     VARIANT_STYLES[variant],
     SIZE_STYLES[size],
     fullWidth ? 'w-full' : '',
@@ -83,9 +83,17 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         className={getButtonClassName({ variant, size, fullWidth, className })}
         {...props}
       >
-        {leftIcon && <span className="shrink-0">{leftIcon}</span>}
+        {leftIcon && (
+          <span className="shrink-0 transition-transform duration-150 group-hover:-translate-x-0.5">
+            {leftIcon}
+          </span>
+        )}
         <span>{children}</span>
-        {rightIcon && <span className="shrink-0">{rightIcon}</span>}
+        {rightIcon && (
+          <span className="shrink-0 transition-transform duration-150 group-hover:translate-x-0.5">
+            {rightIcon}
+          </span>
+        )}
       </button>
     );
   }
@@ -113,9 +121,17 @@ export const ButtonLink = React.forwardRef<HTMLAnchorElement, ButtonLinkProps>(
         className={getButtonClassName({ variant, size, fullWidth, className })}
         {...props}
       >
-        {leftIcon && <span className="shrink-0">{leftIcon}</span>}
+        {leftIcon && (
+          <span className="shrink-0 transition-transform duration-150 group-hover:-translate-x-0.5">
+            {leftIcon}
+          </span>
+        )}
         <span>{children}</span>
-        {rightIcon && <span className="shrink-0">{rightIcon}</span>}
+        {rightIcon && (
+          <span className="shrink-0 transition-transform duration-150 group-hover:translate-x-0.5">
+            {rightIcon}
+          </span>
+        )}
       </Link>
     );
   }

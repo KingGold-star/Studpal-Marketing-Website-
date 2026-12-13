@@ -4,6 +4,7 @@ import { HOME_FINAL_CTA } from '../../config/homeData';
 import { OFFICIAL_ASSETS } from '../../config/site';
 import { Container } from '../ui/Container';
 import { DownloadCtaGroup } from '../ui/DownloadCtaGroup';
+import { OptimizedPicture } from '../ui/OptimizedPicture';
 import { Section } from '../ui/Section';
 import { trackFeatureCtaClick } from '../../analytics/events';
 
@@ -55,7 +56,7 @@ export function FinalCtaSection(_props: FinalCtaSectionProps) {
                           ctaLocation: 'home_final_secondary',
                         });
                       }}
-                      className="inline-flex items-center justify-center px-6 py-3.5 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/30 text-base font-semibold whitespace-nowrap shrink-0 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#2D62FF]"
+                      className="inline-flex items-center justify-center px-6 py-3.5 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/30 hover:border-white/55 hover:shadow-[0_12px_24px_-8px_rgba(11,11,15,0.28)] text-base font-semibold whitespace-nowrap shrink-0 studpal-btn-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#2D62FF]"
                     >
                       {HOME_FINAL_CTA.secondaryCtaLabel}
                     </Link>
@@ -66,14 +67,14 @@ export function FinalCtaSection(_props: FinalCtaSectionProps) {
 
             <div className="lg:col-span-4 flex justify-center lg:justify-end">
               <div className="w-40 sm:w-48 lg:w-52 animate-studpal-mylo-float">
-                <img
+                <OptimizedPicture
                   src={OFFICIAL_ASSETS.myloMascot.src}
                   alt={OFFICIAL_ASSETS.myloMascot.alt}
                   width={OFFICIAL_ASSETS.myloMascot.width}
                   height={OFFICIAL_ASSETS.myloMascot.height}
+                  sizes="(max-width: 640px) 160px, 208px"
                   loading="lazy"
                   decoding="async"
-                  referrerPolicy="no-referrer"
                   className="w-full h-auto object-contain drop-shadow-[0_18px_32px_rgba(11,11,15,0.22)]"
                 />
               </div>

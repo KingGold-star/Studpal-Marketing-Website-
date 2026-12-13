@@ -5,6 +5,7 @@ import { PRICING_PLANS } from '../../config/pricingData';
 import { AndroidDownloadButton } from '../ui/AndroidDownloadButton';
 import { ButtonLink } from '../ui/Button';
 import { Container } from '../ui/Container';
+import { Reveal } from '../ui/Reveal';
 import { Section } from '../ui/Section';
 import { trackPricingCtaClick, trackPricingPlanSelect } from '../../analytics/events';
 
@@ -21,7 +22,7 @@ export function PricingPreviewSection(_props: PricingPreviewSectionProps) {
       aria-labelledby="home-pricing-preview-heading"
     >
       <Container className="space-y-12">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+        <Reveal className="flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div className="max-w-2xl space-y-3">
             <h2
               id="home-pricing-preview-heading"
@@ -50,10 +51,10 @@ export function PricingPreviewSection(_props: PricingPreviewSectionProps) {
               {HOME_PRICING_PREVIEW.ctaExploreLabel}
             </ButtonLink>
           </div>
-        </div>
+        </Reveal>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8 items-stretch">
-          {PRICING_PLANS.map((plan) => {
+          {PRICING_PLANS.map((plan, idx) => {
             const isPremium = plan.highlighted;
             const monthlyPrice = plan.pricing.monthlyPrice;
             const priceLabel =
@@ -62,16 +63,16 @@ export function PricingPreviewSection(_props: PricingPreviewSectionProps) {
                 : plan.unconfiguredPriceLabel.monthly;
 
             return (
-              <article
-                key={plan.id}
-                aria-labelledby={`home-plan-${plan.id}`}
-                className={[
-                  'rounded-3xl p-7 sm:p-9 flex flex-col justify-between bg-[#FFFFFF]',
-                  isPremium
-                    ? 'border-2 border-[#2D62FF] shadow-[0_20px_48px_-14px_rgba(45,98,255,0.16)]'
-                    : 'border border-[#E8ECF4] studpal-soft-shadow',
-                ].join(' ')}
-              >
+              <Reveal key={plan.id} delayMs={idx * 80} className="flex">
+                <article
+                  aria-labelledby={`home-plan-${plan.id}`}
+                  className={[
+                    'w-full rounded-3xl p-7 sm:p-9 flex flex-col justify-between bg-[#FFFFFF] studpal-card-interactive',
+                    isPremium
+                      ? 'border-2 border-[#2D62FF] shadow-[0_20px_48px_-14px_rgba(45,98,255,0.16)]'
+                      : 'border border-[#E8ECF4] studpal-soft-shadow',
+                  ].join(' ')}
+                >
                 <div className="space-y-5">
                   <div className="flex items-start justify-between gap-4">
                     <div className="space-y-1">
@@ -153,7 +154,8 @@ export function PricingPreviewSection(_props: PricingPreviewSectionProps) {
                     }}
                   />
                 </div>
-              </article>
+                </article>
+              </Reveal>
             );
           })}
         </div>

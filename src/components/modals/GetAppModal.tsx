@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, CheckCircle2, Smartphone, Clock } from 'lucide-react';
 import { BRAND_IDENTITY, OFFICIAL_ASSETS, validateNotificationEmail } from '../../config/site';
 import { Button } from '../ui/Button';
+import { OptimizedPicture } from '../ui/OptimizedPicture';
 import { trackEvent } from '../../utils/analytics';
 
 export interface GetAppModalProps {
@@ -74,20 +75,21 @@ export function GetAppModal({ isOpen, onClose, triggerSource = 'direct' }: GetAp
           type="button"
           onClick={handleResetAndClose}
           aria-label="Close download dialog"
-          className="absolute top-5 right-5 inline-flex items-center justify-center w-9 h-9 rounded-xl text-[#6B7280] hover:text-[#0B0B0F] hover:bg-[#F5F8FF] transition-colors cursor-pointer"
+          className="absolute top-5 right-5 inline-flex items-center justify-center w-9 h-9 rounded-xl text-[#6B7280] hover:text-[#0B0B0F] hover:bg-[#F5F8FF] studpal-btn-hover cursor-pointer"
         >
           <X className="w-5 h-5" />
         </button>
 
         <div className="flex items-center gap-4 mb-5">
           <div className="w-14 h-14 rounded-2xl bg-[#F5F8FF] border border-[#E8ECF4] p-1.5 flex items-center justify-center shrink-0">
-            <img
+            <OptimizedPicture
               src={OFFICIAL_ASSETS.myloMascot.src}
               alt={OFFICIAL_ASSETS.myloMascot.alt}
               width={OFFICIAL_ASSETS.myloMascot.width}
               height={OFFICIAL_ASSETS.myloMascot.height}
+              sizes="56px"
+              loading="lazy"
               decoding="async"
-              referrerPolicy="no-referrer"
               className="w-full h-full object-contain"
             />
           </div>
@@ -118,10 +120,10 @@ export function GetAppModal({ isOpen, onClose, triggerSource = 'direct' }: GetAp
                   type="button"
                   onClick={() => setPlatform('android')}
                   className={[
-                    'flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer',
+                    'flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-xs font-semibold studpal-btn-hover cursor-pointer',
                     platform === 'android'
                       ? 'bg-[#FFFFFF] text-[#2D62FF] shadow-xs border border-[#E8ECF4]'
-                      : 'text-[#6B7280] hover:text-[#0B0B0F]',
+                      : 'text-[#6B7280] hover:text-[#0B0B0F] hover:bg-[#FFFFFF]/70',
                   ].join(' ')}
                 >
                   <Smartphone className="w-4 h-4" />
@@ -131,10 +133,10 @@ export function GetAppModal({ isOpen, onClose, triggerSource = 'direct' }: GetAp
                   type="button"
                   onClick={() => setPlatform('ios')}
                   className={[
-                    'flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer',
+                    'flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-xs font-semibold studpal-btn-hover cursor-pointer',
                     platform === 'ios'
                       ? 'bg-[#FFFFFF] text-[#2D62FF] shadow-xs border border-[#E8ECF4]'
-                      : 'text-[#6B7280] hover:text-[#0B0B0F]',
+                      : 'text-[#6B7280] hover:text-[#0B0B0F] hover:bg-[#FFFFFF]/70',
                   ].join(' ')}
                 >
                   <Smartphone className="w-4 h-4" />

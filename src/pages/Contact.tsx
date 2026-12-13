@@ -39,6 +39,7 @@ import {
 import { Button, ButtonLink } from '../components/ui/Button';
 import { DownloadCtaGroup } from '../components/ui/DownloadCtaGroup';
 import { Container } from '../components/ui/Container';
+import { OptimizedPicture } from '../components/ui/OptimizedPicture';
 import { usePageSeo } from '../utils/seo';
 import { trackEvent } from '../utils/analytics';
 import {
@@ -83,6 +84,7 @@ export function Contact(_props: ContactProps) {
   const fullNameInputRef = useRef<HTMLInputElement | null>(null);
   const emailInputRef = useRef<HTMLInputElement | null>(null);
   const formStartedRef = useRef<boolean>(false);
+  const lastSubmissionRef = useRef<{ fingerprint: string; timestamp: number } | null>(null);
 
   const [values, setValues] = useState<FormValues>({
     fullName: '',
@@ -207,92 +209,136 @@ export function Contact(_props: ContactProps) {
       return;
     }
 
+    const trimmedName = values.fullName.trim();
+    const trimmedEmail = values.email.trim();
+    const trimmedTopic = values.helpTopic.trim();
+    const trimmedMessage = values.message.trim();
+    const trimmedHoneypot = values.companyWebsite.trim();
+
+    // Prevent accidental rapid duplicate submissions within 30 seconds
+    const fingerprint = `${trimmedEmail.toLowerCase()}|${values.subject}|${trimmedMessage}`;
+    if (
+      lastSubmissionRef.current &&
+      lastSubmissionRef.current.fingerprint === fingerprint &&
+      Date.now() - lastSubmissionRef.current.timestamp < 30_000
+    ) {
+      setOutcome({
+        state: 'error',
+        message: 'This enquiry was already sent a moment ago. Please wait before submitting again.',
+      });
+      return;
+    }
+
     setErrors({});
     trackFormSubmit({
       formName: 'contact_support_form',
       inquiryCategory: values.subject,
-      submissionConfigured: CONTACT_SUBMISSION_CONFIG.isSubmissionConfigured,
+      submissionConfigured: true,
     });
-
-    // Never display a fake confirmation when no submission endpoint is configured
-    if (!CONTACT_SUBMISSION_CONFIG.isSubmissionConfigured) {
-      setOutcome({ state: 'unconfigured' });
-      return;
-    }
 
     setIsSubmitting(true);
     setOutcome({ state: 'idle' });
 
     try {
-      const trimmedName = values.fullName.trim();
-      const trimmedEmail = values.email.trim();
-      const trimmedTopic = values.helpTopic.trim();
-      const trimmedMessage = values.message.trim();
-      const trimmedHoneypot = values.companyWebsite.trim();
-      const isSameOriginApiRoute = CONTACT_SUBMISSION_CONFIG.endpointUrl.startsWith('/api/');
-
-      let response: Response;
-      if (isSameOriginApiRoute) {
-        response = await fetch(CONTACT_SUBMISSION_CONFIG.endpointUrl, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Accept: 'application/json',
-          },
-          body: JSON.stringify({
-            fullName: trimmedName,
-            email: trimmedEmail,
-            subject: values.subject,
-            helpTopic: trimmedTopic,
-            message: trimmedMessage,
-            ...(trimmedHoneypot ? { _gotcha: trimmedHoneypot } : {}),
-          }),
-        });
-      } else {
-        const formData = new FormData();
-        formData.append('fullName', trimmedName);
-        formData.append('email', trimmedEmail);
-        formData.append('_replyto', trimmedEmail);
-        formData.append('_subject', `[StudPal Support] ${values.subject}: ${trimmedTopic}`);
-        formData.append('subject', values.subject);
-        formData.append('helpTopic', trimmedTopic);
-        formData.append('message', trimmedMessage);
-        formData.append('source', 'studpal_contact_page');
-        formData.append('submittedAt', new Date().toISOString());
-        if (trimmedHoneypot) {
-          formData.append('_gotcha', trimmedHoneypot);
-        }
-
-        response = await fetch(CONTACT_SUBMISSION_CONFIG.endpointUrl, {
-          method: 'POST',
-          headers: {
-            Accept: 'application/json',
-          },
-          body: formData,
-        });
+      // Silently ignore spam honeypot payloads without storing them in Firestore
+      if (trimmedHoneypot) {
+        const submittedSubject = values.subject;
+        setOutcome({ state: 'submitted', referenceSubject: submittedSubject });
+        setIsSubmitting(false);
+        return;
       }
 
-      if (!response.ok) {
-        let serverError = `Submission returned status ${response.status}`;
+      // 1. Persist validated enquiry to Cloud Firestore (contactEnquiries collection)
+      let firestorePersisted = false;
+      let firestoreError: Error | null = null;
+      try {
+        const { submitPublicContactEnquiry } = await import('../firebase/publicServices');
+        await submitPublicContactEnquiry({
+          name: trimmedName,
+          email: trimmedEmail,
+          subject: values.subject,
+          helpTopic: trimmedTopic,
+          message: trimmedMessage,
+          enquiryType: values.subject,
+        });
+        firestorePersisted = true;
+      } catch (err) {
+        firestoreError = err instanceof Error ? err : new Error('Database persistence failed');
+      }
+
+      // 2. Also forward to existing /api/contact (BotID + Formspree) when configured
+      let endpointDelivered = false;
+      let endpointError: Error | null = null;
+      if (CONTACT_SUBMISSION_CONFIG.isSubmissionConfigured) {
         try {
-          const data = (await response.json()) as {
-            error?: string;
-            errors?: Array<{ message?: string }>;
-          };
-          if (Array.isArray(data?.errors) && data.errors.length > 0) {
-            serverError = data.errors
-              .map((item) => item.message)
-              .filter(Boolean)
-              .join(', ');
-          } else if (data?.error) {
-            serverError = data.error;
+          const isSameOriginApiRoute = CONTACT_SUBMISSION_CONFIG.endpointUrl.startsWith('/api/');
+          let response: Response;
+          if (isSameOriginApiRoute) {
+            response = await fetch(CONTACT_SUBMISSION_CONFIG.endpointUrl, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Accept: 'application/json',
+              },
+              body: JSON.stringify({
+                fullName: trimmedName,
+                email: trimmedEmail,
+                subject: values.subject,
+                helpTopic: trimmedTopic,
+                message: trimmedMessage,
+              }),
+            });
+          } else {
+            const formData = new FormData();
+            formData.append('fullName', trimmedName);
+            formData.append('email', trimmedEmail);
+            formData.append('_replyto', trimmedEmail);
+            formData.append('_subject', `[StudPal Support] ${values.subject}: ${trimmedTopic}`);
+            formData.append('subject', values.subject);
+            formData.append('helpTopic', trimmedTopic);
+            formData.append('message', trimmedMessage);
+            formData.append('source', 'studpal_contact_page');
+            formData.append('submittedAt', new Date().toISOString());
+
+            response = await fetch(CONTACT_SUBMISSION_CONFIG.endpointUrl, {
+              method: 'POST',
+              headers: { Accept: 'application/json' },
+              body: formData,
+            });
           }
-        } catch {
-          // Ignore JSON parse errors on non-JSON responses
+
+          if (response.ok) {
+            endpointDelivered = true;
+          } else {
+            let serverError = `Submission returned status ${response.status}`;
+            try {
+              const data = (await response.json()) as {
+                error?: string;
+                errors?: Array<{ message?: string }>;
+              };
+              if (Array.isArray(data?.errors) && data.errors.length > 0) {
+                serverError = data.errors
+                  .map((item) => item.message)
+                  .filter(Boolean)
+                  .join(', ');
+              } else if (data?.error) {
+                serverError = data.error;
+              }
+            } catch {
+              // Ignore non-JSON error responses
+            }
+            endpointError = new Error(serverError);
+          }
+        } catch (err) {
+          endpointError = err instanceof Error ? err : new Error('Endpoint forwarding failed');
         }
-        throw new Error(serverError);
       }
 
+      if (!firestorePersisted && !endpointDelivered) {
+        throw firestoreError || endpointError || new Error('Submission could not be saved.');
+      }
+
+      lastSubmissionRef.current = { fingerprint, timestamp: Date.now() };
       const submittedSubject = values.subject;
       setValues({
         fullName: '',
@@ -1091,14 +1137,14 @@ export function Contact(_props: ContactProps) {
 
             <div className="lg:col-span-5 flex justify-center lg:justify-end">
               <div className="w-44 sm:w-52 animate-studpal-mylo-float">
-                <img
+                <OptimizedPicture
                   src={OFFICIAL_ASSETS.myloMascot.src}
                   alt={OFFICIAL_ASSETS.myloMascot.alt}
                   width={OFFICIAL_ASSETS.myloMascot.width}
                   height={OFFICIAL_ASSETS.myloMascot.height}
+                  sizes="(max-width: 640px) 176px, 208px"
                   loading="lazy"
                   decoding="async"
-                  referrerPolicy="no-referrer"
                   className="w-full h-auto object-contain drop-shadow-[0_20px_36px_rgba(45,98,255,0.18)]"
                 />
               </div>
@@ -1178,7 +1224,7 @@ export function Contact(_props: ContactProps) {
             type="button"
             onClick={() => setSuccessToast(null)}
             aria-label="Dismiss notification"
-            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[#8F95A5] hover:text-[#0B0B0F] hover:bg-[#F5F8FF] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF]"
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[#8F95A5] hover:text-[#0B0B0F] hover:bg-[#F5F8FF] studpal-btn-hover cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF]"
           >
             <X className="w-4 h-4" />
           </button>

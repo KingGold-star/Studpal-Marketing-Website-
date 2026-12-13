@@ -239,6 +239,51 @@ export default defineConfig(({mode}) => {
         },
       },
     ],
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id: string): string | undefined {
+            if (id.includes('node_modules')) {
+              if (
+                id.includes('/react/') ||
+                id.includes('/react-dom/') ||
+                id.includes('/scheduler/')
+              ) {
+                return 'vendor-react';
+              }
+              if (id.includes('/react-router')) {
+                return 'vendor-router';
+              }
+              if (id.includes('/lucide-react/')) {
+                return 'vendor-icons';
+              }
+              if (id.includes('/@firebase/auth/') || id.includes('/firebase/auth/')) {
+                return 'vendor-firebase-auth';
+              }
+              if (id.includes('/@firebase/storage/') || id.includes('/firebase/storage/')) {
+                return 'vendor-firebase-storage';
+              }
+              if (
+                id.includes('/@firebase/firestore/') ||
+                id.includes('/firebase/firestore/') ||
+                id.includes('/@firebase/webchannel-wrapper/')
+              ) {
+                return 'vendor-firebase-firestore';
+              }
+            }
+            if (
+              id.includes('/src/config/blogPublishedBatch') ||
+              id.includes('/src/config/blogRoadmap') ||
+              id.includes('/src/config/blogArticleBuilder') ||
+              id.includes('/src/config/blogData')
+            ) {
+              return 'blog-editorial-data';
+            }
+            return undefined;
+          },
+        },
+      },
+    },
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),

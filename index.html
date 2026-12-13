@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" class="scroll-smooth">
   <head>
-    <!-- Google Tag Manager (GTM-P4CD2KHR) + Consent Mode v2 -->
+    <!-- Google Consent Mode v2 default (prior to GTM bootstrap) -->
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
@@ -25,16 +25,14 @@
         window.__studpalDefaultConsentSet = true;
         window.__studpalGtmContainerId = 'GTM-P4CD2KHR';
         window.__studpalInitialPageViewSent = !analyticsOptedOut;
-        gtag('js', new Date());
       })();
     </script>
-    <script>
-      (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-      new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-      j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-      'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-      })(window,document,'script','dataLayer','GTM-P4CD2KHR');
-    </script>
+    <!-- Google Tag Manager -->
+    <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+    })(window,document,'script','dataLayer','GTM-P4CD2KHR');</script>
     <!-- End Google Tag Manager -->
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -86,12 +84,35 @@
     />
     <link rel="icon" type="image/png" href="/assets/aistudio/Graduation_Star_Mascot_Thumbs_Up-removebg-preview_fc4f3983.png" />
     <link rel="alternate" type="application/rss+xml" title="The StudPal Blog RSS Feed" href="/rss.xml" />
+    <link
+      rel="preload"
+      as="image"
+      type="image/webp"
+      href="/assets/opt/hero-showcase-768.webp"
+      imagesrcset="/assets/opt/hero-showcase-480.webp 480w, /assets/opt/hero-showcase-768.webp 768w, /assets/opt/hero-showcase-1160.webp 1160w, /assets/opt/hero-showcase-1213.webp 1213w"
+      imagesizes="(max-width: 640px) 96vw, (max-width: 1024px) 580px, 690px"
+      fetchpriority="high"
+    />
+    <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
+      rel="preload"
+      as="style"
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    />
+    <link
       href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
     />
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+        rel="stylesheet"
+      />
+    </noscript>
   </head>
   <body class="bg-[#FFFFFF] text-[#0B0B0F] antialiased selection:bg-[#2D62FF]/15 selection:text-[#2D62FF]">
     <!-- Google Tag Manager (noscript) -->

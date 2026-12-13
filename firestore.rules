@@ -1,0 +1,499 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Pillar 1: Default-Deny Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // Global Hardened Primitives & RBAC Helpers
+    // =========================================================================
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrapSuperAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'studpalappofficial@gmail.com';
+    }
+
+    function hasAdminDoc() {
+      return isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function getAdminData() {
+      return get(/databases/$(database)/documents/admins/$(request.auth.uid)).data;
+    }
+
+    function isActiveAdmin() {
+      return isBootstrapSuperAdmin() || (hasAdminDoc() && getAdminData().status == 'active');
+    }
+
+    function isSuperAdmin() {
+      return isBootstrapSuperAdmin() || (
+        hasAdminDoc() &&
+        getAdminData().status == 'active' &&
+        getAdminData().role == 'super_admin'
+      );
+    }
+
+    function isContentManagerOrSuper() {
+      return isBootstrapSuperAdmin() || (
+        hasAdminDoc() &&
+        getAdminData().status == 'active' &&
+        (getAdminData().role == 'super_admin' || getAdminData().role == 'content_manager')
+      );
+    }
+
+    function isSupportManagerOrSuper() {
+      return isBootstrapSuperAdmin() || (
+        hasAdminDoc() &&
+        getAdminData().status == 'active' &&
+        (getAdminData().role == 'super_admin' || getAdminData().role == 'support_manager')
+      );
+    }
+
+    function isValidEmail(val) {
+      return val is string && val.size() >= 5 && val.size() <= 254 && val.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$');
+    }
+
+    function isValidOptionalEmail(val) {
+      return val is string && (val.size() == 0 || isValidEmail(val));
+    }
+
+    function isValidSlug(val) {
+      return val is string && val.size() >= 2 && val.size() <= 140 && val.matches('^[a-z0-9]+(?:-[a-z0-9]+)*$');
+    }
+
+    function isValidOptionalUrl(val, maxLen) {
+      return val is string && val.size() <= maxLen && (
+        val.size() == 0 ||
+        val.matches('^https://.*') ||
+        val.matches('^/.*')
+      );
+    }
+
+    // =========================================================================
+    // Entity Validation Blueprints (Anti-Update-Gap Helpers)
+    // =========================================================================
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'status', 'createdAt', 'updatedAt', 'lastLoginAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'status', 'createdAt', 'updatedAt', 'lastLoginAt']) &&
+        isValidId(data.uid) &&
+        isValidEmail(data.email) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        data.role in ['super_admin', 'content_manager', 'support_manager'] &&
+        data.status in ['active', 'suspended'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        data.lastLoginAt is timestamp;
+    }
+
+    function isValidSiteSettings(data) {
+      return data.keys().hasAll([
+          'siteName', 'siteDescription', 'defaultTitle', 'defaultMetaDescription',
+          'defaultOgImage', 'defaultCanonicalUrl', 'faviconUrl', 'logoUrl',
+          'socialLinks', 'contactEmail', 'supportEmail', 'maintenanceMode',
+          'updatedAt', 'updatedBy'
+        ]) &&
+        data.keys().hasOnly([
+          'siteName', 'siteDescription', 'defaultTitle', 'defaultMetaDescription',
+          'defaultOgImage', 'defaultCanonicalUrl', 'faviconUrl', 'logoUrl',
+          'socialLinks', 'contactEmail', 'supportEmail', 'maintenanceMode',
+          'updatedAt', 'updatedBy'
+        ]) &&
+        data.siteName is string && data.siteName.size() >= 1 && data.siteName.size() <= 120 &&
+        data.siteDescription is string && data.siteDescription.size() >= 1 && data.siteDescription.size() <= 500 &&
+        data.defaultTitle is string && data.defaultTitle.size() >= 1 && data.defaultTitle.size() <= 160 &&
+        data.defaultMetaDescription is string && data.defaultMetaDescription.size() >= 1 && data.defaultMetaDescription.size() <= 320 &&
+        isValidOptionalUrl(data.defaultOgImage, 500) &&
+        isValidOptionalUrl(data.defaultCanonicalUrl, 300) &&
+        isValidOptionalUrl(data.faviconUrl, 500) &&
+        isValidOptionalUrl(data.logoUrl, 500) &&
+        data.socialLinks is map && data.socialLinks.size() <= 10 &&
+        isValidOptionalEmail(data.contactEmail) &&
+        isValidOptionalEmail(data.supportEmail) &&
+        data.maintenanceMode is bool &&
+        data.updatedAt is timestamp &&
+        data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128;
+    }
+
+    function isValidPageSeo(data) {
+      return data.keys().hasAll([
+          'pageId', 'pageName', 'route', 'title', 'metaDescription',
+          'canonicalUrl', 'robots', 'ogTitle', 'ogDescription', 'ogImage',
+          'twitterTitle', 'twitterDescription', 'twitterImage', 'updatedAt', 'updatedBy'
+        ]) &&
+        data.keys().hasOnly([
+          'pageId', 'pageName', 'route', 'title', 'metaDescription',
+          'canonicalUrl', 'robots', 'ogTitle', 'ogDescription', 'ogImage',
+          'twitterTitle', 'twitterDescription', 'twitterImage', 'structuredData',
+          'updatedAt', 'updatedBy'
+        ]) &&
+        data.pageId is string && data.pageId.size() >= 1 && data.pageId.size() <= 64 && data.pageId.matches('^[a-z0-9\\-]+$') &&
+        data.pageName is string && data.pageName.size() >= 1 && data.pageName.size() <= 120 &&
+        data.route is string && data.route.size() >= 1 && data.route.size() <= 200 && data.route.matches('^/.*') &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.metaDescription is string && data.metaDescription.size() >= 1 && data.metaDescription.size() <= 320 &&
+        isValidOptionalUrl(data.canonicalUrl, 300) &&
+        data.robots is string && data.robots.size() >= 1 && data.robots.size() <= 100 &&
+        data.ogTitle is string && data.ogTitle.size() <= 160 &&
+        data.ogDescription is string && data.ogDescription.size() <= 320 &&
+        isValidOptionalUrl(data.ogImage, 500) &&
+        data.twitterTitle is string && data.twitterTitle.size() <= 160 &&
+        data.twitterDescription is string && data.twitterDescription.size() <= 320 &&
+        isValidOptionalUrl(data.twitterImage, 500) &&
+        (!('structuredData' in data) || data.structuredData == null || (data.structuredData is map && data.structuredData.size() <= 30)) &&
+        data.updatedAt is timestamp &&
+        data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128;
+    }
+
+    function isValidBlogTags(tags) {
+      return tags is list &&
+        tags.size() <= 10 &&
+        (tags.size() == 0 || (tags[0] is string && tags[0].size() >= 1 && tags[0].size() <= 40));
+    }
+
+    function isValidBlogPost(data) {
+      return data.keys().hasAll([
+          'title', 'slug', 'excerpt', 'content', 'featuredImage', 'featuredImageAlt',
+          'author', 'category', 'categorySlug', 'tags', 'status',
+          'createdAt', 'updatedAt', 'createdBy', 'updatedBy',
+          'seoTitle', 'seoDescription', 'canonicalUrl',
+          'ogTitle', 'ogDescription', 'ogImage', 'readingTime'
+        ]) &&
+        data.keys().hasOnly([
+          'title', 'slug', 'excerpt', 'content', 'featuredImage', 'featuredImageAlt',
+          'author', 'category', 'categorySlug', 'tags', 'status', 'publishedAt',
+          'createdAt', 'updatedAt', 'createdBy', 'updatedBy',
+          'seoTitle', 'seoDescription', 'canonicalUrl',
+          'ogTitle', 'ogDescription', 'ogImage', 'structuredData', 'readingTime'
+        ]) &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 180 &&
+        isValidSlug(data.slug) &&
+        data.excerpt is string && data.excerpt.size() >= 10 && data.excerpt.size() <= 600 &&
+        data.content is string && data.content.size() >= 20 && data.content.size() <= 100000 &&
+        isValidOptionalUrl(data.featuredImage, 1000) &&
+        data.featuredImageAlt is string && data.featuredImageAlt.size() <= 240 &&
+        data.author is string && data.author.size() >= 1 && data.author.size() <= 120 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 100 &&
+        isValidSlug(data.categorySlug) &&
+        isValidBlogTags(data.tags) &&
+        data.status in ['Draft', 'Published', 'Archived'] &&
+        (!('publishedAt' in data) || data.publishedAt == null || data.publishedAt is timestamp) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+        data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 &&
+        data.seoTitle is string && data.seoTitle.size() <= 160 &&
+        data.seoDescription is string && data.seoDescription.size() <= 320 &&
+        isValidOptionalUrl(data.canonicalUrl, 300) &&
+        data.ogTitle is string && data.ogTitle.size() <= 160 &&
+        data.ogDescription is string && data.ogDescription.size() <= 320 &&
+        isValidOptionalUrl(data.ogImage, 1000) &&
+        (!('structuredData' in data) || data.structuredData == null || (data.structuredData is map && data.structuredData.size() <= 30)) &&
+        data.readingTime is string && data.readingTime.size() >= 1 && data.readingTime.size() <= 40;
+    }
+
+    function isValidCategory(data) {
+      return data.keys().hasAll(['name', 'slug', 'description', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['name', 'slug', 'description', 'createdAt', 'updatedAt']) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 100 &&
+        isValidSlug(data.slug) &&
+        data.description is string && data.description.size() <= 500 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidContactEnquiry(data) {
+      return data.keys().hasAll([
+          'name', 'email', 'subject', 'helpTopic', 'message',
+          'enquiryType', 'status', 'assignedTo', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'name', 'email', 'subject', 'helpTopic', 'message',
+          'enquiryType', 'status', 'assignedTo', 'createdAt', 'updatedAt'
+        ]) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+        isValidEmail(data.email) &&
+        data.subject in [
+          'General Enquiry',
+          'Technical Support',
+          'Account Assistance',
+          'Subscription and Billing',
+          'Product Feedback',
+          'Partnership Enquiry',
+          'Other'
+        ] &&
+        data.helpTopic is string && data.helpTopic.size() >= 1 && data.helpTopic.size() <= 200 &&
+        data.message is string && data.message.size() >= 1 && data.message.size() <= 5000 &&
+        data.enquiryType is string && data.enquiryType.size() >= 1 && data.enquiryType.size() <= 80 &&
+        data.status in ['New', 'In Progress', 'Resolved', 'Archived'] &&
+        data.assignedTo is string && data.assignedTo.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMediaAsset(data) {
+      return data.keys().hasAll([
+          'fileName', 'originalName', 'fileType', 'fileSize',
+          'downloadURL', 'storagePath', 'altText', 'uploadedAt', 'uploadedBy'
+        ]) &&
+        data.keys().hasOnly([
+          'fileName', 'originalName', 'fileType', 'fileSize',
+          'downloadURL', 'storagePath', 'altText', 'uploadedAt', 'uploadedBy'
+        ]) &&
+        data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 200 &&
+        data.originalName is string && data.originalName.size() >= 1 && data.originalName.size() <= 200 &&
+        data.fileType in ['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml'] &&
+        data.fileSize is number && data.fileSize > 0 && data.fileSize <= 5242880 &&
+        data.downloadURL is string && data.downloadURL.size() >= 8 && data.downloadURL.size() <= 1200 && data.downloadURL.matches('^https://.*') &&
+        data.storagePath is string && data.storagePath.size() >= 1 && data.storagePath.size() <= 400 &&
+        data.altText is string && data.altText.size() <= 240 &&
+        data.uploadedAt is timestamp &&
+        data.uploadedBy is string && data.uploadedBy.size() >= 1 && data.uploadedBy.size() <= 128;
+    }
+
+    function isValidActivityLog(data) {
+      return data.keys().hasAll([
+          'adminUid', 'adminEmail', 'action', 'resourceType',
+          'resourceId', 'description', 'timestamp'
+        ]) &&
+        data.keys().hasOnly([
+          'adminUid', 'adminEmail', 'action', 'resourceType',
+          'resourceId', 'description', 'timestamp'
+        ]) &&
+        isValidId(data.adminUid) &&
+        isValidEmail(data.adminEmail) &&
+        data.action is string && data.action.size() >= 2 && data.action.size() <= 80 &&
+        data.resourceType is string && data.resourceType.size() >= 2 && data.resourceType.size() <= 60 &&
+        data.resourceId is string && data.resourceId.size() >= 1 && data.resourceId.size() <= 140 &&
+        data.description is string && data.description.size() >= 2 && data.description.size() <= 500 &&
+        data.timestamp is timestamp;
+    }
+
+    // =========================================================================
+    // Collection Match Blocks (Zero-Trust & RBAC Enforced)
+    // =========================================================================
+
+    // 1. Admins Collection (PII isolated: owner get or Super Admin)
+    match /admins/{adminUid} {
+      allow get: if isVerifiedUser() && isValidId(adminUid) && (
+        request.auth.uid == adminUid || isSuperAdmin()
+      );
+      allow list: if isSuperAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(adminUid) &&
+        isValidAdminUser(incoming()) &&
+        incoming().uid == adminUid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        incoming().lastLoginAt == request.time && (
+          isSuperAdmin() ||
+          (isBootstrapSuperAdmin() && adminUid == request.auth.uid && incoming().role == 'super_admin' && incoming().status == 'active')
+        );
+      allow update: if isVerifiedUser() &&
+        isValidId(adminUid) &&
+        isValidAdminUser(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (incoming().lastLoginAt == request.time || incoming().lastLoginAt == existing().lastLoginAt) && (
+          (isSuperAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'status', 'updatedAt', 'lastLoginAt', 'email'])) ||
+          (
+            isActiveAdmin() &&
+            request.auth.uid == adminUid &&
+            incoming().role == existing().role &&
+            incoming().status == existing().status &&
+            incoming().email == existing().email &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'lastLoginAt', 'updatedAt'])
+          )
+        );
+      allow delete: if isSuperAdmin() && isValidId(adminUid) && adminUid != request.auth.uid;
+    }
+
+    // 2. Site Settings Collection (Only /siteSettings/global is publicly readable)
+    match /siteSettings/{settingId} {
+      allow get: if isValidId(settingId) && (settingId == 'global' || isActiveAdmin());
+      allow list: if isSuperAdmin();
+      allow create: if isSuperAdmin() &&
+        isValidId(settingId) &&
+        isValidSiteSettings(incoming()) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time;
+      allow update: if isSuperAdmin() &&
+        isValidId(settingId) &&
+        isValidSiteSettings(incoming()) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'siteName', 'siteDescription', 'defaultTitle', 'defaultMetaDescription',
+          'defaultOgImage', 'defaultCanonicalUrl', 'faviconUrl', 'logoUrl',
+          'socialLinks', 'contactEmail', 'supportEmail', 'maintenanceMode',
+          'updatedAt', 'updatedBy'
+        ]);
+      allow delete: if false;
+    }
+
+    // 3. Pages SEO & Structured Data Collection (Public single-doc get; admin list/write)
+    match /pages/{pageId} {
+      allow get: if isValidId(pageId);
+      allow list: if isContentManagerOrSuper();
+      allow create: if isContentManagerOrSuper() &&
+        isValidId(pageId) &&
+        isValidPageSeo(incoming()) &&
+        incoming().pageId == pageId &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time;
+      allow update: if isContentManagerOrSuper() &&
+        isValidId(pageId) &&
+        isValidPageSeo(incoming()) &&
+        incoming().pageId == existing().pageId &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'pageName', 'route', 'title', 'metaDescription', 'canonicalUrl',
+          'robots', 'ogTitle', 'ogDescription', 'ogImage',
+          'twitterTitle', 'twitterDescription', 'twitterImage',
+          'structuredData', 'updatedAt', 'updatedBy'
+        ]);
+      allow delete: if isSuperAdmin() && isValidId(pageId);
+    }
+
+    // 4. Blogs Collection (Public sees Published only; Content Manager / Super Admin manage all)
+    match /blogs/{blogId} {
+      allow get: if isValidId(blogId) && (existing().status == 'Published' || isContentManagerOrSuper());
+      allow list: if existing().status == 'Published' || isContentManagerOrSuper();
+      allow create: if isContentManagerOrSuper() &&
+        isValidId(blogId) &&
+        isValidBlogPost(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isContentManagerOrSuper() &&
+        isValidId(blogId) &&
+        isValidBlogPost(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'slug', 'excerpt', 'content', 'featuredImage', 'featuredImageAlt',
+          'author', 'category', 'categorySlug', 'tags', 'status', 'publishedAt',
+          'updatedAt', 'updatedBy', 'seoTitle', 'seoDescription', 'canonicalUrl',
+          'ogTitle', 'ogDescription', 'ogImage', 'structuredData', 'readingTime'
+        ]);
+      allow delete: if isContentManagerOrSuper() && isValidId(blogId);
+    }
+
+    // 5. Categories Collection (Public blog taxonomy; Content Manager / Super Admin write)
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId);
+      allow list: if (request.query.limit != null && request.query.limit <= 100) || isContentManagerOrSuper();
+      allow create: if isContentManagerOrSuper() &&
+        isValidId(categoryId) &&
+        isValidCategory(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isContentManagerOrSuper() &&
+        isValidId(categoryId) &&
+        isValidCategory(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'slug', 'description', 'updatedAt']);
+      allow delete: if isContentManagerOrSuper() && isValidId(categoryId);
+    }
+
+    // 6. Contact Enquiries Collection (Private PII: public create-only; Support/Super Admin read & manage)
+    match /contactEnquiries/{enquiryId} {
+      allow get: if isSupportManagerOrSuper() && isValidId(enquiryId);
+      allow list: if isSupportManagerOrSuper();
+      allow create: if isValidId(enquiryId) &&
+        isValidContactEnquiry(incoming()) &&
+        incoming().status == 'New' &&
+        incoming().assignedTo == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isSupportManagerOrSuper() &&
+        isValidId(enquiryId) &&
+        isValidContactEnquiry(incoming()) &&
+        (existing().status != 'Archived' || isSuperAdmin()) &&
+        incoming().name == existing().name &&
+        incoming().email == existing().email &&
+        incoming().subject == existing().subject &&
+        incoming().helpTopic == existing().helpTopic &&
+        incoming().message == existing().message &&
+        incoming().enquiryType == existing().enquiryType &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'assignedTo', 'updatedAt']);
+      allow delete: if isSuperAdmin() && isValidId(enquiryId);
+    }
+
+    // 7. Media Library Metadata Collection (Admin-only)
+    match /media/{mediaId} {
+      allow get: if isContentManagerOrSuper() && isValidId(mediaId);
+      allow list: if isContentManagerOrSuper();
+      allow create: if isContentManagerOrSuper() &&
+        isValidId(mediaId) &&
+        isValidMediaAsset(incoming()) &&
+        incoming().uploadedBy == request.auth.uid &&
+        incoming().uploadedAt == request.time;
+      allow update: if isContentManagerOrSuper() &&
+        isValidId(mediaId) &&
+        isValidMediaAsset(incoming()) &&
+        incoming().fileName == existing().fileName &&
+        incoming().originalName == existing().originalName &&
+        incoming().fileType == existing().fileType &&
+        incoming().fileSize == existing().fileSize &&
+        incoming().downloadURL == existing().downloadURL &&
+        incoming().storagePath == existing().storagePath &&
+        incoming().uploadedAt == existing().uploadedAt &&
+        incoming().uploadedBy == existing().uploadedBy &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['altText']);
+      allow delete: if isContentManagerOrSuper() && isValidId(mediaId);
+    }
+
+    // 8. Activity Logs Collection (Append-only audit trail; no update/delete)
+    match /activityLogs/{logId} {
+      allow get: if isActiveAdmin() && isValidId(logId);
+      allow list: if isActiveAdmin();
+      allow create: if isActiveAdmin() &&
+        isValidId(logId) &&
+        isValidActivityLog(incoming()) &&
+        incoming().adminUid == request.auth.uid &&
+        incoming().adminEmail == request.auth.token.email &&
+        incoming().timestamp == request.time;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // 9. Analytics Snapshots Collection (Admin read-only; populated via server-side Cloud Function)
+    match /analyticsSnapshots/{snapshotId} {
+      allow get: if isActiveAdmin() && isValidId(snapshotId);
+      allow list: if isActiveAdmin();
+      allow create, update, delete: if false;
+    }
+  }
+}

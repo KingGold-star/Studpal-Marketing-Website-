@@ -23,13 +23,27 @@ export function Home(_props: HomeProps) {
     <main id="top" className="bg-[#FFFFFF]">
       <HeroSection />
       <ValuePropositionSection />
-      <MyloShowcaseSection />
-      <StudyToolsShowcaseSection />
-      <HowItWorksPreviewSection />
-      <TestimonialsSection />
-      <PricingPreviewSection />
-      <AndroidAvailabilitySection />
-      <FinalCtaSection />
+      <div className="studpal-cv-auto">
+        <MyloShowcaseSection />
+      </div>
+      <div className="studpal-cv-auto">
+        <StudyToolsShowcaseSection />
+      </div>
+      <div className="studpal-cv-auto">
+        <HowItWorksPreviewSection />
+      </div>
+      <div className="studpal-cv-auto">
+        <TestimonialsSection />
+      </div>
+      <div className="studpal-cv-auto">
+        <PricingPreviewSection />
+      </div>
+      <div className="studpal-cv-auto">
+        <AndroidAvailabilitySection />
+      </div>
+      <div className="studpal-cv-auto">
+        <FinalCtaSection />
+      </div>
     </main>
   );
 }

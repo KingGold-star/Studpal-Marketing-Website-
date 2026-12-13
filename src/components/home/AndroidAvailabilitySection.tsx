@@ -6,6 +6,8 @@ import {
 } from '../../config/site';
 import { Container } from '../ui/Container';
 import { DownloadCtaGroup } from '../ui/DownloadCtaGroup';
+import { OptimizedPicture } from '../ui/OptimizedPicture';
+import { Reveal } from '../ui/Reveal';
 import { Section } from '../ui/Section';
 
 export function AndroidAvailabilitySection() {
@@ -21,8 +23,9 @@ export function AndroidAvailabilitySection() {
       aria-labelledby="android-availability-heading"
     >
       <Container>
-        <div
-          className="relative overflow-hidden rounded-[28px] border border-[#E8ECF4] bg-[#FFFFFF] p-7 sm:p-10 lg:p-12 shadow-[0_18px_46px_-22px_rgba(45,98,255,0.14)]"
+        <Reveal>
+          <div
+            className="relative overflow-hidden rounded-[28px] border border-[#E8ECF4] bg-[#FFFFFF] p-7 sm:p-10 lg:p-12 shadow-[0_18px_46px_-22px_rgba(45,98,255,0.14)]"
           style={{
             backgroundImage:
               'radial-gradient(circle at 88% 20%, rgba(45, 98, 255, 0.08) 0%, rgba(245, 248, 255, 0.72) 38%, rgba(255, 255, 255, 1) 75%)',
@@ -55,21 +58,22 @@ export function AndroidAvailabilitySection() {
             </div>
 
             <div className="lg:col-span-4 flex justify-center lg:justify-end">
-              <div className="w-32 sm:w-40 animate-studpal-mylo-float">
-                <img
+              <div className="w-32 sm:w-40 studpal-mylo-hover">
+                <OptimizedPicture
                   src={OFFICIAL_ASSETS.myloMascot.src}
                   alt={OFFICIAL_ASSETS.myloMascot.alt}
                   width={OFFICIAL_ASSETS.myloMascot.width}
                   height={OFFICIAL_ASSETS.myloMascot.height}
+                  sizes="(max-width: 640px) 128px, 160px"
                   loading="lazy"
                   decoding="async"
-                  referrerPolicy="no-referrer"
                   className="w-full h-auto object-contain drop-shadow-[0_16px_28px_rgba(45,98,255,0.16)]"
                 />
               </div>
             </div>
           </div>
-        </div>
+          </div>
+        </Reveal>
       </Container>
     </Section>
   );

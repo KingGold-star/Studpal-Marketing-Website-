@@ -1,4 +1,5 @@
 import React from 'react';
+import { OptimizedPicture } from './OptimizedPicture';
 
 export interface PhoneFrameProps {
   src: string;
@@ -35,14 +36,13 @@ export function PhoneFrame({
         .filter(Boolean)
         .join(' ')}
     >
-      <img
+      <OptimizedPicture
         src={src}
         alt={alt}
         width={width}
         height={height}
         loading={loading}
         decoding="async"
-        referrerPolicy="no-referrer"
         className="w-full h-auto block select-none"
       />
     </div>

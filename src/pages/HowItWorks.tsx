@@ -12,6 +12,8 @@ import {
 } from '../config/site';
 import { DownloadCtaGroup } from '../components/ui/DownloadCtaGroup';
 import { Container } from '../components/ui/Container';
+import { OptimizedPicture } from '../components/ui/OptimizedPicture';
+import { Reveal } from '../components/ui/Reveal';
 import { usePageSeo } from '../utils/seo';
 import { trackFeatureCtaClick } from '../analytics/events';
 import { useScrollDepthTracking } from '../analytics/pageTracking';
@@ -78,7 +80,7 @@ function HeroLaptopPreview() {
   return (
     <div
       aria-label="StudPal study workspace overview"
-      className="mx-auto w-full max-w-[540px]"
+      className="mx-auto w-full max-w-[540px] transition-transform duration-300 ease-out hover:-translate-y-1"
     >
       {/* Minimalist Laptop Display Frame */}
       <div className="rounded-2xl border border-[#E8ECF4] bg-[#FFFFFF] shadow-[0_24px_60px_-24px_rgba(11,11,15,0.12)] overflow-hidden">
@@ -194,7 +196,7 @@ export function HowItWorks(_props: HowItWorksProps) {
         <Container>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
             {/* Left Copy & State-Aware Store CTAs */}
-            <div className="lg:col-span-6 space-y-6">
+            <div className="lg:col-span-6 space-y-6 studpal-hero-settle">
               <h1
                 id="how-it-works-hero-heading"
                 className="font-display text-4xl sm:text-5xl lg:text-[52px] font-bold text-[#0B0B0F] leading-[1.06]"
@@ -222,7 +224,7 @@ export function HowItWorks(_props: HowItWorksProps) {
             </div>
 
             {/* Right Single Refined Product Visual */}
-            <div className="lg:col-span-6">
+            <div className="lg:col-span-6 studpal-hero-settle">
               <HeroLaptopPreview />
             </div>
           </div>
@@ -235,7 +237,7 @@ export function HowItWorks(_props: HowItWorksProps) {
         className="bg-[#FFFFFF] py-16 sm:py-20 lg:py-24 border-t border-[#E8ECF4]"
       >
         <Container className="space-y-14">
-          <div className="max-w-2xl space-y-3">
+          <Reveal className="max-w-2xl space-y-3">
             <h2
               id="getting-started-heading"
               className="font-display text-3xl sm:text-4xl font-bold text-[#0B0B0F] leading-[1.1]"
@@ -245,22 +247,23 @@ export function HowItWorks(_props: HowItWorksProps) {
             <p className="studpal-lead text-base sm:text-[17px] max-w-[48ch]">
               Follow a few simple steps and begin your learning journey.
             </p>
-          </div>
+          </Reveal>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 lg:gap-8">
-            {GETTING_STARTED_STEPS.map((step) => {
+            {GETTING_STARTED_STEPS.map((step, idx) => {
               const StepIcon = step.Icon;
               return (
-                <div
+                <Reveal
                   key={step.number}
-                  className="pt-6 border-t border-[#E8ECF4] space-y-4"
+                  delayMs={idx * 60}
+                  className="group pt-6 border-t border-[#E8ECF4] hover:border-[#2D62FF]/35 transition-colors duration-200 space-y-4"
                 >
                   <div className="flex items-center justify-between">
                     <StepIcon
-                      className="w-5 h-5 text-[#2D62FF] stroke-[1.75]"
+                      className="w-5 h-5 text-[#2D62FF] stroke-[1.75] transition-transform duration-200 group-hover:-translate-y-0.5"
                       aria-hidden="true"
                     />
-                    <span className="studpal-index">
+                    <span className="studpal-index transition-colors duration-200 group-hover:text-[#2D62FF]">
                       {step.number}
                     </span>
                   </div>
@@ -274,7 +277,7 @@ export function HowItWorks(_props: HowItWorksProps) {
                       ? 'Install the StudPal mobile app on Android to bring your subjects, study plans, and notes into one calm workspace.'
                       : step.description}
                   </p>
-                </div>
+                </Reveal>
               );
             })}
           </div>
@@ -289,23 +292,22 @@ export function HowItWorks(_props: HowItWorksProps) {
         <Container>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
             {/* Left: Authentic StudPal Dashboard Screenshot */}
-            <div className="lg:col-span-5 flex justify-center">
-              <div className="w-[248px] sm:w-[272px] overflow-hidden rounded-2xl border border-[#E8ECF4] bg-[#FFFFFF] studpal-soft-shadow">
-                <img
+            <Reveal className="lg:col-span-5 flex justify-center">
+              <div className="w-[248px] sm:w-[272px] overflow-hidden rounded-2xl border border-[#E8ECF4] bg-[#FFFFFF] studpal-soft-shadow transition-transform duration-300 ease-out hover:-translate-y-1">
+                <OptimizedPicture
                   src={dashboardScreenshot.src}
                   alt={dashboardScreenshot.alt}
                   width={dashboardScreenshot.width}
                   height={dashboardScreenshot.height}
                   loading="lazy"
                   decoding="async"
-                  referrerPolicy="no-referrer"
                   className="w-full h-auto block select-none"
                 />
               </div>
-            </div>
+            </Reveal>
 
             {/* Right: Heading, Short Description & Concise Verified Feature List */}
-            <div className="lg:col-span-7 space-y-8">
+            <Reveal delayMs={80} className="lg:col-span-7 space-y-8">
               <div className="space-y-4 max-w-xl">
                 <h2
                   id="product-preview-heading"
@@ -338,7 +340,7 @@ export function HowItWorks(_props: HowItWorksProps) {
                   </li>
                 ))}
               </ul>
-            </div>
+            </Reveal>
           </div>
         </Container>
       </section>
@@ -349,7 +351,7 @@ export function HowItWorks(_props: HowItWorksProps) {
         className="bg-[#FFFFFF] py-20 sm:py-24 lg:py-28"
       >
         <Container size="narrow">
-          <div className="text-center space-y-5">
+          <Reveal className="text-center space-y-5">
             <h2
               id="how-it-works-final-cta-heading"
               className="text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-tight text-[#0B0B0F] leading-[1.12]"
@@ -375,7 +377,7 @@ export function HowItWorks(_props: HowItWorksProps) {
                 }
               />
             </div>
-          </div>
+          </Reveal>
         </Container>
       </section>
     </main>

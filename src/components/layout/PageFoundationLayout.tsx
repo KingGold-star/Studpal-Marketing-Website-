@@ -8,6 +8,7 @@ import {
 } from '../../config/site';
 import { DownloadCtaGroup } from '../ui/DownloadCtaGroup';
 import { Container } from '../ui/Container';
+import { OptimizedPicture } from '../ui/OptimizedPicture';
 import { Section } from '../ui/Section';
 import { usePageSeo } from '../../utils/seo';
 
@@ -45,9 +46,9 @@ export function PageFoundationLayout({
                   secondaryAction={
                     <Link
                       to="/"
-                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-semibold text-[#0B0B0F] bg-[#FFFFFF] border border-[#E8ECF4] hover:border-[#2D62FF]/40 transition-colors"
+                      className="group inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-semibold text-[#0B0B0F] hover:text-[#2D62FF] bg-[#FFFFFF] hover:bg-[#F5F8FF] border border-[#E8ECF4] hover:border-[#2D62FF]/45 studpal-btn-hover studpal-btn-hover-soft"
                     >
-                      <ArrowLeft className="w-4 h-4 text-[#8F95A5]" />
+                      <ArrowLeft className="w-4 h-4 text-[#8F95A5] group-hover:text-[#2D62FF] transition-transform duration-150 group-hover:-translate-x-0.5" />
                       <span>Back to Home</span>
                     </Link>
                   }
@@ -58,14 +59,14 @@ export function PageFoundationLayout({
             <div className="lg:col-span-4 flex lg:justify-end">
               <div className="inline-flex items-center gap-4 p-4 rounded-2xl bg-[#FFFFFF] border border-[#E8ECF4] studpal-soft-shadow max-w-xs">
                 <div className="w-14 h-14 rounded-xl bg-[#F5F8FF] border border-[#E8ECF4] p-1.5 flex items-center justify-center shrink-0">
-                  <img
+                  <OptimizedPicture
                     src={OFFICIAL_ASSETS.myloMascot.src}
                     alt={OFFICIAL_ASSETS.myloMascot.alt}
                     width={OFFICIAL_ASSETS.myloMascot.width}
                     height={OFFICIAL_ASSETS.myloMascot.height}
+                    sizes="56px"
                     loading="lazy"
                     decoding="async"
-                    referrerPolicy="no-referrer"
                     className="w-full h-full object-contain"
                   />
                 </div>

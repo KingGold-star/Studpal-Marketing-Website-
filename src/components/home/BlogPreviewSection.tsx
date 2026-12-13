@@ -5,6 +5,8 @@ import { getArticleBySlug, getPublishedArticles } from '../../config/blogData';
 import { HOME_BLOG_SECTION } from '../../config/homeData';
 import { ButtonLink } from '../ui/Button';
 import { Container } from '../ui/Container';
+import { OptimizedPicture } from '../ui/OptimizedPicture';
+import { Reveal } from '../ui/Reveal';
 import { Section } from '../ui/Section';
 import { trackBlogNavigationClick } from '../../analytics/events';
 
@@ -24,7 +26,7 @@ export function BlogPreviewSection() {
       aria-labelledby="home-blog-heading"
     >
       <Container className="space-y-12">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+        <Reveal className="flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div className="max-w-2xl space-y-3">
             <h2
               id="home-blog-heading"
@@ -54,32 +56,32 @@ export function BlogPreviewSection() {
               {HOME_BLOG_SECTION.ctaLabel}
             </ButtonLink>
           </div>
-        </div>
+        </Reveal>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8 items-stretch">
-          {displayArticles.map((article) => (
-            <article
-              key={article.id}
-              className="rounded-3xl bg-[#FFFFFF] border border-[#E8ECF4] overflow-hidden flex flex-col justify-between studpal-soft-shadow transition-transform duration-150 hover:-translate-y-0.5"
-            >
-              <div>
-                {article.featuredImage?.src && (
-                  <Link
-                    to={`/blog/${article.slug}`}
-                    className="block aspect-[16/10] w-full overflow-hidden bg-[#F5F8FF] border-b border-[#E8ECF4]"
-                  >
-                    <img
-                      src={article.featuredImage.src}
-                      alt={article.featuredImage.alt || article.title}
-                      width={1376}
-                      height={768}
-                      loading="lazy"
-                      decoding="async"
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover"
-                    />
-                  </Link>
-                )}
+          {displayArticles.map((article, idx) => (
+            <Reveal key={article.id} delayMs={idx * 70} className="flex">
+              <article
+                className="group w-full rounded-3xl bg-[#FFFFFF] border border-[#E8ECF4] overflow-hidden flex flex-col justify-between studpal-soft-shadow studpal-card-interactive"
+              >
+                <div>
+                  {article.featuredImage?.src && (
+                    <Link
+                      to={`/blog/${article.slug}`}
+                      className="block aspect-[16/10] w-full overflow-hidden bg-[#F5F8FF] border-b border-[#E8ECF4]"
+                    >
+                      <OptimizedPicture
+                        src={article.featuredImage.src}
+                        alt={article.featuredImage.alt || article.title}
+                        width={1376}
+                        height={768}
+                        sizes="(max-width: 768px) 92vw, 380px"
+                        loading="lazy"
+                        decoding="async"
+                        className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
+                      />
+                    </Link>
+                  )}
 
                 <div className="p-6 sm:p-7 space-y-3">
                   {/* Unboxed inline metadata respecting zero-pill discipline */}
@@ -120,10 +122,14 @@ export function BlogPreviewSection() {
                   className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#2D62FF] hover:text-[#1E50E8] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF] rounded-sm"
                 >
                   <span>Read article</span>
-                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                  <ArrowRight
+                    className="w-4 h-4 transition-transform duration-150 group-hover:translate-x-0.5"
+                    aria-hidden="true"
+                  />
                 </Link>
               </div>
-            </article>
+              </article>
+            </Reveal>
           ))}
         </div>
       </Container>

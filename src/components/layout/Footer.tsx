@@ -12,6 +12,7 @@ import { useCookieConsent } from '../../utils/cookieConsent';
 import { trackNavigationClick } from '../../analytics/events';
 import { DownloadCtaGroup } from '../ui/DownloadCtaGroup';
 import { Container } from '../ui/Container';
+import { OptimizedPicture } from '../ui/OptimizedPicture';
 
 export interface FooterProps {
   onOpenGetApp?: (source: string) => void;
@@ -22,7 +23,10 @@ export function Footer(_props: FooterProps) {
   const { openPreferences } = useCookieConsent();
 
   return (
-    <footer className="bg-[#FFFFFF] border-t border-[#E8ECF4]" aria-labelledby="footer-heading">
+    <footer
+      className="bg-[#FFFFFF] border-t border-[#E8ECF4] studpal-cv-auto"
+      aria-labelledby="footer-heading"
+    >
       <h2 id="footer-heading" className="sr-only">
         Footer
       </h2>
@@ -51,16 +55,16 @@ export function Footer(_props: FooterProps) {
               </p>
             </div>
 
-            <div className="flex items-center gap-4 p-4 rounded-2xl bg-[#F5F8FF] border border-[#E8ECF4] max-w-md">
-              <div className="w-12 h-12 rounded-xl bg-white border border-[#E8ECF4] flex items-center justify-center shrink-0 overflow-hidden p-1">
-                <img
+            <div className="group flex items-center gap-4 p-4 rounded-2xl bg-[#F5F8FF] border border-[#E8ECF4] hover:border-[#2D62FF]/25 transition-colors duration-200 max-w-md">
+              <div className="w-12 h-12 rounded-xl bg-white border border-[#E8ECF4] flex items-center justify-center shrink-0 overflow-hidden p-1 transition-transform duration-200 group-hover:scale-[1.03]">
+                <OptimizedPicture
                   src={OFFICIAL_ASSETS.myloMascot.src}
                   alt={OFFICIAL_ASSETS.myloMascot.alt}
                   width={OFFICIAL_ASSETS.myloMascot.width}
                   height={OFFICIAL_ASSETS.myloMascot.height}
+                  sizes="48px"
                   loading="lazy"
                   decoding="async"
-                  referrerPolicy="no-referrer"
                   className="w-full h-full object-contain"
                 />
               </div>
@@ -92,7 +96,7 @@ export function Footer(_props: FooterProps) {
                         destinationPath: item.path,
                       })
                     }
-                    className="text-[#6B7280] hover:text-[#2D62FF] transition-colors"
+                    className="inline-block text-[#6B7280] hover:text-[#2D62FF] hover:translate-x-0.5 transition-[color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF] rounded-sm"
                   >
                     {item.label}
                   </Link>
@@ -118,7 +122,7 @@ export function Footer(_props: FooterProps) {
                         destinationPath: '/how-it-works',
                       })
                     }
-                    className="hover:text-[#0B0B0F] transition-colors"
+                    className="inline-block hover:text-[#2D62FF] hover:translate-x-0.5 transition-[color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF] rounded-sm"
                   >
                     {capability.title}
                   </Link>
@@ -144,7 +148,7 @@ export function Footer(_props: FooterProps) {
                         destinationPath: item.path,
                       })
                     }
-                    className="text-[#6B7280] hover:text-[#2D62FF] transition-colors"
+                    className="inline-block text-[#6B7280] hover:text-[#2D62FF] hover:translate-x-0.5 transition-[color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF] rounded-sm"
                   >
                     {item.label}
                   </Link>
@@ -154,7 +158,7 @@ export function Footer(_props: FooterProps) {
                 <button
                   type="button"
                   onClick={openPreferences}
-                  className="text-[#6B7280] hover:text-[#2D62FF] transition-colors cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF] rounded-sm"
+                  className="inline-block text-[#6B7280] hover:text-[#2D62FF] hover:translate-x-0.5 transition-[color,transform] duration-150 cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF] rounded-sm"
                 >
                   Cookie Settings
                 </button>

@@ -162,6 +162,8 @@ export function isPublicArticle(article: BlogArticleRecord): boolean {
   );
 }
 
+let cachedDefaultPublishedArticles: BlogArticleRecord[] | null = null;
+
 /**
  * Returns only fully published articles sorted newest-first chronologically.
  * When two articles share the same publication date, higher-priority pillars appear first.
@@ -169,6 +171,22 @@ export function isPublicArticle(article: BlogArticleRecord): boolean {
 export function getPublishedArticles(
   repository: readonly BlogArticleRecord[] = BLOG_EDITORIAL_DATABASE
 ): BlogArticleRecord[] {
+  if (repository === BLOG_EDITORIAL_DATABASE) {
+    if (!cachedDefaultPublishedArticles) {
+      cachedDefaultPublishedArticles = repository
+        .filter(isPublicArticle)
+        .sort((a, b) => {
+          const dateCmp = (b.publishedAtIso || '').localeCompare(a.publishedAtIso || '');
+          if (dateCmp !== 0) return dateCmp;
+          const rankA = a.editorialBrief.priorityRank ?? 999;
+          const rankB = b.editorialBrief.priorityRank ?? 999;
+          if (rankA !== rankB) return rankA - rankB;
+          return a.id.localeCompare(b.id);
+        });
+    }
+    return cachedDefaultPublishedArticles;
+  }
+
   return repository
     .filter(isPublicArticle)
     .sort((a, b) => {
@@ -221,6 +239,10 @@ export function getArticleBySlug(
   repository: readonly BlogArticleRecord[] = BLOG_EDITORIAL_DATABASE
 ): BlogArticleRecord | null {
   if (!slug) return null;
+  if (repository === BLOG_EDITORIAL_DATABASE) {
+    const candidate = publishedBySlug.get(slug);
+    return candidate && isPublicArticle(candidate) ? candidate : null;
+  }
   return getPublishedArticles(repository).find((article) => article.slug === slug) || null;
 }
 

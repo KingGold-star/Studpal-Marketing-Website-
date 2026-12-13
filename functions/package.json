@@ -1,0 +1,22 @@
+{
+  "name": "studpal-firebase-functions",
+  "private": true,
+  "description": "Firebase Cloud Functions v2 for StudPal RBAC claims, GA4 Data API reporting, and server-side contact processing",
+  "scripts": {
+    "build": "tsc",
+    "serve": "npm run build && firebase emulators:start --only functions",
+    "deploy": "firebase deploy --only functions"
+  },
+  "engines": {
+    "node": "20"
+  },
+  "main": "lib/index.js",
+  "dependencies": {
+    "@google-analytics/data": "^4.10.0",
+    "firebase-admin": "^12.7.0",
+    "firebase-functions": "^6.3.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.2"
+  }
+}

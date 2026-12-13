@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
@@ -40,7 +40,11 @@ interface FaqAccordionCardProps {
   onToggle: (id: string) => void;
 }
 
-function FaqAccordionCard({ item, isOpen, onToggle }: FaqAccordionCardProps) {
+const FaqAccordionCard = memo(function FaqAccordionCard({
+  item,
+  isOpen,
+  onToggle,
+}: FaqAccordionCardProps) {
   const buttonId = `faq-question-btn-${item.id}`;
   const panelId = `faq-answer-panel-${item.id}`;
 
@@ -115,7 +119,7 @@ function FaqAccordionCard({ item, isOpen, onToggle }: FaqAccordionCardProps) {
       )}
     </article>
   );
-}
+});
 
 export function FAQ(_props: FAQProps) {
   usePageSeo('faq');
@@ -174,7 +178,7 @@ export function FAQ(_props: FAQProps) {
     return { leftColumnEntries: left, rightColumnEntries: right };
   }, [filteredEntries]);
 
-  const handleToggleQuestion = (id: string) => {
+  const handleToggleQuestion = useCallback((id: string) => {
     setOpenIds((prev) => {
       const nextValue = !prev[id];
       if (nextValue) {
@@ -185,7 +189,7 @@ export function FAQ(_props: FAQProps) {
         [id]: nextValue,
       };
     });
-  };
+  }, []);
 
   const handleCategoryChange = (categoryId: FaqCategoryId) => {
     setSelectedCategory(categoryId);
@@ -287,7 +291,7 @@ export function FAQ(_props: FAQProps) {
                     type="button"
                     onClick={() => setSearchQuery('')}
                     aria-label="Clear search"
-                    className="absolute right-2.5 w-7 h-7 rounded-full inline-flex items-center justify-center text-[#8F95A5] hover:text-[#0B0B0F] hover:bg-[#E8ECF4]/60 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF]"
+                    className="absolute right-2.5 w-7 h-7 rounded-full inline-flex items-center justify-center text-[#8F95A5] hover:text-[#0B0B0F] hover:bg-[#E8ECF4]/70 studpal-btn-hover cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF]"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -313,11 +317,11 @@ export function FAQ(_props: FAQProps) {
                     aria-selected={isActive}
                     onClick={() => handleCategoryChange(category.id)}
                     className={[
-                      'min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-all duration-150 cursor-pointer',
+                      'min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 studpal-btn-hover cursor-pointer',
                       'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF] focus-visible:ring-offset-1',
                       isActive
-                        ? 'bg-[#2D62FF] text-white studpal-primary-shadow'
-                        : 'bg-[#F5F8FF] text-[#6B7280] border border-[#E8ECF4] hover:text-[#0B0B0F] hover:border-[#2D62FF]/35',
+                        ? 'bg-[#2D62FF] text-white studpal-primary-shadow studpal-btn-hover-primary'
+                        : 'bg-[#F5F8FF] text-[#6B7280] border border-[#E8ECF4] hover:text-[#2D62FF] hover:border-[#2D62FF]/45 hover:bg-[#EBF0FF]/70 studpal-btn-hover-soft',
                     ].join(' ')}
                   >
                     {category.label}

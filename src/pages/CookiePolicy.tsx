@@ -64,7 +64,7 @@ export function CookiePolicy() {
             <button
               type="button"
               onClick={openPreferences}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#2D62FF] text-white hover:bg-[#1E50E8] text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#2D62FF] text-white hover:bg-[#1E50E8] studpal-primary-shadow studpal-btn-hover studpal-btn-hover-primary text-xs font-semibold cursor-pointer whitespace-nowrap"
             >
               <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Manage Preferences</span>
@@ -73,7 +73,7 @@ export function CookiePolicy() {
               <button
                 type="button"
                 onClick={withdrawConsent}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#FFFFFF] border border-[#E8ECF4] hover:border-[#2D62FF]/45 text-xs font-semibold text-[#0B0B0F] cursor-pointer transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#FFFFFF] border border-[#E8ECF4] hover:border-[#2D62FF]/45 hover:bg-[#F5F8FF] hover:text-[#2D62FF] studpal-btn-hover studpal-btn-hover-soft text-xs font-semibold text-[#0B0B0F] cursor-pointer whitespace-nowrap"
               >
                 <span>Withdraw Optional Consent</span>
               </button>
@@ -249,14 +249,14 @@ export function CookiePolicy() {
           <button
             type="button"
             onClick={openPreferences}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#2D62FF] text-white hover:bg-[#1E50E8] text-xs font-semibold cursor-pointer transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#2D62FF] text-white hover:bg-[#1E50E8] studpal-primary-shadow studpal-btn-hover studpal-btn-hover-primary text-xs font-semibold cursor-pointer"
           >
             <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Open Cookie Settings</span>
           </button>
           <Link
             to="/privacy-policy"
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#F5F8FF] border border-[#E8ECF4] hover:border-[#2D62FF]/45 text-xs font-semibold text-[#0B0B0F] transition-colors"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#F5F8FF] hover:bg-[#EBF0FF] border border-[#E8ECF4] hover:border-[#2D62FF]/45 text-xs font-semibold text-[#0B0B0F] hover:text-[#2D62FF] studpal-btn-hover studpal-btn-hover-soft"
           >
             <span>Read Privacy Policy</span>
           </Link>

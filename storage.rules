@@ -1,0 +1,38 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isAuthenticatedVerified() {
+      return request.auth != null
+        && request.auth.token.email != null
+        && request.auth.token.email_verified == true;
+    }
+
+    function isContentAdmin() {
+      return isAuthenticatedVerified()
+        && (
+          request.auth.token.role == 'super_admin'
+          || request.auth.token.role == 'content_manager'
+          || request.auth.token.email == 'studpalappofficial@gmail.com'
+        );
+    }
+
+    function isAllowedImageUpload() {
+      return request.resource != null
+        && request.resource.size > 0
+        && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp|svg\\+xml)');
+    }
+
+    // Public read for published marketing & blog media assets; admin-only write/delete
+    match /media/{fileName} {
+      allow read: if true;
+      allow create, update: if isContentAdmin() && isAllowedImageUpload();
+      allow delete: if isContentAdmin();
+    }
+
+    // Default deny for all other paths
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

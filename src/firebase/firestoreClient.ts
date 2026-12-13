@@ -1,0 +1,109 @@
+import { initializeApp, getApps, getApp, type FirebaseOptions } from 'firebase/app';
+import {
+  getFirestore,
+  initializeFirestore,
+  connectFirestoreEmulator,
+  doc,
+  getDocFromServer,
+  type Firestore,
+  type FirestoreSettings,
+} from 'firebase/firestore';
+import appletFirebaseConfig from '../../firebase-applet-config.json';
+
+function readEnv(key: string): string {
+  const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
+  return (env?.[key] || '').trim();
+}
+
+const resolvedProjectId = readEnv('VITE_FIREBASE_PROJECT_ID') || appletFirebaseConfig.projectId;
+const resolvedDatabaseId =
+  readEnv('VITE_FIREBASE_FIRESTORE_DATABASE_ID') ||
+  readEnv('VITE_FIREBASE_DATABASE_ID') ||
+  appletFirebaseConfig.firestoreDatabaseId;
+
+const firebaseOptions: FirebaseOptions = {
+  apiKey: readEnv('VITE_FIREBASE_API_KEY') || appletFirebaseConfig.apiKey,
+  authDomain: readEnv('VITE_FIREBASE_AUTH_DOMAIN') || appletFirebaseConfig.authDomain,
+  projectId: resolvedProjectId,
+  storageBucket: readEnv('VITE_FIREBASE_STORAGE_BUCKET') || appletFirebaseConfig.storageBucket,
+  messagingSenderId:
+    readEnv('VITE_FIREBASE_MESSAGING_SENDER_ID') || appletFirebaseConfig.messagingSenderId,
+  appId: readEnv('VITE_FIREBASE_APP_ID') || appletFirebaseConfig.appId,
+  ...(readEnv('VITE_FIREBASE_MEASUREMENT_ID') || appletFirebaseConfig.measurementId
+    ? { measurementId: readEnv('VITE_FIREBASE_MEASUREMENT_ID') || appletFirebaseConfig.measurementId }
+    : {}),
+};
+
+export const firebaseProjectMeta = {
+  projectId: resolvedProjectId,
+  firestoreDatabaseId: resolvedDatabaseId,
+  storageBucket: firebaseOptions.storageBucket || '',
+  authDomain: firebaseOptions.authDomain || '',
+  bootstrapSuperAdminEmail: 'studpalappofficial@gmail.com',
+  emulatorsEnabled: readEnv('VITE_FIREBASE_USE_EMULATORS') === 'true',
+  appCheckConfigured: Boolean(readEnv('VITE_FIREBASE_APP_CHECK_SITE_KEY')),
+} as const;
+
+export const app = getApps().length > 0 ? getApp() : initializeApp(firebaseOptions);
+
+function createFirestoreClient(): Firestore {
+  const databaseId =
+    resolvedDatabaseId && resolvedDatabaseId !== '(default)' ? resolvedDatabaseId : undefined;
+
+  if (typeof window !== 'undefined') {
+    // Force XHR long-polling rather than Fetch ReadableStream WebChannel so
+    // proxied/sandboxed preview environments do not stall for 10s or emit
+    // FetchXmlHttp AbortController AbortErrors when closing completed streams.
+    const browserSettings = {
+      experimentalForceLongPolling: true,
+      experimentalLongPollingOptions: { timeoutSeconds: 20 },
+      useFetchStreams: false,
+    } as FirestoreSettings;
+
+    try {
+      return databaseId
+        ? initializeFirestore(app, browserSettings, databaseId)
+        : initializeFirestore(app, browserSettings);
+    } catch {
+      return databaseId ? getFirestore(app, databaseId) : getFirestore(app);
+    }
+  }
+
+  return databaseId ? getFirestore(app, databaseId) : getFirestore(app);
+}
+
+export const db = createFirestoreClient();
+
+if (typeof window !== 'undefined' && firebaseProjectMeta.emulatorsEnabled) {
+  try {
+    connectFirestoreEmulator(db, '127.0.0.1', 8080);
+  } catch {
+    // Already connected in hot-reloaded dev environment
+  }
+}
+
+let connectionTested = false;
+
+/**
+ * Validates initial Firestore connectivity on boot and surfaces offline
+ * configuration errors early without throwing unhandled rejections.
+ */
+export async function testConnection(): Promise<boolean> {
+  if (connectionTested) return true;
+  connectionTested = true;
+  try {
+    await getDocFromServer(doc(db, 'test', 'connection'));
+    return true;
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('the client is offline')) {
+      console.error('Please check your Firebase configuration.');
+      return false;
+    }
+    // Permission denied on /test/connection confirms live server reachability
+    return true;
+  }
+}
+
+if (typeof window !== 'undefined') {
+  void testConnection();
+}

@@ -1,6 +1,6 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Link2 } from 'lucide-react';
 import {
   CONTENT_FORMAT_LABELS,
   TOPIC_CLUSTERS,
@@ -9,6 +9,8 @@ import {
 } from '../config/blogData';
 import { OFFICIAL_ASSETS } from '../config/site';
 import { AndroidDownloadButton } from '../components/ui/AndroidDownloadButton';
+import { OptimizedPicture } from '../components/ui/OptimizedPicture';
+import { ReadingProgressBar } from '../components/ui/ReadingProgressBar';
 import { useBlogArticleSeo } from '../utils/seo';
 import {
   trackBlogArticleView,
@@ -16,6 +18,11 @@ import {
   trackBlogNavigationClick,
 } from '../analytics/events';
 import { classifyBlogDestination, useScrollDepthTracking } from '../analytics/pageTracking';
+import {
+  adaptFirestoreBlogPost,
+  type PublicBlogArticleRecord,
+} from '../firebase/blogAdapter';
+import type { FirestoreBlogPost } from '../firebase/types';
 
 export interface BlogPostProps {
   onOpenGetApp?: (source: string) => void;
@@ -23,9 +30,58 @@ export interface BlogPostProps {
 
 export function BlogPost(_props: BlogPostProps) {
   const { slug } = useParams<{ slug: string }>();
-  const article = getArticleBySlug(slug);
+  const staticArticle = getArticleBySlug(slug);
+  const [firestorePost, setFirestorePost] = useState<FirestoreBlogPost | null>(null);
+  const [loadingRemote, setLoadingRemote] = useState<boolean>(!staticArticle && Boolean(slug));
   const lastTrackedSlugRef = useRef<string | null>(null);
+  const [linkCopied, setLinkCopied] = useState(false);
+
+  useEffect(() => {
+    setLinkCopied(false);
+    setFirestorePost(null);
+    if (!slug) {
+      setLoadingRemote(false);
+      return;
+    }
+
+    let cancelled = false;
+    setLoadingRemote(!staticArticle);
+
+    void import('../firebase/publicServices')
+      .then(({ fetchPublicBlogBySlug }) => fetchPublicBlogBySlug(slug))
+      .then((remotePost) => {
+        if (cancelled) return;
+        setFirestorePost(remotePost && remotePost.status === 'Published' ? remotePost : null);
+      })
+      .catch(() => {
+        // Fallback silently to static article if available
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingRemote(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [slug, staticArticle]);
+
+  const article = useMemo<PublicBlogArticleRecord | null>(() => {
+    if (firestorePost) return adaptFirestoreBlogPost(firestorePost);
+    return staticArticle ? { ...staticArticle, source: 'static' } : null;
+  }, [firestorePost, staticArticle]);
+
   useBlogArticleSeo(article);
+
+  const handleCopyArticleLink = async () => {
+    if (typeof window === 'undefined') return;
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setLinkCopied(true);
+      window.setTimeout(() => setLinkCopied(false), 2200);
+    } catch {
+      // Clipboard API unavailable in restricted contexts
+    }
+  };
 
   useScrollDepthTracking({
     contentType: 'blog_article',
@@ -49,6 +105,19 @@ export function BlogPost(_props: BlogPostProps) {
       lastTrackedSlugRef.current = article.slug;
     }
   }, [article]);
+
+  if (!article && loadingRemote) {
+    return (
+      <main className="bg-[#FFFFFF] py-20" aria-busy="true" aria-label="Loading article">
+        <div className="mx-auto w-full max-w-[740px] px-5 sm:px-8 space-y-5">
+          <div className="h-4 w-32 rounded bg-[#F5F8FF]" />
+          <div className="h-10 w-5/6 rounded-xl bg-[#F5F8FF]" />
+          <div className="h-5 w-full rounded-lg bg-[#F5F8FF]" />
+          <div className="h-64 w-full rounded-2xl bg-[#F5F8FF]" />
+        </div>
+      </main>
+    );
+  }
 
   if (!article) {
     return (
@@ -77,11 +146,13 @@ export function BlogPost(_props: BlogPostProps) {
   const relatedArticles = getRelatedArticles(article.slug, 3);
   const showToc = Boolean(article.showTableOfContents && article.sections.length >= 3);
   const categorySlug =
+    article.customCategorySlug ||
     TOPIC_CLUSTERS.find((cluster) => cluster.id === article.categoryId)?.slug ||
     article.categoryId;
 
   return (
     <main className="bg-[#FFFFFF]">
+      <ReadingProgressBar />
       <article className="mx-auto w-full max-w-[740px] px-5 sm:px-8 pt-10 pb-16 sm:pt-14 sm:pb-20">
         {/* TOP NAVIGATION & SEMANTIC BREADCRUMBS */}
         <div className="flex flex-wrap items-center justify-between gap-4">
@@ -97,9 +168,9 @@ export function BlogPost(_props: BlogPostProps) {
                 destinationType: 'blog_index',
               })
             }
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-[#8F95A5] hover:text-[#2D62FF] transition-colors"
+            className="group inline-flex items-center gap-1.5 text-sm font-medium text-[#8F95A5] hover:text-[#2D62FF] transition-colors"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-4 h-4 transition-transform duration-150 group-hover:-translate-x-0.5" />
             <span>Back to Blog</span>
           </Link>
 
@@ -189,28 +260,49 @@ export function BlogPost(_props: BlogPostProps) {
             {article.excerpt}
           </p>
 
-          <div className="pt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#8F95A5]">
-            <span className="font-medium text-[#0B0B0F]">
-              By {article.author.name}
-            </span>
-            {article.publishedAt && article.publishedAtIso && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span>
-                  Published{' '}
-                  <time dateTime={article.publishedAtIso}>{article.publishedAt}</time>
-                </span>
-              </>
-            )}
-            {article.updatedAt && article.updatedAtIso && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span>
-                  Last updated{' '}
-                  <time dateTime={article.updatedAtIso}>{article.updatedAt}</time>
-                </span>
-              </>
-            )}
+          <div className="pt-2 flex flex-wrap items-center justify-between gap-3 text-xs text-[#8F95A5]">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="font-medium text-[#0B0B0F]">
+                By {article.author.name}
+              </span>
+              {article.publishedAt && article.publishedAtIso && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>
+                    Published{' '}
+                    <time dateTime={article.publishedAtIso}>{article.publishedAt}</time>
+                  </span>
+                </>
+              )}
+              {article.updatedAt && article.updatedAtIso && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>
+                    Last updated{' '}
+                    <time dateTime={article.updatedAtIso}>{article.updatedAt}</time>
+                  </span>
+                </>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={handleCopyArticleLink}
+              aria-live="polite"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E8ECF4] bg-[#FFFFFF] text-xs font-medium text-[#525866] hover:text-[#2D62FF] hover:border-[#2D62FF]/35 hover:bg-[#F5F8FF] studpal-btn-interactive cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF]"
+            >
+              {linkCopied ? (
+                <>
+                  <Check className="w-3.5 h-3.5 text-[#2D62FF]" aria-hidden="true" />
+                  <span className="text-[#2D62FF]">Link copied</span>
+                </>
+              ) : (
+                <>
+                  <Link2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Copy link</span>
+                </>
+              )}
+            </button>
           </div>
         </header>
 
@@ -218,14 +310,15 @@ export function BlogPost(_props: BlogPostProps) {
         {article.featuredImage && (
           <figure className="mt-8">
             <div className="overflow-hidden rounded-2xl border border-[#E8ECF4] bg-[#F5F8FF] aspect-[16/9]">
-              <img
+              <OptimizedPicture
                 src={article.featuredImage.src}
                 alt={article.featuredImage.alt}
                 width={1376}
                 height={article.featuredImage.height || 768}
+                sizes="(max-width: 768px) 94vw, 740px"
                 loading="eager"
+                fetchPriority="high"
                 decoding="async"
-                referrerPolicy="no-referrer"
                 className="w-full h-full object-cover"
               />
             </div>
@@ -554,14 +647,14 @@ export function BlogPost(_props: BlogPostProps) {
               className="rounded-2xl bg-[#F5F8FF] border border-[#E8ECF4] p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center gap-6"
             >
               {article.productIntegration.showMylo && (
-                <img
+                <OptimizedPicture
                   src={OFFICIAL_ASSETS.myloMascot.src}
                   alt={OFFICIAL_ASSETS.myloMascot.alt}
                   width={80}
                   height={80}
+                  sizes="(max-width: 640px) 64px, 80px"
                   loading="lazy"
                   decoding="async"
-                  referrerPolicy="no-referrer"
                   className="w-16 h-16 sm:w-20 sm:h-20 object-contain shrink-0"
                 />
               )}
@@ -733,9 +826,9 @@ export function BlogPost(_props: BlogPostProps) {
                         destinationType: 'related_article',
                       })
                     }
-                    className="group py-4 sm:py-5 flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 sm:gap-6"
+                    className="group -mx-3 px-3 py-4 sm:py-5 rounded-xl flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 sm:gap-6 hover:bg-[#F5F8FF]/60 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF]"
                   >
-                    <span className="text-base font-medium text-[#0B0B0F] group-hover:text-[#2D62FF] transition-colors">
+                    <span className="text-base font-medium text-[#0B0B0F] group-hover:text-[#2D62FF] group-hover:translate-x-0.5 transition-[color,transform] duration-150">
                       {related.title}
                     </span>
                     <time
@@ -762,9 +855,9 @@ export function BlogPost(_props: BlogPostProps) {
                     destinationType: 'blog_index',
                   })
                 }
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-[#8F95A5] hover:text-[#2D62FF] transition-colors"
+                className="group inline-flex items-center gap-1.5 text-sm font-medium text-[#8F95A5] hover:text-[#2D62FF] transition-colors"
               >
-                <ArrowLeft className="w-4 h-4" />
+                <ArrowLeft className="w-4 h-4 transition-transform duration-150 group-hover:-translate-x-0.5" />
                 <span>Back to all blog articles</span>
               </Link>
             </div>

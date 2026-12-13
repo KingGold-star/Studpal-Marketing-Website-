@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { HOME_VALUE_PROPOSITION } from '../../config/homeData';
 import { Container } from '../ui/Container';
+import { Reveal } from '../ui/Reveal';
 import { Section } from '../ui/Section';
 
 const CAPABILITY_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -31,7 +32,7 @@ export function ValuePropositionSection() {
       <Container>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-start">
           {/* Sticky Editorial Left Column */}
-          <div className="lg:col-span-4 lg:sticky lg:top-24 space-y-4">
+          <Reveal className="lg:col-span-4 lg:sticky lg:top-24 space-y-4">
             <h2
               id="home-value-prop-heading"
               className="font-display text-3xl sm:text-4xl font-bold text-[#0B0B0F] leading-[1.1]"
@@ -41,25 +42,26 @@ export function ValuePropositionSection() {
             <p className="studpal-lead text-base max-w-[38ch]">
               {HOME_VALUE_PROPOSITION.supportingText}
             </p>
-          </div>
+          </Reveal>
 
           {/* Right Two-Column Hairline Capability Ledger */}
           <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-10">
-            {HOME_VALUE_PROPOSITION.items.map((item) => {
+            {HOME_VALUE_PROPOSITION.items.map((item, idx) => {
               const Icon = CAPABILITY_ICONS[item.id] || Calendar;
               return (
-                <div
+                <Reveal
                   key={item.id}
-                  className="pt-6 border-t border-[#E8ECF4] space-y-3"
+                  delayMs={Math.min(idx * 45, 225)}
+                  className="group pt-6 border-t border-[#E8ECF4] hover:border-[#2D62FF]/35 transition-colors duration-200 space-y-3"
                 >
                   <div className="flex items-center justify-between">
                     <span
-                      className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFFFFF] border border-[#E8ECF4] text-[#2D62FF]"
+                      className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFFFFF] border border-[#E8ECF4] text-[#2D62FF] transition-colors duration-200 group-hover:border-[#2D62FF]/35 group-hover:bg-[#EBF0FF]/60"
                       aria-hidden="true"
                     >
                       <Icon className="w-5 h-5 stroke-[1.75]" />
                     </span>
-                    <span className="studpal-index">
+                    <span className="studpal-index transition-colors duration-200 group-hover:text-[#2D62FF]">
                       {item.number}
                     </span>
                   </div>
@@ -71,7 +73,7 @@ export function ValuePropositionSection() {
                   <p className="text-sm sm:text-[15px] text-[#525866] leading-[1.62]">
                     {item.description}
                   </p>
-                </div>
+                </Reveal>
               );
             })}
           </div>

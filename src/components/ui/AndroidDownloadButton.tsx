@@ -109,12 +109,12 @@ export function AndroidDownloadButton({
 
   const baseToneClasses =
     tone === 'on-blue'
-      ? 'bg-[#000000] hover:bg-[#18181B] active:bg-[#27272A] text-[#FFFFFF] border border-white/20 focus-visible:ring-white focus-visible:ring-offset-[#2D62FF]'
-      : 'bg-[#000000] hover:bg-[#18181B] active:bg-[#27272A] text-[#FFFFFF] border border-[#0B0B0F] focus-visible:ring-[#2D62FF] focus-visible:ring-offset-2';
+      ? 'bg-[#000000] hover:bg-[#18181B] active:bg-[#27272A] text-[#FFFFFF] border border-white/20 hover:border-white/40 focus-visible:ring-white focus-visible:ring-offset-[#2D62FF]'
+      : 'bg-[#000000] hover:bg-[#18181B] active:bg-[#27272A] text-[#FFFFFF] border border-[#0B0B0F] hover:border-[#2D62FF]/45 focus-visible:ring-[#2D62FF] focus-visible:ring-offset-2';
 
   const sharedClasses = [
     'inline-flex items-center justify-center whitespace-nowrap shrink-0',
-    'shadow-sm transition-all duration-150 ease-out cursor-pointer',
+    'shadow-sm studpal-btn-hover studpal-btn-hover-dark cursor-pointer',
     'focus-visible:outline-none focus-visible:ring-2',
     'disabled:opacity-50 disabled:pointer-events-none',
     baseToneClasses,

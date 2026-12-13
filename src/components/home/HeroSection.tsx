@@ -2,6 +2,7 @@ import React from 'react';
 import { HERO_CONTENT, OFFICIAL_ASSETS, PageRouteId } from '../../config/site';
 import { Container } from '../ui/Container';
 import { DownloadCtaGroup } from '../ui/DownloadCtaGroup';
+import { OptimizedPicture } from '../ui/OptimizedPicture';
 import { trackHeroCtaClick } from '../../analytics/events';
 
 export interface HeroSectionProps {
@@ -28,7 +29,7 @@ export function HeroSection(_props: HeroSectionProps) {
       <Container className="relative z-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-6 items-center">
           {/* LEFT COLUMN: Editorial Headline, Value Proposition & CTAs */}
-          <div className="lg:col-span-5 xl:col-span-5 space-y-5 animate-studpal-fade-up">
+          <div className="lg:col-span-5 xl:col-span-5 space-y-5 studpal-hero-settle">
             <h1
               id="hero-main-headline"
               className="font-display text-[36px] sm:text-[44px] lg:text-[42px] xl:text-[48px] tracking-[-0.03em] text-[#0B0B0F] leading-[1.12]"
@@ -61,18 +62,18 @@ export function HeroSection(_props: HeroSectionProps) {
           </div>
 
           {/* RIGHT COLUMN: Dual StudPal Mobile Interface Showcase */}
-          <div className="lg:col-span-7 xl:col-span-7 flex justify-center lg:justify-end">
-            <div className="relative w-full max-w-[460px] sm:max-w-[520px] lg:max-w-[580px]">
-              <img
+          <div className="lg:col-span-7 xl:col-span-7 flex justify-center lg:justify-end studpal-hero-settle">
+            <div className="relative w-full max-w-[500px] sm:max-w-[580px] lg:max-w-[650px] xl:max-w-[690px] transition-transform duration-300 ease-out hover:-translate-y-1">
+              <OptimizedPicture
                 src={OFFICIAL_ASSETS.heroShowcase.src}
                 alt={OFFICIAL_ASSETS.heroShowcase.alt}
                 width={OFFICIAL_ASSETS.heroShowcase.width}
                 height={OFFICIAL_ASSETS.heroShowcase.height}
+                sizes="(max-width: 640px) 96vw, (max-width: 1024px) 580px, 690px"
                 loading="eager"
                 fetchPriority="high"
                 decoding="async"
-                referrerPolicy="no-referrer"
-                className="w-full h-auto block select-none drop-shadow-[0_24px_48px_rgba(11,11,15,0.12)]"
+                className="w-full h-auto block select-none contrast-[1.03] saturate-[1.03] [image-rendering:-webkit-optimize-contrast] drop-shadow-[0_24px_48px_rgba(11,11,15,0.12)]"
               />
             </div>
           </div>

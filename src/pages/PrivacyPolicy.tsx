@@ -347,7 +347,7 @@ export function PrivacyPolicy() {
           <button
             type="button"
             onClick={openPreferences}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#F5F8FF] border border-[#E8ECF4] hover:border-[#2D62FF]/45 text-xs font-semibold text-[#2D62FF] cursor-pointer transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#F5F8FF] hover:bg-[#EBF0FF] border border-[#E8ECF4] hover:border-[#2D62FF]/45 text-xs font-semibold text-[#2D62FF] cursor-pointer studpal-btn-hover studpal-btn-hover-soft"
           >
             <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Open Cookie Settings</span>
