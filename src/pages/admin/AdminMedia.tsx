@@ -93,14 +93,15 @@ export function AdminMedia() {
             Firebase Storage Unavailable — Uploads Disabled
           </h2>
           <p className="text-xs text-[#525866] leading-relaxed">
-            The configured Firebase Storage bucket (
+            This project runs on the Firebase Spark plan and Firebase Storage (
             <span className="font-mono text-[#0B0B0F]">{firebaseProjectMeta.storageBucket}</span>)
-            has not been provisioned yet. File uploads and asset deletion are disabled until
-            Firebase Storage is enabled in the Firebase Console and{' '}
-            <span className="font-mono text-[#0B0B0F]">storage.rules</span> is deployed.
+            is explicitly deferred without requiring a billing upgrade. Direct file uploads are
+            disabled.
           </p>
           <p className="text-xs text-[#8F95A5]">
-            Existing marketing site imagery continues to serve from static web assets.
+            Existing marketing imagery continues to serve from static web assets, and hosted HTTPS
+            or <span className="font-mono">/assets/...</span> image URLs remain fully supported in
+            Blog, SEO, and Website Settings.
           </p>
         </div>
       </section>

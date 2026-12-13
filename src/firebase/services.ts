@@ -339,9 +339,9 @@ export async function fetchDashboardSummary(role: AdminRole): Promise<DashboardS
 
 // mapBlogDoc is imported from ./publicServices
 
-export async function listAdminBlogs(pageSize = 50): Promise<FirestoreBlogPost[]> {
+export async function listAdminBlogs(pageSize = 200): Promise<FirestoreBlogPost[]> {
   try {
-    const q = query(collection(db, 'blogs'), limit(Math.min(pageSize, 100)));
+    const q = query(collection(db, 'blogs'), limit(Math.min(pageSize, 200)));
     const snap = await getDocs(q);
     return snap.docs
       .map((d) => mapBlogDoc(d.id, d.data()))
@@ -350,6 +350,32 @@ export async function listAdminBlogs(pageSize = 50): Promise<FirestoreBlogPost[]
         const bTime = Date.parse(b.updatedAt || b.createdAt || '') || 0;
         return bTime - aTime;
       });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, 'blogs');
+  }
+}
+
+export async function getAdminBlogById(blogId: string): Promise<FirestoreBlogPost | null> {
+  const cleanId = blogId.trim();
+  if (!cleanId) return null;
+  try {
+    const snap = await getDoc(doc(db, 'blogs', cleanId));
+    if (!snap.exists()) return null;
+    return mapBlogDoc(snap.id, snap.data());
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, `blogs/${cleanId}`);
+  }
+}
+
+export async function getAdminBlogBySlug(slug: string): Promise<FirestoreBlogPost | null> {
+  const cleanSlug = slug.trim().toLowerCase();
+  if (!cleanSlug) return null;
+  try {
+    const q = query(collection(db, 'blogs'), where('slug', '==', cleanSlug), limit(1));
+    const snap = await getDocs(q);
+    if (snap.empty) return null;
+    const d = snap.docs[0];
+    return mapBlogDoc(d.id, d.data());
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, 'blogs');
   }
@@ -596,6 +622,43 @@ export async function createCategory(
     return mapCategoryDoc(categoryId, snap.data() || { name, slug, description });
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, `categories/${categoryId}`);
+  }
+}
+
+export async function updateCategory(
+  categoryId: string,
+  input: { name: string; slug?: string; description?: string },
+  actor: AdminActor
+): Promise<FirestoreBlogCategory> {
+  const name = input.name.trim();
+  const slug = slugifyTitle(input.slug || name);
+  const description = (input.description || '').trim().slice(0, 500);
+  if (name.length < 2 || name.length > 100) {
+    throw new Error('Category name must be between 2 and 100 characters.');
+  }
+  if (slug.length < 2) {
+    throw new Error('Category slug must be at least 2 characters.');
+  }
+
+  try {
+    await updateDoc(doc(db, 'categories', categoryId), {
+      name,
+      slug,
+      description,
+      updatedAt: serverTimestamp(),
+    });
+    invalidatePublicCache('public:categories');
+    await recordActivityLog(
+      actor,
+      'category_update',
+      'category',
+      categoryId,
+      `Updated category "${name}" (${slug})`
+    );
+    const snap = await getDoc(doc(db, 'categories', categoryId));
+    return mapCategoryDoc(categoryId, snap.data() || { name, slug, description });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `categories/${categoryId}`);
   }
 }
 

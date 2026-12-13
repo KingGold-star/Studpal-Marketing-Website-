@@ -74,14 +74,9 @@ function createFirestoreClient(): Firestore {
     resolvedDatabaseId && resolvedDatabaseId !== '(default)' ? resolvedDatabaseId : undefined;
 
   if (typeof window !== 'undefined') {
-    // Force XHR long-polling rather than Fetch ReadableStream WebChannel so
-    // proxied/sandboxed preview environments do not stall for 10s or emit
-    // FetchXmlHttp AbortController AbortErrors when closing completed streams.
-    const browserSettings = {
-      experimentalForceLongPolling: true,
-      experimentalLongPollingOptions: { timeoutSeconds: 20 },
-      useFetchStreams: false,
-    } as FirestoreSettings;
+    const browserSettings: FirestoreSettings = {
+      experimentalAutoDetectLongPolling: true,
+    };
 
     try {
       return databaseId
@@ -113,18 +108,46 @@ let connectionTested = false;
  */
 export async function testConnection(): Promise<boolean> {
   if (connectionTested) return true;
-  connectionTested = true;
-  try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
-    return true;
-  } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration.');
-      return false;
-    }
-    // Permission denied on /test/connection confirms live server reachability
-    return true;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return false;
   }
+  connectionTested = true;
+
+  const probe = async (): Promise<'ok' | 'offline'> => {
+    try {
+      await getDocFromServer(doc(db, 'test', 'connection'));
+      return 'ok';
+    } catch (error) {
+      const code =
+        typeof error === 'object' && error !== null && 'code' in error
+          ? String((error as { code?: unknown }).code)
+          : '';
+      const message = error instanceof Error ? error.message.toLowerCase() : '';
+      if (code === 'unavailable' || message.includes('the client is offline')) {
+        return 'offline';
+      }
+      // Permission denied on /test/connection confirms live server reachability
+      return 'ok';
+    }
+  };
+
+  const firstAttempt = await probe();
+  if (firstAttempt === 'ok') return true;
+
+  // Allow one brief retry for transient network or WebChannel negotiation hiccups
+  await new Promise((resolve) => setTimeout(resolve, 1500));
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return false;
+  }
+
+  const secondAttempt = await probe();
+  if (secondAttempt === 'offline') {
+    console.warn(
+      'Unable to reach Cloud Firestore right now. Verify your network connection and Firebase configuration.'
+    );
+    return false;
+  }
+  return true;
 }
 
 if (typeof window !== 'undefined') {

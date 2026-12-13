@@ -23,8 +23,13 @@ import {
 } from './types';
 import {
   adaptFirestoreBlogPost,
+  adaptStaticArticleToAdminBlog,
+  buildStaticAdminBlogId,
+  mergeAdminBlogPosts,
   mergePublishedArticles,
   parseContentIntoSections,
+  parseStaticAdminBlogSlug,
+  serializeStaticArticleToContent,
 } from './blogAdapter';
 import { getPublishedArticles } from '../config/blogData';
 
@@ -274,3 +279,71 @@ test('storage.rules enforces 5MB image allowlist and default-deny fallback', () 
   assert.match(storageRules, /image\/\(jpeg\|png\|webp\|svg\\\\\+xml\)/);
   assert.match(storageRules, /match \/\{allPaths=\*\*\}\s*\{\s*allow read, write: if false;/);
 });
+
+test('mergeAdminBlogPosts unifies all /blog articles with Firestore posts without duplicates and preserves newest-first order', () => {
+  const staticArticles = getPublishedArticles();
+  assert.ok(staticArticles.length > 0);
+
+  const firstStatic = staticArticles[0];
+  assert.equal(parseStaticAdminBlogSlug(buildStaticAdminBlogId(firstStatic.slug)), firstStatic.slug);
+  assert.equal(parseStaticAdminBlogSlug('post_abc123'), null);
+
+  // Every serialized static article must be valid for Firestore saving via AdminBlogEditor
+  const adaptedStatic = adaptStaticArticleToAdminBlog(firstStatic);
+  assert.ok(serializeStaticArticleToContent(firstStatic).length >= 20);
+  assert.equal(
+    validateBlogPostInput({
+      title: adaptedStatic.title,
+      slug: adaptedStatic.slug,
+      excerpt: adaptedStatic.excerpt,
+      content: adaptedStatic.content,
+      author: adaptedStatic.author,
+      category: adaptedStatic.category,
+      categorySlug: adaptedStatic.categorySlug,
+      status: adaptedStatic.status,
+      featuredImage: adaptedStatic.featuredImage,
+      featuredImageAlt: adaptedStatic.featuredImageAlt,
+      canonicalUrl: adaptedStatic.canonicalUrl,
+      ogImage: adaptedStatic.ogImage,
+      seoTitle: adaptedStatic.seoTitle,
+      seoDescription: adaptedStatic.seoDescription,
+      ogTitle: adaptedStatic.ogTitle,
+      ogDescription: adaptedStatic.ogDescription,
+      tags: adaptedStatic.tags,
+    }).valid,
+    true
+  );
+
+  const overridePost: FirestoreBlogPost = {
+    ...adaptedStatic,
+    id: 'post_override_1',
+    title: 'Updated Feynman Guide',
+    updatedAt: '2026-12-13T10:00:00.000Z',
+    publishedAt: '2026-12-13T10:00:00.000Z',
+  };
+
+  const brandNewPost: FirestoreBlogPost = {
+    ...adaptedStatic,
+    id: 'post_new_1',
+    title: 'Brand New Admin Article',
+    slug: 'brand-new-admin-article',
+    updatedAt: '2026-12-13T12:00:00.000Z',
+    publishedAt: '2026-12-13T12:00:00.000Z',
+  };
+
+  const mergedAdmin = mergeAdminBlogPosts([overridePost, brandNewPost], staticArticles);
+  // Total count should be staticArticles.length + 1 (brandNewPost added, overridePost deduplicated)
+  assert.equal(mergedAdmin.length, staticArticles.length + 1);
+  assert.equal(mergedAdmin[0].slug, 'brand-new-admin-article');
+  assert.equal(mergedAdmin[1].slug, firstStatic.slug);
+  assert.equal(mergedAdmin[1].title, 'Updated Feynman Guide');
+  assert.equal(mergedAdmin[1].source, 'firestore');
+
+  // Public /blog merge should place the newest published post at index 0
+  const mergedPublic = mergePublishedArticles([overridePost, brandNewPost], staticArticles);
+  assert.equal(mergedPublic.length, staticArticles.length + 1);
+  assert.equal(mergedPublic[0].slug, 'brand-new-admin-article');
+  assert.equal(mergedPublic[1].slug, firstStatic.slug);
+  assert.equal(mergedPublic[1].title, 'Updated Feynman Guide');
+});
+

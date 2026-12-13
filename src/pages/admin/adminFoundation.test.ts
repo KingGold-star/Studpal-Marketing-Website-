@@ -6,87 +6,138 @@ import {
   ADMIN_NAV_ITEMS,
   getAdminNavAccess,
   resolveAdminRouteMeta,
+  resolveLegacyAdminRedirect,
 } from '../../components/admin/adminNavigation';
 import {
   evaluateAdminAccess,
+  extractVerificationCode,
   parseAdminDocStrict,
   sanitizeAdminRedirect,
 } from '../../components/admin/adminAuthPolicy';
 
-test('Phase 1 sidebar defines the exact 9 admin modules in required order', () => {
+test('Admin sidebar defines all 11 official /adminoffice modules in required order', () => {
   const labels = ADMIN_NAV_ITEMS.map((item) => item.label);
   const paths = ADMIN_NAV_ITEMS.map((item) => item.to);
 
   assert.deepEqual(labels, [
-    'Overview',
-    'Blog Management',
-    'SEO Management',
+    'Dashboard',
+    'Blog',
+    'Categories',
+    'SEO',
     'Structured Data',
-    'Contact Enquiries',
-    'Media Library',
+    'Enquiries',
     'Analytics',
+    'Media Library',
     'Website Settings',
+    'Administrators',
     'Activity Logs',
   ]);
 
   assert.deepEqual(paths, [
-    '/adminoffice',
-    '/adminoffice/blogs',
+    '/adminoffice/dashboard',
+    '/adminoffice/blog',
+    '/adminoffice/categories',
     '/adminoffice/seo',
     '/adminoffice/structured-data',
     '/adminoffice/enquiries',
-    '/adminoffice/media',
     '/adminoffice/analytics',
+    '/adminoffice/media',
     '/adminoffice/settings',
-    '/adminoffice/activity-logs',
+    '/adminoffice/users',
+    '/adminoffice/activity',
   ]);
 
   const mediaItem = ADMIN_NAV_ITEMS.find((item) => item.id === 'media');
   assert.equal(mediaItem?.statusNote, 'Storage unavailable');
 });
 
-test('resolveAdminRouteMeta resolves title and breadcrumbs for every admin route', () => {
+test('resolveAdminRouteMeta resolves title and breadcrumbs for every /adminoffice route including nested blog routes', () => {
   assert.deepEqual(resolveAdminRouteMeta('/adminoffice'), {
-    title: 'Overview',
-    breadcrumbs: [{ label: 'Admin' }, { label: 'Overview' }],
+    title: 'Dashboard',
+    breadcrumbs: [{ label: 'Admin Office' }, { label: 'Dashboard' }],
   });
 
-  assert.deepEqual(resolveAdminRouteMeta('/adminoffice/'), {
-    title: 'Overview',
-    breadcrumbs: [{ label: 'Admin' }, { label: 'Overview' }],
+  assert.deepEqual(resolveAdminRouteMeta('/adminoffice/dashboard'), {
+    title: 'Dashboard',
+    breadcrumbs: [{ label: 'Admin Office' }, { label: 'Dashboard' }],
+  });
+
+  assert.deepEqual(resolveAdminRouteMeta('/adminoffice/blog'), {
+    title: 'Blog Management',
+    breadcrumbs: [
+      { label: 'Admin Office', to: '/adminoffice/dashboard' },
+      { label: 'Blog Management' },
+    ],
+  });
+
+  assert.deepEqual(resolveAdminRouteMeta('/adminoffice/blog/new'), {
+    title: 'Create Article',
+    breadcrumbs: [
+      { label: 'Admin Office', to: '/adminoffice/dashboard' },
+      { label: 'Blog Management', to: '/adminoffice/blog' },
+      { label: 'Create Article' },
+    ],
+  });
+
+  assert.deepEqual(resolveAdminRouteMeta('/adminoffice/blog/edit/post_abc123'), {
+    title: 'Edit Article',
+    breadcrumbs: [
+      { label: 'Admin Office', to: '/adminoffice/dashboard' },
+      { label: 'Blog Management', to: '/adminoffice/blog' },
+      { label: 'Edit Article' },
+    ],
+  });
+
+  assert.deepEqual(resolveAdminRouteMeta('/adminoffice/categories'), {
+    title: 'Blog Categories',
+    breadcrumbs: [
+      { label: 'Admin Office', to: '/adminoffice/dashboard' },
+      { label: 'Blog Categories' },
+    ],
+  });
+
+  assert.deepEqual(resolveAdminRouteMeta('/adminoffice/users'), {
+    title: 'Administrators',
+    breadcrumbs: [
+      { label: 'Admin Office', to: '/adminoffice/dashboard' },
+      { label: 'Administrators' },
+    ],
+  });
+
+  assert.deepEqual(resolveAdminRouteMeta('/adminoffice/activity'), {
+    title: 'Activity Logs',
+    breadcrumbs: [
+      { label: 'Admin Office', to: '/adminoffice/dashboard' },
+      { label: 'Activity Logs' },
+    ],
   });
 
   assert.deepEqual(resolveAdminRouteMeta('/adminoffice/profile'), {
     title: 'Administrator Profile',
     breadcrumbs: [
-      { label: 'Admin', to: '/adminoffice' },
+      { label: 'Admin Office', to: '/adminoffice/dashboard' },
       { label: 'Administrator Profile' },
     ],
   });
+});
 
-  assert.deepEqual(resolveAdminRouteMeta('/adminoffice/blogs'), {
-    title: 'Blog Management',
-    breadcrumbs: [
-      { label: 'Admin', to: '/adminoffice' },
-      { label: 'Blog Management' },
-    ],
-  });
-
-  assert.deepEqual(resolveAdminRouteMeta('/adminoffice/enquiries'), {
-    title: 'Contact Enquiries',
-    breadcrumbs: [
-      { label: 'Admin', to: '/adminoffice' },
-      { label: 'Contact Enquiries' },
-    ],
-  });
-
-  assert.deepEqual(resolveAdminRouteMeta('/adminoffice/media'), {
-    title: 'Media Library',
-    breadcrumbs: [
-      { label: 'Admin', to: '/adminoffice' },
-      { label: 'Media Library' },
-    ],
-  });
+test('resolveLegacyAdminRedirect maps legacy /admin paths cleanly to /adminoffice equivalents', () => {
+  assert.equal(resolveLegacyAdminRedirect('/admin'), '/adminoffice/dashboard');
+  assert.equal(resolveLegacyAdminRedirect('/admin/'), '/adminoffice/dashboard');
+  assert.equal(resolveLegacyAdminRedirect('/admin/login'), '/adminoffice/login');
+  assert.equal(resolveLegacyAdminRedirect('/admin/dashboard'), '/adminoffice/dashboard');
+  assert.equal(resolveLegacyAdminRedirect('/admin/blogs'), '/adminoffice/blog');
+  assert.equal(resolveLegacyAdminRedirect('/admin/blog'), '/adminoffice/blog');
+  assert.equal(resolveLegacyAdminRedirect('/admin/blog/new'), '/adminoffice/blog/new');
+  assert.equal(
+    resolveLegacyAdminRedirect('/admin/blog/edit/post_42'),
+    '/adminoffice/blog/edit/post_42'
+  );
+  assert.equal(resolveLegacyAdminRedirect('/admin/categories'), '/adminoffice/categories');
+  assert.equal(resolveLegacyAdminRedirect('/admin/activity-logs'), '/adminoffice/activity');
+  assert.equal(resolveLegacyAdminRedirect('/admin/activity'), '/adminoffice/activity');
+  assert.equal(resolveLegacyAdminRedirect('/admin/users'), '/adminoffice/users');
+  assert.equal(resolveLegacyAdminRedirect('/admin/unknown-subpath'), '/adminoffice/dashboard');
 });
 
 test('getAdminNavAccess enforces RBAC visibility for super_admin, content_manager, support_manager, and unauthenticated users', () => {
@@ -96,37 +147,54 @@ test('getAdminNavAccess enforces RBAC visibility for super_admin, content_manage
   const contentNav = Object.fromEntries(
     getAdminNavAccess('content_manager').map((item) => [item.id, item.permitted])
   );
-  assert.equal(contentNav.overview, true);
-  assert.equal(contentNav.blogs, true);
+  assert.equal(contentNav.dashboard, true);
+  assert.equal(contentNav.blog, true);
+  assert.equal(contentNav.categories, true);
   assert.equal(contentNav.seo, true);
   assert.equal(contentNav['structured-data'], true);
   assert.equal(contentNav.media, true);
+  assert.equal(contentNav.analytics, true);
+  assert.equal(contentNav.activity, true);
   assert.equal(contentNav.enquiries, false);
   assert.equal(contentNav.settings, false);
+  assert.equal(contentNav.users, false);
 
   const supportNav = Object.fromEntries(
     getAdminNavAccess('support_manager').map((item) => [item.id, item.permitted])
   );
-  assert.equal(supportNav.overview, true);
+  assert.equal(supportNav.dashboard, true);
   assert.equal(supportNav.enquiries, true);
   assert.equal(supportNav.analytics, true);
-  assert.equal(supportNav['activity-logs'], true);
-  assert.equal(supportNav.blogs, false);
+  assert.equal(supportNav.activity, true);
+  assert.equal(supportNav.blog, false);
+  assert.equal(supportNav.categories, false);
   assert.equal(supportNav.seo, false);
   assert.equal(supportNav.media, false);
   assert.equal(supportNav.settings, false);
+  assert.equal(supportNav.users, false);
 
   const anonNav = getAdminNavAccess(null);
   assert.equal(anonNav.every((item) => item.permitted === false), true);
 });
 
-test('Phase 1 security and honesty invariants hold across Media, Profile, Login, and public isolation', () => {
+test('Security, Spark-plan Storage deferral, /adminoffice exclusivity, and public bundle isolation invariants hold', () => {
   const root = process.cwd();
 
   const mediaSource = fs.readFileSync(path.join(root, 'src/pages/admin/AdminMedia.tsx'), 'utf8');
   assert.equal(mediaSource.includes('type="file"'), false);
   assert.equal(mediaSource.includes('uploadMediaAsset'), false);
   assert.match(mediaSource, /Firebase Storage Unavailable/i);
+
+  const blogEditorSource = fs.readFileSync(
+    path.join(root, 'src/pages/admin/AdminBlogEditor.tsx'),
+    'utf8'
+  );
+  assert.equal(blogEditorSource.includes('type="file"'), false);
+  assert.equal(blogEditorSource.includes('uploadMediaAsset'), false);
+
+  const blogsSource = fs.readFileSync(path.join(root, 'src/pages/admin/AdminBlogs.tsx'), 'utf8');
+  assert.equal(blogsSource.includes('type="file"'), false);
+  assert.equal(blogsSource.includes('uploadMediaAsset'), false);
 
   const profileSource = fs.readFileSync(path.join(root, 'src/pages/admin/AdminProfile.tsx'), 'utf8');
   assert.equal(profileSource.includes('upsertAdminUser'), false);
@@ -145,8 +213,9 @@ test('Phase 1 security and honesty invariants hold across Media, Profile, Login,
   assert.equal(publicServicesSource.includes('firebase/storage'), false);
 
   const appRoutesSource = fs.readFileSync(path.join(root, 'src/routes/AppRoutes.tsx'), 'utf8');
-  assert.match(appRoutesSource, /path="\/adminoffice\/\*"/);
-  assert.equal(appRoutesSource.includes('path="/admin/*"'), false);
+  assert.match(appRoutesSource, /path="\/adminoffice\/\*"\s+element=\{<AdminRoutes \/>\}/);
+  assert.equal(appRoutesSource.includes('path="/admin/*" element={<AdminRoutes />}'), false);
+  assert.match(appRoutesSource, /path="\/admin\/\*"\s+element=\{<LegacyAdminRedirect \/>\}/);
 
   const firestoreClientSource = fs.readFileSync(
     path.join(root, 'src/firebase/firestoreClient.ts'),
@@ -256,7 +325,6 @@ test('evaluateAdminAccess blocks unauthenticated, unverified, non-admin, suspend
     'unauthenticated'
   );
 
-  // Ordinary authenticated user without an /admins/{uid} record
   assert.equal(
     evaluateAdminAccess({
       authReady: true,
@@ -267,7 +335,6 @@ test('evaluateAdminAccess blocks unauthenticated, unverified, non-admin, suspend
     'unauthorized'
   );
 
-  // Unverified email
   assert.equal(
     evaluateAdminAccess({
       authReady: true,
@@ -278,7 +345,6 @@ test('evaluateAdminAccess blocks unauthenticated, unverified, non-admin, suspend
     'unauthorized'
   );
 
-  // Suspended admin
   assert.equal(
     evaluateAdminAccess({
       authReady: true,
@@ -289,7 +355,6 @@ test('evaluateAdminAccess blocks unauthenticated, unverified, non-admin, suspend
     'unauthorized'
   );
 
-  // UID mismatch between Firebase Auth user and Firestore admin profile
   assert.equal(
     evaluateAdminAccess({
       authReady: true,
@@ -300,7 +365,6 @@ test('evaluateAdminAccess blocks unauthenticated, unverified, non-admin, suspend
     'unauthorized'
   );
 
-  // Active admin lacking module role
   assert.equal(
     evaluateAdminAccess({
       authReady: true,
@@ -312,7 +376,6 @@ test('evaluateAdminAccess blocks unauthenticated, unverified, non-admin, suspend
     'forbidden_role'
   );
 
-  // Authorized active admin with permitted role
   assert.equal(
     evaluateAdminAccess({
       authReady: true,
@@ -325,15 +388,20 @@ test('evaluateAdminAccess blocks unauthenticated, unverified, non-admin, suspend
   );
 });
 
-test('sanitizeAdminRedirect confines post-login redirects strictly to /adminoffice routes', () => {
-  assert.equal(sanitizeAdminRedirect('/adminoffice'), '/adminoffice');
+test('sanitizeAdminRedirect confines post-login redirects strictly to /adminoffice routes and defaults to /adminoffice/dashboard', () => {
+  assert.equal(sanitizeAdminRedirect('/adminoffice'), '/adminoffice/dashboard');
+  assert.equal(sanitizeAdminRedirect('/adminoffice/'), '/adminoffice/dashboard');
+  assert.equal(sanitizeAdminRedirect('/adminoffice/dashboard'), '/adminoffice/dashboard');
   assert.equal(sanitizeAdminRedirect('/adminoffice/enquiries'), '/adminoffice/enquiries');
-  assert.equal(sanitizeAdminRedirect('/adminoffice/login'), '/adminoffice');
-  assert.equal(sanitizeAdminRedirect('/adminoffice/login?next=/'), '/adminoffice');
-  assert.equal(sanitizeAdminRedirect('https://evil.example/phish'), '/adminoffice');
-  assert.equal(sanitizeAdminRedirect('//evil.example/phish'), '/adminoffice');
-  assert.equal(sanitizeAdminRedirect('/pricing'), '/adminoffice');
-  assert.equal(sanitizeAdminRedirect(undefined), '/adminoffice');
+  assert.equal(sanitizeAdminRedirect('/adminoffice/blog/new'), '/adminoffice/blog/new');
+  assert.equal(sanitizeAdminRedirect('/adminoffice/blogs'), '/adminoffice/blog');
+  assert.equal(sanitizeAdminRedirect('/adminoffice/activity-logs'), '/adminoffice/activity');
+  assert.equal(sanitizeAdminRedirect('/adminoffice/login'), '/adminoffice/dashboard');
+  assert.equal(sanitizeAdminRedirect('/adminoffice/login?next=/'), '/adminoffice/dashboard');
+  assert.equal(sanitizeAdminRedirect('https://evil.example/phish'), '/adminoffice/dashboard');
+  assert.equal(sanitizeAdminRedirect('//evil.example/phish'), '/adminoffice/dashboard');
+  assert.equal(sanitizeAdminRedirect('/pricing'), '/adminoffice/dashboard');
+  assert.equal(sanitizeAdminRedirect(undefined), '/adminoffice/dashboard');
 });
 
 test('resolveFirebaseAuthDomain uses same-origin Vercel auth proxy on studpalapp.vercel.app', async () => {
@@ -356,4 +424,23 @@ test('resolveFirebaseAuthDomain uses same-origin Vercel auth proxy on studpalapp
   );
 });
 
-
+test('extractVerificationCode parses oobCode from full Firebase verification links, wrapped links, and raw codes', () => {
+  assert.equal(
+    extractVerificationCode(
+      'https://prefab-kit-r8p5g.firebaseapp.com/__/auth/action?mode=verifyEmail&oobCode=AbCdEf1234567890_xyz&apiKey=AIzaTest'
+    ),
+    'AbCdEf1234567890_xyz'
+  );
+  assert.equal(
+    extractVerificationCode(
+      'https://click.mail.example/?url=https%3A%2F%2Fprefab-kit-r8p5g.firebaseapp.com%2F__%2Fauth%2Faction%3Fmode%3DverifyEmail%26oobCode%3DWrappedCode_987654321'
+    ),
+    'WrappedCode_987654321'
+  );
+  assert.equal(
+    extractVerificationCode('RawOobCode_1234567890abcdef'),
+    'RawOobCode_1234567890abcdef'
+  );
+  assert.equal(extractVerificationCode(''), null);
+  assert.equal(extractVerificationCode('not a valid link'), null);
+});

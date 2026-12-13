@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import {
   GoogleAuthProvider,
   User,
+  applyActionCode,
   browserPopupRedirectResolver,
   getRedirectResult,
   onAuthStateChanged,
@@ -16,7 +17,11 @@ import { doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firest
 import { auth, db, firebaseProjectMeta } from './config';
 import { formatFirebaseError } from './errorHandling';
 import type { AdminRole, AdminUserRecord } from './types';
-import { evaluateAdminAccess, parseAdminDocStrict } from '../components/admin/adminAuthPolicy';
+import {
+  evaluateAdminAccess,
+  extractVerificationCode,
+  parseAdminDocStrict,
+} from '../components/admin/adminAuthPolicy';
 
 const REDIRECT_PENDING_KEY = 'studpal_admin_auth_redirect_pending';
 const REDIRECT_PENDING_TTL_MS = 2 * 60 * 1000;
@@ -64,8 +69,9 @@ interface FirebaseAuthContextValue {
   signInWithEmailPassword: (email: string, password: string) => Promise<boolean>;
   sendAdminPasswordReset: (email: string) => Promise<void>;
   resendVerificationEmail: () => Promise<void>;
+  verifyEmailWithCode: (linkOrCode: string) => Promise<boolean>;
   logout: () => Promise<void>;
-  refreshAdminProfile: () => Promise<void>;
+  refreshAdminProfile: () => Promise<boolean>;
 }
 
 const FirebaseAuthContext = createContext<FirebaseAuthContextValue | null>(null);
@@ -367,7 +373,19 @@ export function FirebaseAuthProvider({ children }: { children: React.ReactNode }
     setAuthBusy(true);
     setAuthError(null);
     try {
-      await sendPasswordResetEmail(auth, email.trim(), getAdminActionCodeSettings());
+      try {
+        await sendPasswordResetEmail(auth, email.trim(), getAdminActionCodeSettings());
+      } catch (innerErr) {
+        const innerCode = (innerErr as { code?: string } | null)?.code || '';
+        if (
+          innerCode === 'auth/unauthorized-continue-uri' ||
+          innerCode === 'auth/invalid-continue-uri'
+        ) {
+          await sendPasswordResetEmail(auth, email.trim());
+        } else {
+          throw innerErr;
+        }
+      }
     } catch (error) {
       const message = formatFirebaseError(error, 'Unable to send password reset email.');
       setAuthError(message);
@@ -384,7 +402,19 @@ export function FirebaseAuthProvider({ children }: { children: React.ReactNode }
     setAuthBusy(true);
     setAuthError(null);
     try {
-      await sendEmailVerification(auth.currentUser, getAdminActionCodeSettings());
+      try {
+        await sendEmailVerification(auth.currentUser, getAdminActionCodeSettings());
+      } catch (innerErr) {
+        const innerCode = (innerErr as { code?: string } | null)?.code || '';
+        if (
+          innerCode === 'auth/unauthorized-continue-uri' ||
+          innerCode === 'auth/invalid-continue-uri'
+        ) {
+          await sendEmailVerification(auth.currentUser);
+        } else {
+          throw innerErr;
+        }
+      }
     } catch (error) {
       const message = formatFirebaseError(error, 'Unable to send verification email.');
       setAuthError(message);
@@ -393,6 +423,40 @@ export function FirebaseAuthProvider({ children }: { children: React.ReactNode }
       setAuthBusy(false);
     }
   }, []);
+
+  const verifyEmailWithCode = useCallback(
+    async (linkOrCode: string): Promise<boolean> => {
+      const code = extractVerificationCode(linkOrCode);
+      if (!code) {
+        const msg =
+          'Paste the full verification link from your email (right-click the link in your email → Copy link address) or the oobCode value.';
+        setAuthError(msg);
+        throw new Error(msg);
+      }
+
+      setAuthBusy(true);
+      setAuthError(null);
+      try {
+        await applyActionCode(auth, code);
+        if (auth.currentUser) {
+          await auth.currentUser.reload();
+          await auth.currentUser.getIdToken(true);
+          setUser(auth.currentUser);
+          setUserRevision((rev) => rev + 1);
+          const resolved = await resolveAdminAccess(auth.currentUser, { force: true });
+          return Boolean(resolved && resolved.status === 'active');
+        }
+        return true;
+      } catch (error) {
+        const message = formatFirebaseError(error, 'Unable to verify email with that link.');
+        setAuthError(message);
+        throw new Error(message);
+      } finally {
+        setAuthBusy(false);
+      }
+    },
+    [resolveAdminAccess]
+  );
 
   const logout = useCallback(async (): Promise<void> => {
     setAuthBusy(true);
@@ -410,17 +474,20 @@ export function FirebaseAuthProvider({ children }: { children: React.ReactNode }
     }
   }, []);
 
-  const refreshAdminProfile = useCallback(async (): Promise<void> => {
-    if (!auth.currentUser) return;
+  const refreshAdminProfile = useCallback(async (): Promise<boolean> => {
+    if (!auth.currentUser) return false;
     setAuthBusy(true);
     setAuthError(null);
     try {
       await auth.currentUser.reload();
+      await auth.currentUser.getIdToken(true);
       setUser(auth.currentUser);
       setUserRevision((rev) => rev + 1);
-      await resolveAdminAccess(auth.currentUser, { force: true });
+      const resolved = await resolveAdminAccess(auth.currentUser, { force: true });
+      return Boolean(resolved && resolved.status === 'active');
     } catch (error) {
       setAuthError(formatFirebaseError(error, 'Unable to refresh administrator session.'));
+      return false;
     } finally {
       setAuthBusy(false);
     }
@@ -454,6 +521,7 @@ export function FirebaseAuthProvider({ children }: { children: React.ReactNode }
         signInWithEmailPassword,
         sendAdminPasswordReset,
         resendVerificationEmail,
+        verifyEmailWithCode,
         logout,
         refreshAdminProfile,
       }}

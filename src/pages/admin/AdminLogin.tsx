@@ -1,14 +1,13 @@
-import React, { useState } from 'react';
-import { Link, Navigate, useLocation } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowLeft,
   CheckCircle2,
   KeyRound,
+  Link2,
   Loader2,
   Lock,
-  Mail,
-  ShieldCheck,
 } from 'lucide-react';
 import { useFirebaseAuth } from '../../firebase/authContext';
 import { OFFICIAL_ASSETS } from '../../config/site';
@@ -25,42 +24,69 @@ export function AdminLogin() {
     authBusy,
     authError,
     clearAuthError,
-    signInWithGoogle,
-    signInWithGoogleRedirect,
     signInWithEmailPassword,
     sendAdminPasswordReset,
     resendVerificationEmail,
+    verifyEmailWithCode,
     refreshAdminProfile,
     logout,
   } = useFirebaseAuth();
 
   const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
   const redirectTarget = sanitizeAdminRedirect(
     (location.state as { from?: string } | null)?.from
   );
 
-  const [showEmailForm, setShowEmailForm] = useState(false);
   const [showResetMode, setShowResetMode] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [verificationLinkInput, setVerificationLinkInput] = useState('');
+  const [verifyingCode, setVerifyingCode] = useState(false);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
+
+  // Automatically apply ?mode=verifyEmail&oobCode=... if the user arrives directly from a link
+  useEffect(() => {
+    const mode = searchParams.get('mode');
+    const oobCode = searchParams.get('oobCode');
+    if (mode !== 'verifyEmail' || !oobCode) return;
+
+    let cancelled = false;
+    setVerifyingCode(true);
+    setLocalError(null);
+    setStatusNotice(null);
+
+    void verifyEmailWithCode(oobCode)
+      .then((authorized) => {
+        if (cancelled) return;
+        const nextParams = new URLSearchParams(searchParams);
+        nextParams.delete('mode');
+        nextParams.delete('oobCode');
+        nextParams.delete('apiKey');
+        nextParams.delete('lang');
+        setSearchParams(nextParams, { replace: true });
+        if (!authorized) {
+          setStatusNotice(
+            'Your email address has been verified. Sign in below to continue to the admin portal.'
+          );
+        }
+      })
+      .catch(() => {
+        // Error surfaced in authError
+      })
+      .finally(() => {
+        if (!cancelled) setVerifyingCode(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [searchParams, setSearchParams, verifyEmailWithCode]);
 
   if (authReady && !verifyingAccess && isAuthorizedAdmin) {
     return <Navigate to={redirectTarget} replace />;
   }
-
-  const handleGoogleSignIn = async () => {
-    setLocalError(null);
-    setStatusNotice(null);
-    await signInWithGoogle();
-  };
-
-  const handleGoogleRedirectSignIn = async () => {
-    setLocalError(null);
-    setStatusNotice(null);
-    await signInWithGoogleRedirect();
-  };
 
   const handleResendVerification = async () => {
     setLocalError(null);
@@ -68,7 +94,7 @@ export function AdminLogin() {
     try {
       await resendVerificationEmail();
       setStatusNotice(
-        `Verification email sent to ${user?.email || 'your account'}. Open the link in your inbox, then click "I've verified — continue".`
+        `Verification email sent to ${user?.email || 'your account'}. Open the link in your inbox (or copy and paste it below), then click "I've verified — continue".`
       );
     } catch {
       // Error surfaced in authError
@@ -78,7 +104,36 @@ export function AdminLogin() {
   const handleRecheckVerification = async () => {
     setLocalError(null);
     setStatusNotice(null);
-    await refreshAdminProfile();
+    const authorized = await refreshAdminProfile();
+    if (!authorized && user && !user.emailVerified) {
+      setLocalError(
+        'Your email is still marked as unverified. If clicking the link in your email times out, right-click the link → Copy link address and paste it below.'
+      );
+    }
+  };
+
+  const handleVerifyFromLink = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!verificationLinkInput.trim()) {
+      setLocalError('Paste the verification link from your email first.');
+      return;
+    }
+    setLocalError(null);
+    setStatusNotice(null);
+    setVerifyingCode(true);
+    try {
+      const authorized = await verifyEmailWithCode(verificationLinkInput.trim());
+      setVerificationLinkInput('');
+      if (!authorized) {
+        setStatusNotice(
+          'Email verified! Refreshing your administrator access...'
+        );
+      }
+    } catch {
+      // Error surfaced in authError
+    } finally {
+      setVerifyingCode(false);
+    }
   };
 
   const handleEmailSubmit = async (e: React.FormEvent) => {
@@ -162,7 +217,7 @@ export function AdminLogin() {
                       <>
                         <button
                           type="button"
-                          disabled={authBusy}
+                          disabled={authBusy || verifyingCode}
                           onClick={() => void handleResendVerification()}
                           className="font-semibold underline text-red-900 hover:text-red-700 disabled:opacity-50 cursor-pointer"
                         >
@@ -170,7 +225,7 @@ export function AdminLogin() {
                         </button>
                         <button
                           type="button"
-                          disabled={authBusy}
+                          disabled={authBusy || verifyingCode}
                           onClick={() => void handleRecheckVerification()}
                           className="font-semibold underline text-[#2D62FF] hover:text-[#1E50E8] disabled:opacity-50 cursor-pointer"
                         >
@@ -180,7 +235,7 @@ export function AdminLogin() {
                     )}
                     <button
                       type="button"
-                      disabled={authBusy}
+                      disabled={authBusy || verifyingCode}
                       onClick={() => void logout()}
                       className="font-semibold underline text-red-900 hover:text-red-700 disabled:opacity-50 cursor-pointer"
                     >
@@ -202,117 +257,127 @@ export function AdminLogin() {
             </div>
           )}
 
-          <div className="space-y-3">
-            <button
-              type="button"
-              disabled={authBusy}
-              onClick={handleGoogleSignIn}
-              className="w-full inline-flex items-center justify-center gap-2.5 px-5 py-3 rounded-xl bg-[#2D62FF] text-white text-sm font-semibold hover:bg-[#1E50E8] disabled:opacity-60 transition-colors cursor-pointer shadow-sm"
+          {user && !isAuthorizedAdmin && !user.emailVerified && (
+            <form
+              onSubmit={handleVerifyFromLink}
+              className="rounded-xl bg-[#F7F9FC] border border-[#E8ECF4] p-3.5 space-y-2.5"
             >
-              {authBusy ? (
-                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <ShieldCheck className="w-4 h-4" aria-hidden="true" />
-              )}
-              <span>Sign in with Google</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => void handleGoogleRedirectSignIn()}
-              className="w-full text-center text-xs font-medium text-[#525866] hover:text-[#2D62FF] transition-colors cursor-pointer py-1"
-            >
-              Popup blank or blocked? Continue with full-page Google sign-in
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setShowEmailForm((prev) => !prev);
-                setShowResetMode(false);
-                setLocalError(null);
-                setStatusNotice(null);
-              }}
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[#E8ECF4] bg-white text-xs font-semibold text-[#525866] hover:text-[#0B0B0F] hover:bg-[#F5F8FF] transition-colors cursor-pointer"
-            >
-              <Mail className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{showEmailForm ? 'Hide Email & Password' : 'Sign in with Email & Password'}</span>
-            </button>
-          </div>
-
-          {showEmailForm && (
-            <form onSubmit={handleEmailSubmit} className="space-y-4 pt-3 border-t border-[#E8ECF4]">
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="admin-login-email"
-                  className="block text-xs font-semibold text-[#0B0B0F]"
-                >
-                  Administrator Email
-                </label>
-                <input
-                  id="admin-login-email"
-                  type="email"
-                  autoComplete="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@studpal.app"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8ECF4] bg-[#FAFBFE] text-sm text-[#0B0B0F] focus:bg-white focus:outline-none focus:border-[#2D62FF] focus:ring-2 focus:ring-[#2D62FF]/15"
-                />
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#0B0B0F]">
+                <Link2 className="w-3.5 h-3.5 text-[#2D62FF]" aria-hidden="true" />
+                <span>Link won&apos;t open? Verify directly here</span>
               </div>
+              <p className="text-[11px] text-[#525866] leading-relaxed">
+                Right-click the verification link in your email, choose{' '}
+                <span className="font-semibold text-[#0B0B0F]">Copy link address</span>, and paste
+                it below:
+              </p>
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={verificationLinkInput}
+                  onChange={(e) => setVerificationLinkInput(e.target.value)}
+                  placeholder="Paste verification link or oobCode..."
+                  aria-label="Verification link or code"
+                  className="flex-1 min-w-0 px-3 py-2 rounded-lg border border-[#DCE3F0] bg-white text-xs text-[#0B0B0F] placeholder:text-[#8F95A5] focus:outline-none focus:border-[#2D62FF] focus:ring-2 focus:ring-[#2D62FF]/15"
+                />
+                <button
+                  type="submit"
+                  disabled={authBusy || verifyingCode || !verificationLinkInput.trim()}
+                  className="shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#2D62FF] text-white text-xs font-semibold hover:bg-[#1E50E8] disabled:opacity-50 transition-colors cursor-pointer"
+                >
+                  {verifyingCode ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <span>Verify</span>
+                  )}
+                </button>
+              </div>
+            </form>
+          )}
 
-              {!showResetMode && (
-                <div className="space-y-1.5">
+          <form onSubmit={handleEmailSubmit} className="space-y-4">
+            <div className="space-y-1.5">
+              <label
+                htmlFor="admin-login-email"
+                className="block text-xs font-semibold text-[#0B0B0F]"
+              >
+                Administrator Email
+              </label>
+              <input
+                id="admin-login-email"
+                type="email"
+                autoComplete="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="studpalappofficial@gmail.com"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8ECF4] bg-[#FAFBFE] text-sm text-[#0B0B0F] focus:bg-white focus:outline-none focus:border-[#2D62FF] focus:ring-2 focus:ring-[#2D62FF]/15"
+              />
+            </div>
+
+            {!showResetMode && (
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
                   <label
                     htmlFor="admin-login-password"
                     className="block text-xs font-semibold text-[#0B0B0F]"
                   >
                     Password
                   </label>
-                  <input
-                    id="admin-login-password"
-                    type="password"
-                    autoComplete="current-password"
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Enter your password"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8ECF4] bg-[#FAFBFE] text-sm text-[#0B0B0F] focus:bg-white focus:outline-none focus:border-[#2D62FF] focus:ring-2 focus:ring-[#2D62FF]/15"
-                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowResetMode(true);
+                      setLocalError(null);
+                      setStatusNotice(null);
+                    }}
+                    className="text-xs font-medium text-[#2D62FF] hover:underline cursor-pointer"
+                  >
+                    Forgot password?
+                  </button>
                 </div>
-              )}
-
-              <button
-                type="submit"
-                disabled={authBusy}
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#0B0B0F] text-white text-sm font-semibold hover:bg-[#1D202A] disabled:opacity-60 transition-colors cursor-pointer"
-              >
-                {authBusy ? (
-                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                ) : showResetMode ? (
-                  <KeyRound className="w-4 h-4" aria-hidden="true" />
-                ) : (
-                  <Lock className="w-4 h-4" aria-hidden="true" />
-                )}
-                <span>{showResetMode ? 'Send Password Reset Email' : 'Continue with Email'}</span>
-              </button>
-
-              <div className="flex items-center justify-between text-xs">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowResetMode((prev) => !prev);
-                    setLocalError(null);
-                    setStatusNotice(null);
-                  }}
-                  className="font-medium text-[#2D62FF] hover:underline cursor-pointer"
-                >
-                  {showResetMode ? 'Back to sign in' : 'Forgot password?'}
-                </button>
-                <span className="text-[#8F95A5]">Requires Email/Password enabled in Firebase</span>
+                <input
+                  id="admin-login-password"
+                  type="password"
+                  autoComplete="current-password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter your password"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8ECF4] bg-[#FAFBFE] text-sm text-[#0B0B0F] focus:bg-white focus:outline-none focus:border-[#2D62FF] focus:ring-2 focus:ring-[#2D62FF]/15"
+                />
               </div>
-            </form>
-          )}
+            )}
+
+            <button
+              type="submit"
+              disabled={authBusy}
+              className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#2D62FF] text-white text-sm font-semibold hover:bg-[#1E50E8] disabled:opacity-60 transition-colors cursor-pointer shadow-sm"
+            >
+              {authBusy ? (
+                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+              ) : showResetMode ? (
+                <KeyRound className="w-4 h-4" aria-hidden="true" />
+              ) : (
+                <Lock className="w-4 h-4" aria-hidden="true" />
+              )}
+              <span>{showResetMode ? 'Send Password Reset Email' : 'Sign In'}</span>
+            </button>
+
+            {showResetMode && (
+              <button
+                type="button"
+                onClick={() => {
+                  setShowResetMode(false);
+                  setLocalError(null);
+                  setStatusNotice(null);
+                }}
+                className="w-full text-center text-xs font-medium text-[#2D62FF] hover:underline cursor-pointer"
+              >
+                Back to password sign in
+              </button>
+            )}
+          </form>
 
           <div className="pt-3 border-t border-[#E8ECF4] text-center">
             <p className="text-[11px] text-[#8F95A5] leading-relaxed">

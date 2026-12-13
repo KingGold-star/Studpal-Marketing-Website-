@@ -203,7 +203,7 @@ export async function fetchPublicPageSeo(pageId: string): Promise<PageSeoRecord 
   }
 }
 
-export async function fetchPublicPublishedBlogs(maxCount = 50): Promise<FirestoreBlogPost[]> {
+export async function fetchPublicPublishedBlogs(maxCount = 200): Promise<FirestoreBlogPost[]> {
   const cacheKey = `public:blogs:published:${maxCount}`;
   const cached = getCached<FirestoreBlogPost[]>(cacheKey);
   if (cached !== undefined) return cached;
@@ -212,7 +212,7 @@ export async function fetchPublicPublishedBlogs(maxCount = 50): Promise<Firestor
     const q = query(
       collection(db, 'blogs'),
       where('status', '==', 'Published'),
-      limit(Math.min(maxCount, 100))
+      limit(Math.min(maxCount, 200))
     );
     const snap = await getDocs(q);
     const posts = snap.docs

@@ -12,7 +12,12 @@ import {
 import { useFirebaseAuth } from '../../firebase/authContext';
 import { ROLE_LABELS } from '../../firebase/types';
 import { OFFICIAL_ASSETS } from '../../config/site';
-import { getAdminNavAccess, resolveAdminRouteMeta } from './adminNavigation';
+import {
+  ADMIN_DASHBOARD_PATH,
+  ADMIN_LOGIN_PATH,
+  getAdminNavAccess,
+  resolveAdminRouteMeta,
+} from './adminNavigation';
 
 function getInitials(name?: string | null, email?: string | null): string {
   const source = (name || email || 'AD').trim();
@@ -49,7 +54,7 @@ export function AdminLayout() {
 
   const handleLogout = async () => {
     await logout();
-    navigate('/adminoffice/login', { replace: true });
+    navigate(ADMIN_LOGIN_PATH, { replace: true });
   };
 
   const renderSidebarNav = (onSelect?: () => void) => (
@@ -162,7 +167,7 @@ export function AdminLayout() {
       <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-white border-r border-[#E8ECF4] z-30">
         <div className="h-16 px-5 flex items-center justify-between border-b border-[#E8ECF4] shrink-0">
           <Link
-            to="/adminoffice"
+            to={ADMIN_DASHBOARD_PATH}
             className="flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF]/40 rounded-lg"
           >
             <img
@@ -197,7 +202,7 @@ export function AdminLayout() {
           <aside className="relative z-10 w-72 max-w-[85vw] bg-white h-full flex flex-col border-r border-[#E8ECF4] shadow-xl">
             <div className="h-16 px-4 flex items-center justify-between border-b border-[#E8ECF4] shrink-0">
               <Link
-                to="/adminoffice"
+                to={ADMIN_DASHBOARD_PATH}
                 onClick={() => setMobileMenuOpen(false)}
                 className="flex items-center gap-2.5"
               >

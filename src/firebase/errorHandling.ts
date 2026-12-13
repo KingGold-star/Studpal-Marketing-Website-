@@ -110,13 +110,22 @@ function mapKnownErrorCode(
     lower.includes('auth/user-not-found') ||
     lower.includes('invalid_login_credentials')
   ) {
-    return 'Invalid email or password. If you signed up with Google, click "Sign in with Google" above.';
+    return 'Invalid email or password. Verify the account exists under Firebase Authentication → Users and check your password.';
   }
   if (lower.includes('auth/operation-not-allowed')) {
     return 'Email/Password sign-in is not enabled in Firebase Console yet. Use Sign in with Google or enable Email/Password under Authentication → Sign-in method.';
   }
+  if (lower.includes('auth/invalid-action-code')) {
+    return 'That verification link or code is invalid or has already been used. Click Re-check Access or send a new verification email.';
+  }
+  if (lower.includes('auth/expired-action-code')) {
+    return 'That verification link has expired. Send a new verification email and paste the latest link.';
+  }
+  if (lower.includes('auth/unauthorized-continue-uri') || lower.includes('auth/invalid-continue-uri')) {
+    return 'The continue URL domain is not allowlisted in Firebase Authentication. Retrying with the default Firebase verification link.';
+  }
   if (lower.includes('auth/too-many-requests')) {
-    return 'Too many login attempts. Please wait a moment and try again.';
+    return 'Too many requests right now. Please wait a minute before requesting another email or trying again.';
   }
   if (lower.includes('auth/internal-error')) {
     return 'Firebase Authentication encountered a browser error. Ensure third-party cookies/popups are allowed or open the app in a new tab and try again.';

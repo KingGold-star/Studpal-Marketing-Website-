@@ -1,6 +1,7 @@
 import React, { Suspense, lazy } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Home } from '../pages/Home';
+import { resolveLegacyAdminRedirect } from '../components/admin/adminNavigation';
 
 const HowItWorks = lazy(() =>
   import('../pages/HowItWorks').then((m) => ({ default: m.HowItWorks }))
@@ -55,6 +56,12 @@ function RouteLoadingFallback() {
   );
 }
 
+function LegacyAdminRedirect() {
+  const location = useLocation();
+  const target = resolveLegacyAdminRedirect(location.pathname, location.search);
+  return <Navigate to={target} replace />;
+}
+
 export interface AppRoutesProps {
   onOpenGetApp?: (source: string) => void;
 }
@@ -62,7 +69,10 @@ export interface AppRoutesProps {
 export function AppRoutes({ onOpenGetApp }: AppRoutesProps) {
   const location = useLocation();
   const isAdminRoute =
-    location.pathname === '/adminoffice' || location.pathname.startsWith('/adminoffice/');
+    location.pathname === '/adminoffice' ||
+    location.pathname.startsWith('/adminoffice/') ||
+    location.pathname === '/admin' ||
+    location.pathname.startsWith('/admin/');
 
   return (
     <Suspense fallback={<RouteLoadingFallback />}>
@@ -84,6 +94,8 @@ export function AppRoutes({ onOpenGetApp }: AppRoutesProps) {
           <Route path="/privacy-policy" element={<PrivacyPolicy />} />
           <Route path="/terms" element={<Terms />} />
           <Route path="/cookie-policy" element={<CookiePolicy />} />
+          <Route path="/admin" element={<LegacyAdminRedirect />} />
+          <Route path="/admin/*" element={<LegacyAdminRedirect />} />
           <Route path="/adminoffice/*" element={<AdminRoutes />} />
           <Route path="*" element={<NotFound />} />
         </Routes>

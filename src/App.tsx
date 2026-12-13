@@ -15,7 +15,10 @@ import { CookieConsentProvider } from './utils/cookieConsent';
 export default function App() {
   const location = useLocation();
   const isAdminRoute =
-    location.pathname === '/adminoffice' || location.pathname.startsWith('/adminoffice/');
+    location.pathname === '/adminoffice' ||
+    location.pathname.startsWith('/adminoffice/') ||
+    location.pathname === '/admin' ||
+    location.pathname.startsWith('/admin/');
 
   if (isAdminRoute) {
     return (

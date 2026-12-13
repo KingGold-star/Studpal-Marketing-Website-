@@ -1,5 +1,9 @@
 import type { AdminRole, AdminStatus, AdminUserRecord } from '../../firebase/types';
-import { ADMIN_BASE_PATH } from './adminNavigation';
+import {
+  ADMIN_BASE_PATH,
+  ADMIN_DASHBOARD_PATH,
+  ADMIN_LOGIN_PATH,
+} from './adminNavigation';
 
 export const VALID_ADMIN_ROLES: readonly AdminRole[] = [
   'super_admin',
@@ -135,28 +139,76 @@ export function evaluateAdminAccess(params: {
  * (excluding /adminoffice/login and any external or protocol-relative URLs).
  */
 export function sanitizeAdminRedirect(from: unknown): string {
-  if (typeof from !== 'string') return ADMIN_BASE_PATH;
+  if (typeof from !== 'string') return ADMIN_DASHBOARD_PATH;
   const trimmed = from.trim();
 
   if (trimmed.startsWith('//') || trimmed.includes('://')) {
-    return ADMIN_BASE_PATH;
+    return ADMIN_DASHBOARD_PATH;
   }
 
-  if (trimmed === ADMIN_BASE_PATH) {
-    return ADMIN_BASE_PATH;
+  if (trimmed === ADMIN_BASE_PATH || trimmed === `${ADMIN_BASE_PATH}/`) {
+    return ADMIN_DASHBOARD_PATH;
   }
 
   if (!trimmed.startsWith(`${ADMIN_BASE_PATH}/`)) {
-    return ADMIN_BASE_PATH;
+    return ADMIN_DASHBOARD_PATH;
   }
 
   if (
-    trimmed === `${ADMIN_BASE_PATH}/login` ||
-    trimmed.startsWith(`${ADMIN_BASE_PATH}/login/`) ||
-    trimmed.startsWith(`${ADMIN_BASE_PATH}/login?`)
+    trimmed === ADMIN_LOGIN_PATH ||
+    trimmed.startsWith(`${ADMIN_LOGIN_PATH}/`) ||
+    trimmed.startsWith(`${ADMIN_LOGIN_PATH}?`)
   ) {
-    return ADMIN_BASE_PATH;
+    return ADMIN_DASHBOARD_PATH;
+  }
+
+  if (trimmed === `${ADMIN_BASE_PATH}/blogs`) {
+    return `${ADMIN_BASE_PATH}/blog`;
+  }
+
+  if (trimmed === `${ADMIN_BASE_PATH}/activity-logs`) {
+    return `${ADMIN_BASE_PATH}/activity`;
   }
 
   return trimmed;
+}
+
+/**
+ * Extracts a Firebase Auth `oobCode` from either a full verification email URL
+ * (e.g. https://project.firebaseapp.com/__/auth/action?mode=verifyEmail&oobCode=...)
+ * or a raw pasted action code string.
+ */
+export function extractVerificationCode(input: string): string | null {
+  const trimmed = input.trim();
+  if (!trimmed) return null;
+
+  if (/^https?:\/\//i.test(trimmed) || trimmed.includes('oobCode=')) {
+    try {
+      const url = new URL(/^https?:\/\//i.test(trimmed) ? trimmed : `https://example.invalid/?${trimmed.replace(/^\?/, '')}`);
+      const code = url.searchParams.get('oobCode')?.trim();
+      if (code && code.length >= 10) return code;
+
+      // Some email clients wrap the real URL inside a redirect query parameter
+      for (const value of url.searchParams.values()) {
+        if (value.includes('oobCode=')) {
+          const nested = extractVerificationCode(value);
+          if (nested) return nested;
+        }
+      }
+      return null;
+    } catch {
+      const match = trimmed.match(/[?&]oobCode=([^&\s]+)/);
+      if (match?.[1]) {
+        const decoded = decodeURIComponent(match[1]).trim();
+        return decoded.length >= 10 ? decoded : null;
+      }
+      return null;
+    }
+  }
+
+  if (/^[A-Za-z0-9_-]{16,512}$/.test(trimmed)) {
+    return trimmed;
+  }
+
+  return null;
 }

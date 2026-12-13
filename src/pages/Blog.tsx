@@ -31,7 +31,7 @@ export function Blog(_props: BlogProps) {
     void import('../firebase/publicServices')
       .then(async ({ fetchPublicPublishedBlogs, fetchPublicCategories }) => {
         const [posts, categories] = await Promise.all([
-          fetchPublicPublishedBlogs(50),
+          fetchPublicPublishedBlogs(200),
           fetchPublicCategories(),
         ]);
         if (cancelled) return;

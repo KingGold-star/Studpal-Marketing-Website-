@@ -79,7 +79,7 @@ interface SummaryCardConfig {
 }
 
 export function AdminOverview() {
-  useAdminNoIndexMeta('Overview');
+  useAdminNoIndexMeta('Dashboard');
   const { adminProfile, role } = useFirebaseAuth();
   const [summary, setSummary] = useState<DashboardSummaryCounts | null>(null);
   const [loading, setLoading] = useState(true);
@@ -115,7 +115,7 @@ export function AdminOverview() {
       emptySublabel: 'No published posts in Firestore yet',
       populatedSublabel: (count) =>
         count === 1 ? '1 article live on StudPal' : `${count} articles live on StudPal`,
-      to: '/adminoffice/blogs',
+      to: '/adminoffice/blog',
       icon: FileText,
       permitted: blogsAllowed,
       error: summary?.errors.blogs,
@@ -127,7 +127,7 @@ export function AdminOverview() {
       emptySublabel: 'No drafts awaiting review',
       populatedSublabel: (count) =>
         count === 1 ? '1 draft in progress' : `${count} drafts in progress`,
-      to: '/adminoffice/blogs',
+      to: '/adminoffice/blog',
       icon: FileEdit,
       permitted: blogsAllowed,
       error: summary?.errors.blogs,
@@ -163,9 +163,9 @@ export function AdminOverview() {
       emptySublabel: 'No Firestore categories added yet',
       populatedSublabel: (count) =>
         count === 1 ? '1 category configured' : `${count} categories configured`,
-      to: '/adminoffice/blogs',
+      to: '/adminoffice/categories',
       icon: FolderOpen,
-      permitted: true,
+      permitted: blogsAllowed,
       error: summary?.errors.categories,
     },
     {
@@ -175,7 +175,7 @@ export function AdminOverview() {
       emptySublabel: 'No audit events recorded yet',
       populatedSublabel: (count) =>
         count === 1 ? '1 recent audit entry loaded' : `${count} recent audit entries loaded`,
-      to: '/adminoffice/activity-logs',
+      to: '/adminoffice/activity',
       icon: History,
       permitted: true,
       error: summary?.errors.logs,
@@ -187,7 +187,7 @@ export function AdminOverview() {
       id: 'create-blog',
       label: 'Create blog post',
       description: 'Draft or publish a new StudPal article',
-      to: '/adminoffice/blogs',
+      to: '/adminoffice/blog/new',
       icon: Plus,
       permitted: blogsAllowed,
       primary: true,
@@ -196,7 +196,7 @@ export function AdminOverview() {
       id: 'view-blogs',
       label: 'View blog posts',
       description: 'Review published articles and drafts',
-      to: '/adminoffice/blogs',
+      to: '/adminoffice/blog',
       icon: FileText,
       permitted: blogsAllowed,
       primary: false,
@@ -435,7 +435,7 @@ export function AdminOverview() {
             </div>
             {blogsAllowed && (
               <Link
-                to="/adminoffice/blogs"
+                to="/adminoffice/blog"
                 className="text-xs font-semibold text-[#2D62FF] hover:underline whitespace-nowrap shrink-0"
               >
                 Manage blogs
@@ -471,7 +471,7 @@ export function AdminOverview() {
                   >
                     <div className="min-w-0 space-y-0.5">
                       <Link
-                        to="/adminoffice/blogs"
+                        to={`/adminoffice/blog/edit/${post.id}`}
                         className="text-sm font-medium text-[#0B0B0F] hover:text-[#2D62FF] transition-colors block truncate"
                       >
                         {post.title}
@@ -496,10 +496,10 @@ export function AdminOverview() {
                   Published and draft articles created in Blog Management will appear here.
                 </p>
                 <Link
-                  to="/adminoffice/blogs"
+                  to="/adminoffice/blog/new"
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2D62FF] hover:underline pt-1"
                 >
-                  <span>Open Blog Management</span>
+                  <span>Create First Article</span>
                   <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                 </Link>
               </div>
@@ -600,7 +600,7 @@ export function AdminOverview() {
             </h2>
           </div>
           <Link
-            to="/adminoffice/activity-logs"
+            to="/adminoffice/activity"
             className="text-xs font-semibold text-[#2D62FF] hover:underline whitespace-nowrap shrink-0"
           >
             View all logs

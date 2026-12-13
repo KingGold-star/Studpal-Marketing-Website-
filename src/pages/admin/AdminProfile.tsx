@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
   CheckCircle2,
@@ -210,14 +210,8 @@ export function AdminProfile() {
           </div>
           <div className="min-w-0">
             <dt className="text-[#8F95A5]">Account Status</dt>
-            <dd className={`font-semibold mt-1 inline-flex items-center gap-1.5 ${accountStatusTone}`}>
-              <span
-                aria-hidden="true"
-                className={`w-1.5 h-1.5 rounded-full ${
-                  adminProfile?.status === 'suspended' ? 'bg-[#DC2626]' : 'bg-[#16A34A]'
-                }`}
-              />
-              <span>{accountStatusLabel}</span>
+            <dd className={`font-semibold mt-1 ${accountStatusTone}`}>
+              {accountStatusLabel}
             </dd>
           </div>
           <div className="min-w-0">
@@ -287,7 +281,12 @@ export function AdminProfile() {
                 Authorized Administrators ({team.length})
               </h2>
             </div>
-            <span className="text-xs text-[#8F95A5]">Read-only directory</span>
+            <Link
+              to="/adminoffice/users"
+              className="text-xs font-semibold text-[#2D62FF] hover:underline"
+            >
+              Manage Administrators →
+            </Link>
           </div>
 
           {teamError ? (
