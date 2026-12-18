@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import {
   HOME_TESTIMONIALS,
@@ -27,6 +27,23 @@ export function TestimonialsSection() {
   );
   const activeStory = visibleItems[activeIndex] ?? visibleItems[0];
 
+  useEffect(() => {
+    if (visibleItems.length <= 1) return;
+
+    const timer = window.setInterval(() => {
+      setSelectedId((currentId) => {
+        const currentIdx = visibleItems.findIndex(
+          (item) => item.id === currentId
+        );
+        const nextIdx =
+          currentIdx === -1 ? 0 : (currentIdx + 1) % visibleItems.length;
+        return visibleItems[nextIdx].id;
+      });
+    }, 5500);
+
+    return () => window.clearInterval(timer);
+  }, [visibleItems, selectedId]);
+
   const handleFilterChange = (nextFilter: FilterValue) => {
     setActiveFilter(nextFilter);
     const nextList =
@@ -52,10 +69,6 @@ export function TestimonialsSection() {
       direction === -1 ? 'prev' : 'next'
     );
   };
-
-  const formattedCounter = `${String(activeIndex + 1).padStart(2, '0')} / ${String(
-    visibleItems.length
-  ).padStart(2, '0')}`;
 
   return (
     <Section
@@ -124,95 +137,124 @@ export function TestimonialsSection() {
               }}
             />
 
-            <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
-              {/* Quote & Author Attribution */}
-              <div className="lg:col-span-8 flex flex-col justify-between space-y-8">
-                <div className="space-y-6">
-                  <div className="flex flex-wrap items-center justify-between gap-4">
-                    <p className="text-xs font-medium tracking-[0.02em] text-[#93B4FF]">
-                      <span className="font-mono tabular-nums text-[#FFFFFF]/70 mr-2.5">
-                        {formattedCounter}
-                      </span>
-                      <span aria-hidden="true" className="text-[#FFFFFF]/30 mr-2.5">
-                        /
-                      </span>
-                      <span>{activeStory.featureUsed}</span>
-                    </p>
+            {/* Static Prev / Next Controls aligned to the quote column so buttons never flicker */}
+            <div className="relative z-20 flex justify-end mb-4 lg:mb-0 lg:pointer-events-none lg:absolute lg:inset-x-11 xl:inset-x-14 lg:top-11 xl:top-14 lg:grid lg:grid-cols-12 lg:gap-12">
+              <div className="lg:col-span-8 flex items-center justify-end gap-2 pointer-events-auto">
+                <button
+                  type="button"
+                  onClick={() => handleStep(-1)}
+                  aria-label="Previous story"
+                  className="group inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#FFFFFF]/20 text-[#FFFFFF]/80 hover:text-[#FFFFFF] hover:border-[#FFFFFF]/50 hover:bg-[#FFFFFF]/[0.12] studpal-btn-hover cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF]"
+                >
+                  <ArrowLeft className="w-4 h-4 transition-transform duration-150 group-hover:-translate-x-0.5" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleStep(1)}
+                  aria-label="Next story"
+                  className="group inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#FFFFFF]/20 text-[#FFFFFF]/80 hover:text-[#FFFFFF] hover:border-[#FFFFFF]/50 hover:bg-[#FFFFFF]/[0.12] studpal-btn-hover cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF]"
+                >
+                  <ArrowRight className="w-4 h-4 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
 
-                    {/* Prev / Next Controls */}
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => handleStep(-1)}
-                        aria-label="Previous story"
-                        className="group inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#FFFFFF]/20 text-[#FFFFFF]/80 hover:text-[#FFFFFF] hover:border-[#FFFFFF]/50 hover:bg-[#FFFFFF]/[0.12] studpal-btn-hover cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF]"
-                      >
-                        <ArrowLeft className="w-4 h-4 transition-transform duration-150 group-hover:-translate-x-0.5" aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleStep(1)}
-                        aria-label="Next story"
-                        className="group inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#FFFFFF]/20 text-[#FFFFFF]/80 hover:text-[#FFFFFF] hover:border-[#FFFFFF]/50 hover:bg-[#FFFFFF]/[0.12] studpal-btn-hover cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2D62FF]"
-                      >
-                        <ArrowRight className="w-4 h-4 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true" />
-                      </button>
+            <div className="relative z-10 grid">
+              {visibleItems.map((story, idx) => {
+                const isCurrent = story.id === activeStory.id;
+                const itemCounter = `${String(idx + 1).padStart(2, '0')} / ${String(
+                  visibleItems.length
+                ).padStart(2, '0')}`;
+                const isBefore =
+                  (idx < activeIndex &&
+                    !(activeIndex === visibleItems.length - 1 && idx === 0)) ||
+                  (activeIndex === 0 && idx === visibleItems.length - 1);
+
+                return (
+                  <div
+                    key={story.id}
+                    aria-hidden={!isCurrent}
+                    className={[
+                      'col-start-1 row-start-1 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch will-change-[opacity,transform]',
+                      'transition-[opacity,transform] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]',
+                      isCurrent
+                        ? 'opacity-100 translate-x-0 z-10 pointer-events-auto'
+                        : [
+                            'opacity-0 z-0 pointer-events-none select-none',
+                            isBefore ? '-translate-x-3' : 'translate-x-3',
+                          ].join(' '),
+                    ].join(' ')}
+                  >
+                    {/* Quote & Author Attribution */}
+                    <div className="lg:col-span-8 flex flex-col justify-between space-y-8">
+                      <div className="space-y-6">
+                        <div className="flex flex-wrap items-center justify-between gap-4 lg:pr-28">
+                          <p className="text-xs font-medium tracking-[0.02em] text-[#93B4FF]">
+                            <span className="font-mono tabular-nums text-[#FFFFFF]/70 mr-2.5">
+                              {itemCounter}
+                            </span>
+                            <span aria-hidden="true" className="text-[#FFFFFF]/30 mr-2.5">
+                              /
+                            </span>
+                            <span>{story.featureUsed}</span>
+                          </p>
+                        </div>
+
+                        <blockquote className="font-display text-2xl sm:text-[28px] lg:text-[32px] font-medium text-[#FFFFFF] leading-[1.28] tracking-[-0.015em]">
+                          &ldquo;{story.quote}&rdquo;
+                        </blockquote>
+                      </div>
+
+                      <footer className="pt-6 border-t border-[#FFFFFF]/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                          <p className="font-display text-base sm:text-lg font-semibold text-[#FFFFFF] tracking-[0.005em]">
+                            {story.name}
+                          </p>
+                          <p className="text-xs sm:text-sm text-[#A1A8B8] mt-0.5 tracking-[0.005em]">
+                            {story.role} <span aria-hidden="true">·</span>{' '}
+                            {story.context}
+                          </p>
+                        </div>
+                      </footer>
+                    </div>
+
+                    {/* Right Column: Before → Study Outcome Architectural Ledger */}
+                    <div className="lg:col-span-4 flex flex-col justify-between rounded-2xl bg-[#FFFFFF]/[0.04] border border-[#FFFFFF]/10 p-6 sm:p-7 space-y-6">
+                      <div className="space-y-2">
+                        <p className="text-xs font-medium text-[#A1A8B8] tracking-[0.01em]">
+                          Previous Workflow
+                        </p>
+                        <p className="text-sm sm:text-[15px] text-[#D1D5DB] leading-[1.6]">
+                          {story.before}
+                        </p>
+                      </div>
+
+                      <div className="pt-5 border-t border-[#FFFFFF]/10 space-y-2">
+                        <p className="text-xs font-semibold text-[#93B4FF] tracking-[0.01em]">
+                          With StudPal
+                        </p>
+                        <p className="font-display text-base sm:text-lg font-semibold text-[#FFFFFF] leading-[1.45]">
+                          {story.outcome}
+                        </p>
+                      </div>
+
+                      <div className="pt-4 border-t border-[#FFFFFF]/10 flex items-center justify-between text-xs text-[#A1A8B8]">
+                        <span>Focus Feature</span>
+                        <span className="font-medium text-[#FFFFFF]">
+                          {story.featureUsed}
+                        </span>
+                      </div>
                     </div>
                   </div>
-
-                  <blockquote className="font-display text-2xl sm:text-[28px] lg:text-[32px] font-medium text-[#FFFFFF] leading-[1.28] tracking-[-0.015em]">
-                    &ldquo;{activeStory.quote}&rdquo;
-                  </blockquote>
-                </div>
-
-                <footer className="pt-6 border-t border-[#FFFFFF]/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div>
-                    <p className="font-display text-base sm:text-lg font-semibold text-[#FFFFFF] tracking-[0.005em]">
-                      {activeStory.name}
-                    </p>
-                    <p className="text-xs sm:text-sm text-[#A1A8B8] mt-0.5 tracking-[0.005em]">
-                      {activeStory.role} <span aria-hidden="true">·</span>{' '}
-                      {activeStory.context}
-                    </p>
-                  </div>
-                </footer>
-              </div>
-
-              {/* Right Column: Before → Study Outcome Architectural Ledger */}
-              <div className="lg:col-span-4 flex flex-col justify-between rounded-2xl bg-[#FFFFFF]/[0.04] border border-[#FFFFFF]/10 p-6 sm:p-7 space-y-6">
-                <div className="space-y-2">
-                  <p className="text-xs font-medium text-[#A1A8B8] tracking-[0.01em]">
-                    Previous Workflow
-                  </p>
-                  <p className="text-sm sm:text-[15px] text-[#D1D5DB] leading-[1.6]">
-                    {activeStory.before}
-                  </p>
-                </div>
-
-                <div className="pt-5 border-t border-[#FFFFFF]/10 space-y-2">
-                  <p className="text-xs font-semibold text-[#93B4FF] tracking-[0.01em]">
-                    With StudPal
-                  </p>
-                  <p className="font-display text-base sm:text-lg font-semibold text-[#FFFFFF] leading-[1.45]">
-                    {activeStory.outcome}
-                  </p>
-                </div>
-
-                <div className="pt-4 border-t border-[#FFFFFF]/10 flex items-center justify-between text-xs text-[#A1A8B8]">
-                  <span>Focus Feature</span>
-                  <span className="font-medium text-[#FFFFFF]">
-                    {activeStory.featureUsed}
-                  </span>
-                </div>
-              </div>
+                );
+              })}
             </div>
           </article>
         )}
 
         {/* Interactive Editorial Story Index (Hairline Ledger — Clickable to Focus) */}
         {(() => {
-          const windowStart =
-            visibleItems.length > 3 && activeIndex >= 3 ? 3 : 0;
+          const windowStart = Math.floor(activeIndex / 3) * 3;
           const indexItems = visibleItems.slice(windowStart, windowStart + 3);
 
           return (

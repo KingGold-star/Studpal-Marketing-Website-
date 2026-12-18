@@ -1,44 +1,58 @@
-import React, { Suspense, lazy } from 'react';
+import React, { Suspense, lazy, useEffect } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Home } from '../pages/Home';
 import { resolveLegacyAdminRedirect } from '../components/admin/adminNavigation';
 
-const HowItWorks = lazy(() =>
-  import('../pages/HowItWorks').then((m) => ({ default: m.HowItWorks }))
-);
-const Blog = lazy(() =>
-  import('../pages/Blog').then((m) => ({ default: m.Blog }))
-);
-const BlogCategory = lazy(() =>
-  import('../pages/BlogCategory').then((m) => ({ default: m.BlogCategory }))
-);
-const BlogPost = lazy(() =>
-  import('../pages/BlogPost').then((m) => ({ default: m.BlogPost }))
-);
-const Pricing = lazy(() =>
-  import('../pages/Pricing').then((m) => ({ default: m.Pricing }))
-);
-const FAQ = lazy(() =>
-  import('../pages/FAQ').then((m) => ({ default: m.FAQ }))
-);
-const Contact = lazy(() =>
-  import('../pages/Contact').then((m) => ({ default: m.Contact }))
-);
-const PrivacyPolicy = lazy(() =>
-  import('../pages/PrivacyPolicy').then((m) => ({ default: m.PrivacyPolicy }))
-);
-const Terms = lazy(() =>
-  import('../pages/Terms').then((m) => ({ default: m.Terms }))
-);
-const CookiePolicy = lazy(() =>
-  import('../pages/CookiePolicy').then((m) => ({ default: m.CookiePolicy }))
-);
-const NotFound = lazy(() =>
-  import('../pages/NotFound').then((m) => ({ default: m.NotFound }))
-);
+const loadHowItWorks = () =>
+  import('../pages/HowItWorks').then((m) => ({ default: m.HowItWorks }));
+const loadBlog = () =>
+  import('../pages/Blog').then((m) => ({ default: m.Blog }));
+const loadBlogCategory = () =>
+  import('../pages/BlogCategory').then((m) => ({ default: m.BlogCategory }));
+const loadBlogPost = () =>
+  import('../pages/BlogPost').then((m) => ({ default: m.BlogPost }));
+const loadPricing = () =>
+  import('../pages/Pricing').then((m) => ({ default: m.Pricing }));
+const loadFAQ = () =>
+  import('../pages/FAQ').then((m) => ({ default: m.FAQ }));
+const loadContact = () =>
+  import('../pages/Contact').then((m) => ({ default: m.Contact }));
+const loadPrivacyPolicy = () =>
+  import('../pages/PrivacyPolicy').then((m) => ({ default: m.PrivacyPolicy }));
+const loadTerms = () =>
+  import('../pages/Terms').then((m) => ({ default: m.Terms }));
+const loadCookiePolicy = () =>
+  import('../pages/CookiePolicy').then((m) => ({ default: m.CookiePolicy }));
+const loadNotFound = () =>
+  import('../pages/NotFound').then((m) => ({ default: m.NotFound }));
+
+const HowItWorks = lazy(loadHowItWorks);
+const Blog = lazy(loadBlog);
+const BlogCategory = lazy(loadBlogCategory);
+const BlogPost = lazy(loadBlogPost);
+const Pricing = lazy(loadPricing);
+const FAQ = lazy(loadFAQ);
+const Contact = lazy(loadContact);
+const PrivacyPolicy = lazy(loadPrivacyPolicy);
+const Terms = lazy(loadTerms);
+const CookiePolicy = lazy(loadCookiePolicy);
+const NotFound = lazy(loadNotFound);
 const AdminRoutes = lazy(() =>
   import('../pages/admin/AdminRoutes').then((m) => ({ default: m.AdminRoutes }))
 );
+
+const PUBLIC_PAGE_PREFETCHERS = [
+  loadHowItWorks,
+  loadBlog,
+  loadBlogCategory,
+  loadBlogPost,
+  loadPricing,
+  loadFAQ,
+  loadContact,
+  loadPrivacyPolicy,
+  loadTerms,
+  loadCookiePolicy,
+];
 
 function RouteLoadingFallback() {
   return (
@@ -73,6 +87,36 @@ export function AppRoutes({ onOpenGetApp }: AppRoutesProps) {
     location.pathname.startsWith('/adminoffice/') ||
     location.pathname === '/admin' ||
     location.pathname.startsWith('/admin/');
+
+  // Prefetch public route chunks during idle time so navigation is instant without skeleton flashes
+  useEffect(() => {
+    if (typeof window === 'undefined' || isAdminRoute) return;
+
+    const prefetchAll = () => {
+      PUBLIC_PAGE_PREFETCHERS.forEach((load) => {
+        void load().catch(() => {});
+      });
+    };
+
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+
+    if (typeof w.requestIdleCallback === 'function') {
+      const idleId = w.requestIdleCallback(prefetchAll, { timeout: 1200 });
+      return () => w.cancelIdleCallback?.(idleId);
+    }
+
+    const timerId = window.setTimeout(prefetchAll, 300);
+    return () => window.clearTimeout(timerId);
+  }, [isAdminRoute]);
+
+  // Reset scroll to the top immediately on route change (avoiding slow smooth-scroll across pages)
+  useEffect(() => {
+    if (typeof window === 'undefined' || location.hash) return;
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+  }, [location.pathname, location.hash]);
 
   return (
     <Suspense fallback={<RouteLoadingFallback />}>

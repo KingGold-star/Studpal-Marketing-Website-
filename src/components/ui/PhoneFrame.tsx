@@ -4,6 +4,7 @@ import { OptimizedPicture } from './OptimizedPicture';
 export interface PhoneFrameProps {
   src: string;
   alt: string;
+  videoSrc?: string;
   width?: number;
   height?: number;
   size?: 'sm' | 'md' | 'lg';
@@ -20,6 +21,7 @@ const WIDTH_MAP = {
 export function PhoneFrame({
   src,
   alt,
+  videoSrc,
   width,
   height,
   size = 'md',
@@ -36,15 +38,31 @@ export function PhoneFrame({
         .filter(Boolean)
         .join(' ')}
     >
-      <OptimizedPicture
-        src={src}
-        alt={alt}
-        width={width}
-        height={height}
-        loading={loading}
-        decoding="async"
-        className="w-full h-auto block select-none"
-      />
+      {videoSrc ? (
+        <video
+          src={videoSrc}
+          poster={src}
+          aria-label={alt}
+          width={width}
+          height={height}
+          autoPlay
+          loop
+          muted
+          playsInline
+          preload="auto"
+          className="w-full h-auto block select-none"
+        />
+      ) : (
+        <OptimizedPicture
+          src={src}
+          alt={alt}
+          width={width}
+          height={height}
+          loading={loading}
+          decoding="async"
+          className="w-full h-auto block select-none"
+        />
+      )}
     </div>
   );
 }

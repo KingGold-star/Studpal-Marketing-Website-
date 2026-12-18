@@ -26,9 +26,7 @@ export function Home(_props: HomeProps) {
       <div className="studpal-cv-auto">
         <MyloShowcaseSection />
       </div>
-      <div className="studpal-cv-auto">
-        <StudyToolsShowcaseSection />
-      </div>
+      <StudyToolsShowcaseSection />
       <div className="studpal-cv-auto">
         <HowItWorksPreviewSection />
       </div>

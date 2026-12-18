@@ -50,7 +50,7 @@
   --motion-button: 180ms;
   --motion-card: 220ms;
   --motion-panel: 220ms;
-  --motion-page: 240ms;
+  --motion-page: 160ms;
   --motion-reveal: 380ms;
   --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -69,7 +69,7 @@
   }
 
   body {
-    overflow-x: hidden;
+    overflow-x: clip;
     margin: 0;
     scrollbar-width: none;
     -ms-overflow-style: none;
@@ -202,8 +202,8 @@
 
 @keyframes studpalPageEnter {
   from {
-    opacity: 0.92;
-    transform: translate3d(0, 4px, 0);
+    opacity: 0.96;
+    transform: translate3d(0, 2px, 0);
   }
   to {
     opacity: 1;

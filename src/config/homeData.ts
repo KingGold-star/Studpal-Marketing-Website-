@@ -15,6 +15,9 @@ export interface StudyToolShowcaseItem {
   description: string;
   highlights: readonly string[];
   screenshot: (typeof OFFICIAL_ASSETS.screenshots)[number];
+  video?: {
+    src: string;
+  };
   secondaryCaption: string;
 }
 
@@ -115,6 +118,21 @@ export const HOME_STUDY_TOOLS = {
     'From organising your weekly timetable to testing your memory with quizzes and flashcards, every part of StudPal connects cleanly.',
   items: [
     {
+      id: 'progress',
+      tabLabel: 'Notes & Progress Dashboard',
+      eyebrow: 'Daily Momentum',
+      title: 'Keep your study notes, sessions, and progress together.',
+      description:
+        'Open StudPal to see today’s focus plan, your Total Progress completion ring, and structured subject notes in one uncluttered home view.',
+      highlights: [
+        'Daily focus dashboard connecting today’s sessions and overall progress',
+        'Organised study notes linked directly to your subjects and topics',
+        'Clear visibility across completed sessions without noisy clutter',
+      ],
+      screenshot: OFFICIAL_ASSETS.screenshots[0],
+      secondaryCaption: 'Authentic StudPal Home Dashboard & Progress interface',
+    },
+    {
       id: 'planning',
       tabLabel: 'Study Planning & Timetable',
       eyebrow: 'Schedule & Clarity',
@@ -142,6 +160,9 @@ export const HOME_STUDY_TOOLS = {
         'Turns passive reading into active exam readiness',
       ],
       screenshot: OFFICIAL_ASSETS.screenshots[3],
+      video: {
+        src: '/assets/videos/quizzes-demo.mp4',
+      },
       secondaryCaption: 'Authentic StudPal Interactive Quiz screen',
     },
     {
@@ -157,22 +178,10 @@ export const HOME_STUDY_TOOLS = {
         'Steady XP progression reflecting completed recall sessions',
       ],
       screenshot: OFFICIAL_ASSETS.screenshots[4],
+      video: {
+        src: '/assets/videos/flashcards-demo.mp4',
+      },
       secondaryCaption: 'Authentic StudPal Quiz & Mastery Feedback interface',
-    },
-    {
-      id: 'progress',
-      tabLabel: 'Notes & Progress Dashboard',
-      eyebrow: 'Daily Momentum',
-      title: 'Keep your study notes, sessions, and progress together.',
-      description:
-        'Open StudPal to see today’s focus plan, your Total Progress completion ring, and structured subject notes in one uncluttered home view.',
-      highlights: [
-        'Daily focus dashboard connecting today’s sessions and overall progress',
-        'Organised study notes linked directly to your subjects and topics',
-        'Clear visibility across completed sessions without noisy clutter',
-      ],
-      screenshot: OFFICIAL_ASSETS.screenshots[0],
-      secondaryCaption: 'Authentic StudPal Home Dashboard & Progress interface',
     },
   ] satisfies readonly StudyToolShowcaseItem[],
 } as const;
@@ -302,6 +311,90 @@ export const HOME_TESTIMONIALS = {
         'Instead of nagging about revision every weekend, we could see our son building his own weekly study blocks around coursework deadlines. He feels in control of his workload, and evenings are much calmer at home.',
       before: 'Stressful weekend reminders and uneven exam prep',
       outcome: 'Independent self-paced study calendar built around exams',
+    },
+    {
+      id: 'tobi-adeyemi',
+      category: 'university',
+      name: 'Tobi Adeyemi',
+      initials: 'TA',
+      role: 'MEng Mechanical Engineering, 3rd Year',
+      context: 'University of Leeds',
+      featureUsed: 'Pomodoro Timetable & Quizzes',
+      pullQuote: 'Alternating 25-minute problem blocks with quick concept checks kept my lab weeks on track.',
+      quote:
+        'Between lab reports and thermodynamics problem sets, whole afternoons used to vanish without real progress. Breaking my modules into 25-minute Pomodoro blocks and finishing each one with a quick quiz kept me honest about what I had actually learned.',
+      before: 'Long unfocused library sessions with heavy phone distractions',
+      outcome: 'Steady daily recall across 5 engineering modules',
+    },
+    {
+      id: 'sofia-rossi',
+      category: 'secondary',
+      name: 'Sofia Rossi',
+      initials: 'SR',
+      role: 'Year 13 IB Diploma Student',
+      context: 'Economics, History & French',
+      featureUsed: 'Flashcards & Spaced Repetition',
+      pullQuote: 'Spaced repetition brought back key economic diagrams right before I would have forgotten them.',
+      quote:
+        'With six IB subjects running at once, revising one essay subject usually meant forgetting another. StudPal’s spaced repetition surfaced key economics definitions and French verb structures right before they slipped, without me manually sorting cards.',
+      before: 'Forgetting earlier topics while focusing on upcoming coursework',
+      outcome: 'Balanced weekly recall across all 6 IB subjects',
+    },
+    {
+      id: 'david-callaghan',
+      category: 'parents',
+      name: 'David Callaghan',
+      initials: 'DC',
+      role: 'Parent of Year 10 Student',
+      context: 'Birmingham, UK',
+      featureUsed: 'Study Schedule & Progress Ring',
+      pullQuote: 'Seeing a realistic daily plan stopped revision from turning into a Sunday-night panic.',
+      quote:
+        'Our son used to leave all his homework and topic review until Sunday evening, which stressed everyone out. Having a clear, bite-sized daily plan on StudPal helped him chip away at subjects across the week instead.',
+      before: 'Weekend backlog and tense Sunday-evening catch-up sessions',
+      outcome: 'Calm 30-minute weekday sessions with visible progress',
+    },
+    {
+      id: 'mei-lin-chen',
+      category: 'university',
+      name: 'Mei-Lin Chen',
+      initials: 'MC',
+      role: 'LLB Law Undergraduate, Final Year',
+      context: 'University of Bristol',
+      featureUsed: 'Structured Notes & Flashcards',
+      pullQuote: 'Linking case summaries directly to spaced flashcards cut my dissertation prep stress in half.',
+      quote:
+        'Case law revision used to mean hundreds of disconnected document pages. Keeping structured subject notes alongside targeted recall flashcards meant I could review core precedents in ten minutes between seminars.',
+      before: 'Scattered revision documents and forgotten case details',
+      outcome: 'Linked case notes with daily 10-minute recall loops',
+    },
+    {
+      id: 'ethan-brooks',
+      category: 'secondary',
+      name: 'Ethan Brooks',
+      initials: 'EB',
+      role: 'Year 12 Sixth Form Student',
+      context: 'Maths, Physics & Computer Science',
+      featureUsed: 'Interactive Quizzes & Mylo AI',
+      pullQuote: 'Instant step-by-step explanations after wrong quiz answers fixed my algebra mistakes early.',
+      quote:
+        'In past-paper practice, I often didn’t realise why a formula step went wrong until days later. Getting immediate explanations in StudPal quizzes—and asking Mylo follow-up questions—helped me fix recurring mistakes on the spot.',
+      before: 'Repeating the same calculation errors across practice sheets',
+      outcome: 'Immediate error correction during daily practice quizzes',
+    },
+    {
+      id: 'nadia-hassan',
+      category: 'parents',
+      name: 'Nadia Hassan',
+      initials: 'NH',
+      role: 'Mother of Two Secondary Students',
+      context: 'London, UK',
+      featureUsed: 'Calendar & Exam Milestones',
+      pullQuote: 'Both my daughters know what they are revising each afternoon before they even open a textbook.',
+      quote:
+        'With two daughters preparing for different school exams at the same time, keeping track of who needed to revise what was exhausting. StudPal gave each of them a clear calendar of milestones so they start studying with zero arguments.',
+      before: 'Constant reminders and confusion over upcoming test dates',
+      outcome: 'Independent afternoon study routines for both children',
     },
   ] satisfies readonly HomeTestimonial[],
 } as const;
